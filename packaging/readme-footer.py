@@ -16,7 +16,7 @@
 #   python3 packaging/readme-footer.py --write    put the block into every README
 #
 # --write keeps everything above the footer and replaces the footer. A README that has
-# no footer gets one. Run it after you add a README, then run packaging/gen-site.py.
+# no footer gets one. Run it after you add a README.
 #
 # Assisted-by: Claude Sonnet 5.5
 # =============================================================================

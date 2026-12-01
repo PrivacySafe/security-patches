@@ -195,7 +195,7 @@ Drupal core ships `core/install.php`, the installer, and it stays on the site af
 | CVE | CVE-2026-132165 ("Fail2Install") | CVE-2026-136716 |
 | Published | 18 November 2026 (updated 21 November) | 25 November 2026 |
 | Drupal's rating | Highly critical, 20/25 (`AC:Complex/A:None/CI:All/II:All/E:Exploit/TD:Uncommon`) | Highly critical, 21/25 (`AC:Basic/A:None/CI:All/II:All/E:Exploit/TD:Uncommon`) |
-| Exploited | On live sites from 2026-11-19 19:00 UTC; on CISA's KEV list since 24 November (federal deadline 27 November) | Yes, Drupal says, in the wild |
+| Exploited | On live sites from 2026-11-19 19:00 UTC; on CISA's KEV list since 24 November (federal deadline 27 November) | Yes, Drupal says, in the wild; on CISA's KEV list since 27 November (federal deadline 30 November) |
 | Fixed in | 10.6.22, 11.3.22, 11.4.13 | The affected range ends before 10.6.23, 11.3.23 and 11.4.14; then run `update.php` |
 
 SA-CORE-2026-019 is the reason to secure the installer even on a patched site: sites "in unusual or incomplete install states" stayed open to takeover after the SA-CORE-2026-017 fix, production sites included, and nothing in the interface shows it. Drupal: "If you have already secured the installer, you are not vulnerable." An update hook repairs sites in that state, so after updating run `update.php` (or `drush updatedb`). Its solution text still names 10.6.22, 11.3.22 and 11.4.13 while the new releases were being packaged; the script judges by the affected range. Drupal 11.2 and below, 10.5 and below, 9 and 8 are end of life and get no fix. Drupal also says that some, but not all, exploit paths are closed when the web server cannot write to or change the permissions of `settings.php`. Drupal Steward protects its subscribers from the known attack vectors.
@@ -250,7 +250,7 @@ After `mitigate`, `check --url https://your.site` (your own address) should show
 ### Sources
 
 - Drupal: [SA-CORE-2026-017](https://www.drupal.org/sa-core-2026-017) (18 November, updated 21 November) and [SA-CORE-2026-019](https://www.drupal.org/sa-core-2026-019) (25 November)
-- CISA: [Known Exploited Vulnerabilities catalog](https://www.cisa.gov/known-exploited-vulnerabilities-catalog), CVE-2026-132165 added 24 November 2026
+- CISA: [Known Exploited Vulnerabilities catalog](https://www.cisa.gov/known-exploited-vulnerabilities-catalog), CVE-2026-132165 added 24 November 2026, CVE-2026-136716 added 27 November 2026
 
 ## Before you run it
 

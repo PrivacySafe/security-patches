@@ -155,6 +155,31 @@ def parse_time(v):
         return None
 
 
+def docs_link(start, recs):
+    """The run's help and documentation page. Records may come from a compromised host, so only an address under
+    the documentation site is used; anything else, or none, gives the site's front page."""
+    for v in [(start or {}).get("docs")] + [r.get("fix") for r in recs if r.get("type") == "event"]:
+        if isinstance(v, str) and v.startswith(SITE_URL) and len(v) < 300 and not any(c in v for c in " \"'<>\\\n\r\t"):
+            return v
+    return SITE_URL
+
+
+def fix_url(r):
+    """A finding's what-to-do page, only if it is on the documentation site; records may come from a compromised host."""
+    v = r.get("fix")
+    if isinstance(v, str) and v.startswith(SITE_URL) and len(v) < 300 and not any(c in v for c in " \"'<>\\\n\r\t"):
+        return v
+    return None
+
+
+def help_list(runs):
+    """One (tool, page) pair for each tool in the runs, in order."""
+    seen = {}
+    for r in runs:
+        seen.setdefault(r["tool"], r.get("docs") or SITE_URL)
+    return list(seen.items())
+
+
 def record_time(r):
     """The most precise time a record carries: ts_epoch_ms, then ts_ms, then ts."""
     for k in ("ts_epoch_ms", "ts_ms", "ts"):
@@ -185,7 +210,7 @@ def _start_key(run):
 # A reviewable list of findings a team has decided to accept, in a small YAML shape:
 #   ignore:
 #     cves:
-#       CVE-2026-12345:
+#       CVE-0000-0000:
 #         reason: Not reachable here; the module is disabled
 #   exclude:
 #     paths:
@@ -300,6 +325,7 @@ def summarize(recs):
         "command": first.get("command", "") or "",
         "started": start.get("ts", first.get("ts", "")),
         "started_dt": record_time(start) or record_time(first),
+        "docs": docs_link(start, recs),
         "euid": start.get("euid"),
         "read_only": start.get("read_only"),
         # a run whose every critical finding and warning is accepted is "accepted", not "findings"
@@ -464,8 +490,8 @@ def render_ecs(runs):
                 doc["event"]["id"] = "%s-%s" % (r.get("run", ""), r["seq"])
             if r.get("code"):
                 doc["event"]["code"] = r["code"]
-            if str(r.get("fix", "")).startswith(("https://", "http://")):
-                doc["event"]["reference"] = r["fix"]
+            if fix_url(r):
+                doc["event"]["reference"] = fix_url(r)
             if r.get("level"):
                 doc["log"] = {"level": r["level"]}
             if r.get("cve"):
@@ -590,7 +616,7 @@ def render_summary(runs, title, details):
         lines.append("Accepted (%d, from %s), not counted:" % (len(acc), clip(ACCEPT["source"])))
         for run, r in acc:
             lines.append("  %s/%s: %s (accepted: %s)" % (clip(run["host"]), clip(run["tool"]), clip(r["msg"])[:120], clip(r["accepted"])))
-    lines.append("%s | %s | help: %s | security issues: %s" % (BRAND_NAME, SITE_URL, HELP, CONTACT))
+    lines.append("%s | help and documentation: %s | help: %s | security issues: %s" % (BRAND_NAME, SITE_URL, HELP, CONTACT))
     return "\n".join(lines) + "\n"
 
 
@@ -618,6 +644,9 @@ def render_text(runs, title, details):
     for row in rows:
         cells = [c[:wid[i]].rjust(wid[i]) if i in (4, 5, 7) else c[:wid[i]].ljust(wid[i]) for i, c in enumerate(row)]
         out.append("  ".join(cells).rstrip())
+    out += ["", "HELP AND DOCUMENTATION", "----------------------"]
+    for tool, url in help_list(runs):
+        out.append("  %s: %s" % (clip(tool), url))
     out += ["", "NEEDS ATTENTION", "---------------"]
     items = attention(runs)
     if not items:
@@ -635,8 +664,8 @@ def render_text(runs, title, details):
             extra.append("path " + clip(r["path"]))
         if extra:
             out.append(para("; ".join(extra), "    "))
-        if str(r.get("fix", "")).startswith(("https://", "http://")):
-            out.append("    What to do: " + clip(r["fix"]))
+        if fix_url(r):
+            out.append("    What to do: " + fix_url(r))
         out.append("")
     acc = accepted_items(runs)
     if acc:
@@ -667,7 +696,7 @@ def render_text(runs, title, details):
                 elif r["type"] == "text":
                     out.append(para(r["msg"], "      "))
             out.append("")
-    out += ["-" * W, para("%s, %s. Each finding's page: %s. %s" % (BRAND_NAME, HOME_URL, SITE_URL, CAUTION)), para(STANDARDS_NOTE),
+    out += ["-" * W, para("%s, %s. Help and documentation: %s. %s" % (BRAND_NAME, HOME_URL, SITE_URL, CAUTION)), para(STANDARDS_NOTE),
             para("Questions and other issues: %s (GPG %s). Report security issues in these tools to %s (GPG %s)." % (
                 HELP, HELP_GPG, CONTACT, CONTACT_GPG))]
     return "\n".join(out) + "\n"
@@ -713,7 +742,7 @@ def render_md(runs, title, details):
     for run in runs:
         c = run["counts"]
         out.append("| %s | %s %s | %s | %s | %d | %d | %s | %s |" % (
-            md_text(run["host"]), md_text(run["tool"]), md_text(run["version"]), md_text(run["command"] or "-"),
+            md_text(run["host"]), "[%s](%s)" % (md_text(run["tool"]), run.get("docs") or SITE_URL), md_text(run["version"]), md_text(run["command"] or "-"),
             run["result"], c["crit"], c["warn"], applic(run), "%ss" % run["duration"] if run["duration"] is not None else "-"))
     out.append("")
     items = attention(runs)
@@ -731,8 +760,8 @@ def render_md(runs, title, details):
             extra.append("code %s" % md_code(r["code"]))
         if r.get("path"):
             extra.append("path %s" % md_code(r["path"]))
-        if str(r.get("fix", "")).startswith(("https://", "http://")) and not re.search(r"[\s<>]", r["fix"]):
-            extra.append("what to do: <%s>" % r["fix"])
+        if fix_url(r):
+            extra.append("what to do: <%s>" % fix_url(r))
         if extra:
             out.append("  " + "; ".join(extra))
     out.append("")
@@ -767,7 +796,7 @@ def render_md(runs, title, details):
                 elif r["type"] == "text":
                     out.append("- %s" % md_text(r["msg"]))
             out.append("")
-    out += ["---", "", "**%s** (<%s>). Each finding links to its tool's page at <%s>. %s" % (BRAND_NAME, HOME_URL, SITE_URL, CAUTION), "",
+    out += ["---", "", "**%s** (<%s>). Help and documentation: <%s>, where each tool has its page. %s" % (BRAND_NAME, HOME_URL, SITE_URL, CAUTION), "",
             "%s %s" % (STANDARDS_NOTE, "See the automation guide for how they line up."), "",
             "Questions and other issues: <%s> (GPG `%s`). Report security issues in these tools to <%s> (GPG `%s`)." % (
                 HELP, HELP_GPG, CONTACT, CONTACT_GPG)]
@@ -816,8 +845,8 @@ def render_html(runs, title, details):
          "<th>Crit</th><th>Warn</th><th>Applies here</th><th>Time</th></tr></thead><tbody>"]
     for run in runs:
         c = run["counts"]
-        o.append("<tr><td>%s</td><td>%s <span class=\"sub\">%s</span></td><td>%s</td><td>%s</td><td class=\"n\">%d</td><td class=\"n\">%d</td><td>%s</td><td class=\"n\">%s</td></tr>" % (
-            e(run["host"]), e(run["tool"]), e(run["version"]), e(run["command"] or "-"), e(run["result"]), c["crit"], c["warn"],
+        o.append("<tr><td>%s</td><td><a href=\"%s\">%s</a> <span class=\"sub\">%s</span></td><td>%s</td><td>%s</td><td class=\"n\">%d</td><td class=\"n\">%d</td><td>%s</td><td class=\"n\">%s</td></tr>" % (
+            e(run["host"]), e(run.get("docs") or SITE_URL, quote=True), e(run["tool"]), e(run["version"]), e(run["command"] or "-"), e(run["result"]), c["crit"], c["warn"],
             applic(run), e("%ss" % run["duration"]) if run["duration"] is not None else "-"))
     o.append("</tbody></table></div><h2>Needs attention</h2>")
     items = attention(runs)
@@ -833,8 +862,8 @@ def render_html(runs, title, details):
             sub.append("code <code>%s</code>" % e(r["code"]))
         if r.get("path"):
             sub.append("path <code>%s</code>" % e(r["path"]))
-        if r.get("fix", "").startswith(("https://", "http://")):
-            sub.append('<a href="%s">what to do</a>' % e(r["fix"], quote=True))
+        if fix_url(r):
+            sub.append('<a href="%s">what to do</a>' % e(fix_url(r), quote=True))
         o.append('<div class="item %s"><span class="lvl %s">%s</span>%s %s<div class="sub">%s</div></div>' % (
             lv, lv, LABEL[lv], kind, e(clip(r["msg"])), " &middot; ".join(sub)))
     acc = accepted_items(runs)
@@ -869,7 +898,7 @@ def render_html(runs, title, details):
                 elif r["type"] == "text":
                     o.append('<li class="sub">%s</li>' % e(r["msg"]))
             o.append("</ul></details>")
-    o.append('<footer><p><strong>%s</strong>, <a href="%s">privacysafe.app</a>. Each finding links to its tool at <a href="%s">privacysafe.app/docs/security-patches</a>. %s</p>' % (
+    o.append('<footer><p><strong>%s</strong>, <a href="%s">privacysafe.app</a>. Help and documentation: <a href="%s">privacysafe.app/docs/security-patches</a>, where each tool has its page. %s</p>' % (
         e(BRAND_NAME), e(HOME_URL, quote=True), e(SITE_URL, quote=True), e(CAUTION)))
     o.append("<p>%s</p>" % e(STANDARDS_NOTE))
     o.append('<p>Questions and other issues: <a href="mailto:%s">%s</a> (GPG <code>%s</code>). Report security issues in these tools to <a href="mailto:%s">%s</a> (GPG <code>%s</code>).</p></footer></main></body></html>' % (
@@ -896,7 +925,7 @@ COLORS = {"crit": (0.70, 0.15, 0.12), "warn": (0.62, 0.42, 0.0), "error": (0.42,
           "line": (0.84, 0.84, 0.87), "panel": (0.965, 0.965, 0.975), "white": (1, 1, 1)}
 
 
-# ---- logo begin (generated by packaging/report-logo.py from packaging/site/img/privacysafe-logo.svg; do not edit) ----
+# ---- logo begin (generated by packaging/report-logo.py from packaging/img/privacysafe-logo.svg; do not edit) ----
 LOGO_VIEWBOX = (1696.46, 192)
 LOGO_SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1696.4588 192" width="1696.459" height="192" role="img" aria-label="PrivacySafe" class="ps-logo"><defs><linearGradient id="ps-warm" x1="221.6782" y1="85.938" x2="1463.0474" y2="85.938" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#ef2008"/><stop offset="1" stop-color="#ff6428"/></linearGradient><linearGradient id="ps-arch" x1="30.0736" y1="90.236" x2="181.7924" y2="90.236" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#ef2008"/><stop offset="1" stop-color="#ff6428"/></linearGradient><linearGradient id="ps-bar" x1="10" y1="151.6399" x2="202" y2="151.6399" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#157ee9"/><stop offset="1" stop-color="#3ecc78"/></linearGradient><linearGradient id="ps-cap" x1="4.2557" y1="125.2152" x2="205.2494" y2="125.2152" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#157ee9"/><stop offset="1" stop-color="#3ecc78"/></linearGradient></defs><g transform="translate(8.472604,10.546284)" fill="#ef2008"><path d="m 1677.9864,31.29432 q 0,7.348114 -2.4205,13.226606 -2.4206,5.792043 -6.4837,9.855118 -4.063,3.976626 -9.4228,6.137836 -5.3598,2.074762 -11.2383,2.074762 -5.8785,0 -11.2383,-2.074762 -5.3598,-2.16121 -9.4229,-6.137836 -4.0631,-4.063075 -6.4836,-9.855118 -2.4206,-5.878492 -2.4206,-13.226606 0,-7.348114 2.4206,-13.140157 2.4205,-5.878491 6.4836,-9.8551178 4.0631,-4.0630749 9.4229,-6.1378366 5.3598,-2.161210011438 11.2383,-2.161210011438 5.8785,0 11.2383,2.161210011438 5.3598,2.0747617 9.4228,6.1378366 4.0631,3.9766268 6.4837,9.8551178 2.4205,5.792043 2.4205,13.140157 z m -6.3107,0 q 0,-5.705594 -1.729,-10.373808 -1.7289,-4.754662 -4.8411,-8.12615 -3.0257,-3.3714875 -7.3481,-5.186904 -4.236,-1.8154165 -9.3364,-1.8154165 -5.1005,0 -9.4229,1.8154165 -4.236,1.8154165 -7.3481,5.186904 -3.0257,3.371488 -4.7547,8.12615 -1.7289,4.668214 -1.7289,10.373808 0,5.705595 1.7289,10.460257 1.729,4.668214 4.7547,8.039701 3.1121,3.371488 7.3481,5.186905 4.3224,1.815416 9.4229,1.815416 5.1004,0 9.3364,-1.815416 4.3224,-1.815417 7.3481,-5.186905 3.1122,-3.371487 4.8411,-8.039701 1.729,-4.754662 1.729,-10.460257 z m -14.6962,17.203232 q -1.9883,-3.890178 -4.4954,-7.348114 -2.4205,-3.544384 -4.2359,-5.619146 h -5.7921 v 12.96726 h -6.1378 v -33.54198 q 2.3341,-0.51869 4.9276,-0.778035 2.5934,-0.259346 4.7546,-0.259346 7.4346,0 11.3248,2.766349 3.8901,2.766349 3.8901,8.385495 0,3.198591 -1.7289,5.619146 -1.6426,2.334107 -4.7547,3.630833 0.8645,1.037381 1.9883,2.593452 1.1238,1.556072 2.3341,3.457937 1.2103,1.901864 2.4206,3.976626 1.2103,2.074762 2.1612,4.149523 z m -14.5234,-17.981267 h 3.2851 q 3.8901,0 6.4836,-1.037381 2.5935,-1.123829 2.5935,-4.495317 0,-3.198591 -2.507,-4.408869 -2.4206,-1.296726 -5.8785,-1.296726 -0.951,0 -1.9884,0.08645 -1.0373,0 -1.9883,0.08645 z"/></g><g transform="matrix(0.99924018,0,0,1.0007604,8.472604,10.546284)" fill="url(#ps-warm)"><path d="m 221.67828,9.4045303 h 29.73871 V 162.47144 h -29.73871 z m 12.02669,76.0961187 h 40.23472 v 25.802711 h -40.23472 z m 40.23472,0 q 11.15202,0 19.02403,-1.968003 8.09068,-2.18667 12.24536,-7.434678 4.37334,-5.466676 4.37334,-15.744025 0,-10.277349 -4.37334,-15.525357 -4.15468,-5.466676 -12.24536,-7.434679 -7.87201,-2.18667 -19.02403,-2.18667 V 9.4045303 q 20.11737,0 34.98673,5.0293417 15.08802,4.810674 23.39737,15.962691 8.30934,11.152017 8.30934,29.95738 0,18.368029 -8.30934,29.738713 -8.30935,11.370684 -23.39737,16.400024 -14.86936,4.81068 -34.98673,4.81068 z M 233.70497,9.4045303 h 40.23472 V 35.207237 h -40.23472 z"/><path d="m 357.2516,9.4045303 h 29.73871 V 162.47144 H 357.2516 Z m 12.02668,73.9094487 h 40.89073 v 25.802711 h -40.89073 z m 40.89073,0 q 11.15202,0 19.02403,-2.18667 8.09068,-2.18667 12.24536,-7.434678 4.37334,-5.248009 4.37334,-14.432023 0,-9.402681 -4.37334,-14.432022 -4.15468,-5.248009 -12.24536,-7.434679 -7.87201,-2.18667 -19.02403,-2.18667 V 9.4045303 q 19.8987,0 34.76806,4.8106737 15.08802,4.592008 23.39737,15.525358 8.52801,10.93335 8.52801,29.520046 0,18.368029 -8.52801,29.520046 -8.30935,10.93335 -23.39737,15.744026 -14.86936,4.59201 -34.76806,4.59201 z M 369.27828,9.4045303 h 40.89073 V 35.207237 h -40.89073 z m 43.95207,82.4374617 h 29.73872 l 34.33072,70.629448 H 443.4064 Z"/><path d="m 497.85443,9.4045303 h 29.73871 V 162.47144 h -29.73871 z"/><path d="M 590.56894,162.47144 543.7742,9.4045303 h 30.39471 L 618.99565,162.47144 Z m 41.98406,0 H 604.12629 L 649.17169,9.4045303 h 30.61339 z"/><path d="m 717.39535,9.4045303 h 28.42671 L 700.99533,162.47144 h -30.39472 z m 41.98407,0 47.23207,153.0669097 H 775.99811 L 730.95271,9.4045303 Z m -62.3201,94.2454797 h 82.43746 v 25.80271 h -82.43746 z"/><path d="m 955.52325,100.15134 q -1.53067,19.68003 -10.05868,34.54939 -8.30935,14.86935 -23.39737,23.1787 -14.86936,8.09068 -36.51739,8.09068 -24.27204,0 -41.32806,-10.71469 -16.83736,-10.93335 -25.58404,-29.08271 -8.74668,-18.14936 -8.74668,-40.453394 0,-16.400026 4.81067,-30.832048 5.02934,-14.65069 14.65069,-25.58404 9.62135,-10.93335 23.61604,-17.056027 14.21335,-6.3413428 32.58138,-6.3413428 30.83205,0 48.10674,16.4000258 17.49336,16.181358 20.99203,43.733401 h -31.70671 q -1.09334,-7.434678 -3.71734,-13.338687 -2.624,-6.122676 -7.21601,-10.496017 -4.37334,-4.37334 -10.93335,-6.778677 -6.56001,-2.405337 -15.52536,-2.405337 -15.52536,0 -25.58404,7.653345 -9.84001,7.434679 -14.43202,19.461364 -4.59201,12.026685 -4.59201,25.58404 0,13.557354 4.59201,25.802704 4.59201,12.02669 14.43202,19.68003 10.05868,7.43468 25.58404,7.43468 9.84002,0 16.83736,-2.84267 6.99734,-2.84267 11.58935,-7.87201 4.81068,-5.24801 7.21601,-12.24535 2.40534,-6.99735 3.06134,-15.52536 z"/><path d="M 1008.2218,119.6127 955.74173,9.4045303 h 30.61338 l 36.73609,80.0321247 h -7.872 l 36.5173,-80.0321247 h 30.6134 L 1029.8698,119.6127 Z m -4.1547,-32.362715 h 29.9574 v 75.221455 h -29.9574 z"/><path d="m 1117.5548,113.70869 q 0.8746,7.65335 5.248,13.33869 4.3733,5.68534 11.3707,8.74668 7.216,2.84267 16.1813,2.84267 12.0267,0 20.1174,-4.15467 8.3093,-4.37334 8.3093,-13.33869 0,-6.34134 -5.0293,-9.84001 -4.8107,-3.71734 -13.12,-5.90401 -8.0907,-2.40534 -17.7121,-4.37334 -9.6213,-2.186674 -19.4613,-5.248012 -9.6214,-3.280005 -17.7121,-8.528013 -8.0906,-5.248008 -13.12,-13.994688 -4.8106,-8.746681 -4.8106,-22.304035 0,-13.120021 7.6533,-23.178703 7.6533,-10.277349 21.2107,-15.962692 13.776,-5.9040088 31.488,-5.9040088 16.8374,0 30.1761,6.7786768 13.3387,6.778678 21.2107,18.586696 7.872,11.808018 7.872,26.677375 h -31.488 q -0.8747,-11.808018 -8.0907,-18.368029 -6.9974,-6.56001 -20.7734,-6.56001 -13.776,0 -20.992,5.029341 -7.216,5.029341 -7.216,12.901354 0,6.997344 4.8106,10.93335 5.0294,3.717339 13.1201,6.341343 8.0906,2.405337 17.712,4.37334 9.84,1.968004 19.4614,5.029342 9.6213,2.842671 17.712,8.090679 8.3093,5.029341 13.12,13.557354 5.0293,8.52801 5.0293,21.8667 0,21.2107 -15.9627,33.01872 -15.9626,11.80802 -44.8267,11.80802 -17.712,0 -31.7067,-6.77868 -13.9947,-6.77868 -22.304,-18.5867 -8.3094,-11.80801 -8.9654,-26.89604 z"/><path d="m 1264.7173,9.4045303 h 28.4267 L 1248.3172,162.47144 h -30.3947 z m 41.984,0 47.2321,153.0669097 H 1323.32 L 1278.2746,9.4045303 Z m -62.3201,94.2454797 h 82.4375 v 25.80271 h -82.4375 z"/><path d="m 1369.8957,9.4045303 h 29.7387 V 162.47144 h -29.7387 z m 28.4267,67.5681057 h 67.1308 v 25.802704 h -67.1308 z m -16.4,-67.5681057 h 92.2774 V 35.425904 h -92.2774 z"/><path d="M 1491.6927,162.47144 V 9.4045303 h 106.0535 V 35.425904 h -76.3148 v 37.173391 h 67.5681 v 25.802707 h -67.5681 v 38.048058 h 77.1895 v 26.02138 z"/></g><path fill="url(#ps-arch)" d="M 105.93284,10 C 65.190154,10.0852 31.78716,44.19539 30.27561,87.258989 H 64.614084 C 66.303154,62.48373 84.423764,43.34171 106.24833,43.27803 c 21.82526,0.0626 39.94709,19.20488 41.63617,43.980959 h 33.83987 C 180.21078,44.14039 146.72745,10.00884 105.93284,10 Z"/><path fill="url(#ps-bar)" d="m 10,99.693739 v 22.240531 l 192,1e-5 V 99.693739 Z"/><path fill="url(#ps-cap)" d="M 30.27542,134.36903 C 44.74249,162.70491 73.219044,181.9324 105.92263,182 c 32.76194,-0.007 61.3104,-19.24776 75.80154,-47.63097 z"/></svg>'
 LOGO_PARTS = [
@@ -1345,6 +1374,9 @@ def render_pdf(runs, title, details, paper):
              str(r["counts"]["warn"]), applic(r), "%ss" % r["duration"] if r["duration"] is not None else "-"] for r in runs]
     d.table(["Host", "Tool", "Command", "Result", "Crit", "Warn", "Applies", "Time"], rows,
             [13, 27, 10, 11, 6, 6, 9, 8], ["l", "l", "l", "l", "r", "r", "l", "r"])
+    d.heading("Help and documentation")
+    for tool, url in help_list(runs):
+        d.linked([(tool + ": ", None), (url, url)])
     d.heading("Needs attention")
     items = attention(runs)
     if not items:
@@ -1358,7 +1390,7 @@ def render_pdf(runs, title, details, paper):
             sub.append("code " + r["code"])
         if r.get("path"):
             sub.append("path " + r["path"])
-        url = r.get("fix") if str(r.get("fix", "")).startswith(("https://", "http://")) else None
+        url = fix_url(r)
         d.item(r["level"], title_s, r["msg"], "; ".join(sub), url)
     acc = accepted_items(runs)
     if acc:
@@ -1393,7 +1425,7 @@ def render_pdf(runs, title, details, paper):
     d.linked([("Questions and other issues: ", None), (HELP, "mailto:" + HELP), (" ", None, True), ("(GPG %s)." % HELP_GPG, None, True)])
     d.linked([("Report security issues in these tools to ", None), (CONTACT, "mailto:" + CONTACT), (" ", None, True),
               ("(GPG %s)." % CONTACT_GPG, None, True)])
-    d.linked([("Tools, guides and every finding's page: ", None), (SITE_URL, SITE_URL)])
+    d.linked([("Help and documentation, with every tool's page: ", None), (SITE_URL, SITE_URL)])
     cves = list(cve_index(runs))
     meta = {"subject": "%s: %d run(s) on %d host(s) (%s), generated %s" % (STATUS_TEXT[st], len(runs), len(hosts), ", ".join(hosts), now_utc()),
             "keywords": ", ".join(["PrivacySafe", "security check", "vulnerability"] + sorted({r["tool"] for r in runs}) + cves[:20])}

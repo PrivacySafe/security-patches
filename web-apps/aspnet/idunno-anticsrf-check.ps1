@@ -4,6 +4,7 @@
 #
 # If this software is helpful, consider a donation to our 501c3 nonprofit:
 # https://privacysafe.foundation
+# Help and documentation: https://privacysafe.app/docs/security-patches/web-apps/aspnet/
 #
 # Idunno.AntiCsrf unauthenticated remote code execution (exploited, November 2026)
 # CVE-2026-131914 (CVSS 4.0 9.3, Mandiant MNDT-2026-0048)
@@ -100,8 +101,8 @@ Set-StrictMode -Version 2.0
 $ErrorActionPreference = 'Continue'
 
 $ScriptName = 'idunno-anticsrf-check.ps1'
-$ScriptVersion = '1.0.0'
-$ScriptDate = '2026-11-23'
+$ScriptVersion = '1.0.1'
+$ScriptDate = '2026-11-29'
 $Cve = 'CVE-2026-131914'
 $Ref = 'https://github.com/mandiant/Vulnerability-Disclosures/blob/master/2026/MNDT-2026-0048.md'
 

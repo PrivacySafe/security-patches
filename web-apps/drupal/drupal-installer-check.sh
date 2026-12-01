@@ -6,6 +6,7 @@
 #
 # If this software is helpful, consider a donation to our 501c3 nonprofit:
 # https://privacysafe.foundation
+# Help and documentation: https://privacysafe.app/docs/security-patches/web-apps/drupal/
 #
 # Drupal core ships core/install.php, the installer, and it stays on the site after installation.
 # Under conditions Drupal does not publish, an anonymous visitor can use it to reinstall a running
@@ -20,6 +21,8 @@
 #     production sites included, and nothing in the interface shows it. Its affected range ends
 #     before 10.6.23, 11.3.23 and 11.4.14 (the advisory's solution text still names 10.6.22,
 #     11.3.22 and 11.4.13 while the releases were packaged; this script judges by the range).
+#     Those releases came out on 25 November 2026. On CISA's KEV list since 27 November (federal
+#     deadline 30 November), so both installer CVEs are listed.
 #     After updating, run update.php (or drush updatedb): an update hook repairs sites in that state.
 #     "If you have already secured the installer, you are not vulnerable."
 #   Drupal 11.2 and below and 10.5 and below are end of life and get no fix. Drupal 8 and 9 too.
@@ -74,8 +77,8 @@
 set -uo pipefail
 
 SCRIPT_NAME="drupal-installer-check.sh"
-SCRIPT_VERSION="1.0.0"
-SCRIPT_DATE="2026-11-25"
+SCRIPT_VERSION="1.0.1"
+SCRIPT_DATE="2026-11-29"
 SELF="$0"
 STATE_DIR="${STATE_DIR:-/var/lib/psf-security-patches/drupal-installer}"
 CVE17="CVE-2026-132165"
@@ -132,11 +135,15 @@ if [[ "$_PSF_FMT" == jsonl ]]; then
     _PSF_HOST="$(cat /proc/sys/kernel/hostname 2>/dev/null || uname -n 2>/dev/null || echo unknown)"
     _PSF_MAIN_PID="$BASHPID"; _PSF_T0="${EPOCHREALTIME:-$(date +%s)}"; _PSF_EXIT_CMD=""
     _PSF_RUN="${_PSF_HOST}-${_PSF_TOOL}-$(date -u +%Y%m%dT%H%M%SZ 2>/dev/null)-$$"
-    _psf_d="$(cd "$(dirname "$_PSF_SELF")" 2>/dev/null && pwd)"; _psf_c="${_psf_d%/*}"; _psf_c="${_psf_c##*/}"
+    # the tool's help and documentation page: category/folder/, or category/folder/subfolder/ for a nested tool
+    _psf_d="$(cd "$(dirname "$_PSF_SELF")" 2>/dev/null && pwd)"; _psf_c="${_psf_d%/*}"; _psf_g="${_psf_c%/*}"; _psf_c="${_psf_c##*/}"; _psf_g="${_psf_g##*/}"
     case "$_psf_c" in
         servers|system|runtimes|web-apps|developer|threats) _PSF_FIX="https://privacysafe.app/docs/security-patches/${_psf_c}/${_psf_d##*/}/" ;;
-        *) _PSF_FIX="https://privacysafe.app/docs/security-patches/" ;;
-    esac; unset _psf_d _psf_c
+        *) case "$_psf_g" in
+               servers|system|runtimes|web-apps|developer|threats) _PSF_FIX="https://privacysafe.app/docs/security-patches/${_psf_g}/${_psf_c}/${_psf_d##*/}/" ;;
+               *) _PSF_FIX="https://privacysafe.app/docs/security-patches/" ;;
+           esac ;;
+    esac; unset _psf_d _psf_c _psf_g
 
     _psf_s() {   # a JSON string: escapes, newlines kept, color codes and other control characters dropped
         local s="$1"
@@ -204,7 +211,7 @@ if [[ "$_PSF_FMT" == jsonl ]]; then
     exec >>"$_PSF_TMP" 2>&1
     rm -f "$_PSF_TMP"                 # nameless from here on: nothing is left in /tmp, even when the run is killed
     _psf_rec start "" "$_PSF_TOOL ${SCRIPT_VERSION:-} ${_PSF_CMD:-(no command)}" \
-        ",\"script_date\":$(_psf_s "${SCRIPT_DATE:-}"),\"euid\":${EUID},\"read_only\":$([[ "${PSF_READ_ONLY:-0}" == 1 ]] && echo true || echo false)"
+        ",\"script_date\":$(_psf_s "${SCRIPT_DATE:-}"),\"docs\":$(_psf_s "$_PSF_FIX"),\"euid\":${EUID},\"read_only\":$([[ "${PSF_READ_ONLY:-0}" == 1 ]] && echo true || echo false)"
     _psf_finish() {
         local rc="$1" line crit=0 warn=0 ok=0 info=0 err=0 text=0 app=null result t1 dur seq=0
         exec 1>&"$_PSF_OUT" 2>&"$_PSF_ERR"
@@ -453,7 +460,7 @@ cmd_check() {
     fi
     if [[ $rc -eq 0 ]]; then info "${n} site(s): nothing to do."
     else
-        warn "Update core to 10.6.23, 11.3.23 or 11.4.14 (at least 10.6.22, 11.3.22 or 11.4.13 if those are not out yet), run update.php, and secure the installer: mitigate blocks it in Apache and nginx (403), which lasts across core updates."
+        warn "Update core to 10.6.23, 11.3.23 or 11.4.14 (released 25 November 2026), run update.php, and secure the installer: mitigate blocks it in Apache and nginx (403), which lasts across core updates."
         inf "Then run hunt: SA-CORE-2026-019 is exploited, and Drupal asks every site that left its installer open to check user 1."
     fi
     return "$rc"

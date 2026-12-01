@@ -13,6 +13,13 @@ web1.example  nginx-oct2026-check 1.1.0   check    clean        0     0  no     
 db1.example   expat-check 1.2.0           check    findings     3     1  yes      0.34s
 db1.example   agentic-attack-check 2.1.0  hunt     clean        0     0  unknown  3.29s
 
+HELP AND DOCUMENTATION
+----------------------
+  magento-check: https://privacysafe.app/docs/security-patches/web-apps/magento/
+  nginx-oct2026-check: https://privacysafe.app/docs/security-patches/servers/nginx/
+  expat-check: https://privacysafe.app/docs/security-patches/system/expat/
+  agentic-attack-check: https://privacysafe.app/docs/security-patches/threats/agentic-attacks/
+
 NEEDS ATTENTION
 ---------------
 [CRIT] (compromise) web1.example, magento-check check
@@ -173,7 +180,7 @@ agentic-attack-check 2.1.0 hunt on db1.example: clean (exit 0)
     reached this host.
 
 ----------------------------------------------------------------------------------------------------
-PrivacySafe Security Patches, https://privacysafe.app. Each finding's page:
+PrivacySafe Security Patches, https://privacysafe.app. Help and documentation:
 https://privacysafe.app/docs/security-patches/. A finding is what the tool read on the host; confirm
 before acting on it.
 The records follow, closely rather than exactly, the joint guide Best Practices for Event Logging

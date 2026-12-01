@@ -15,6 +15,7 @@
 #
 # If this software is helpful, consider a donation to our 501c3 nonprofit:
 # https://privacysafe.foundation
+# Help and documentation: https://privacysafe.app/docs/security-patches/runtimes/php/
 #
 # This script was released ahead of patches for two 0day vulns in php.
 #
@@ -135,8 +136,8 @@ set -euo pipefail
 # Printed at the top of every run and written into everything the script
 # installs, so any pasted output or file says which version produced it.
 SCRIPT_NAME="php2shell-mitigate.sh"
-SCRIPT_VERSION="5.5.0"
-SCRIPT_DATE="2026-11-25"
+SCRIPT_VERSION="5.5.1"
+SCRIPT_DATE="2026-11-29"
 SUPPORTED_VERS="${SUPPORTED_VERS:-7.0 7.1 7.2 7.3 7.4 8.0 8.1 8.2 8.3 8.4 8.5}"
 CVES=(CVE-2026-109618 CVE-2026-109619)
 # Upstream fixed releases, 21 Oct 2026. Override per branch with PATCHED_X_Y.
@@ -293,11 +294,15 @@ if [[ "$_PSF_FMT" == jsonl ]]; then
     _PSF_HOST="$(cat /proc/sys/kernel/hostname 2>/dev/null || uname -n 2>/dev/null || echo unknown)"
     _PSF_MAIN_PID="$BASHPID"; _PSF_T0="${EPOCHREALTIME:-$(date +%s)}"; _PSF_EXIT_CMD=""
     _PSF_RUN="${_PSF_HOST}-${_PSF_TOOL}-$(date -u +%Y%m%dT%H%M%SZ 2>/dev/null)-$$"
-    _psf_d="$(cd "$(dirname "$_PSF_SELF")" 2>/dev/null && pwd)"; _psf_c="${_psf_d%/*}"; _psf_c="${_psf_c##*/}"
+    # the tool's help and documentation page: category/folder/, or category/folder/subfolder/ for a nested tool
+    _psf_d="$(cd "$(dirname "$_PSF_SELF")" 2>/dev/null && pwd)"; _psf_c="${_psf_d%/*}"; _psf_g="${_psf_c%/*}"; _psf_c="${_psf_c##*/}"; _psf_g="${_psf_g##*/}"
     case "$_psf_c" in
         servers|system|runtimes|web-apps|developer|threats) _PSF_FIX="https://privacysafe.app/docs/security-patches/${_psf_c}/${_psf_d##*/}/" ;;
-        *) _PSF_FIX="https://privacysafe.app/docs/security-patches/" ;;
-    esac; unset _psf_d _psf_c
+        *) case "$_psf_g" in
+               servers|system|runtimes|web-apps|developer|threats) _PSF_FIX="https://privacysafe.app/docs/security-patches/${_psf_g}/${_psf_c}/${_psf_d##*/}/" ;;
+               *) _PSF_FIX="https://privacysafe.app/docs/security-patches/" ;;
+           esac ;;
+    esac; unset _psf_d _psf_c _psf_g
 
     _psf_s() {   # a JSON string: escapes, newlines kept, color codes and other control characters dropped
         local s="$1"
@@ -365,7 +370,7 @@ if [[ "$_PSF_FMT" == jsonl ]]; then
     exec >>"$_PSF_TMP" 2>&1
     rm -f "$_PSF_TMP"                 # nameless from here on: nothing is left in /tmp, even when the run is killed
     _psf_rec start "" "$_PSF_TOOL ${SCRIPT_VERSION:-} ${_PSF_CMD:-(no command)}" \
-        ",\"script_date\":$(_psf_s "${SCRIPT_DATE:-}"),\"euid\":${EUID},\"read_only\":$([[ "${PSF_READ_ONLY:-0}" == 1 ]] && echo true || echo false)"
+        ",\"script_date\":$(_psf_s "${SCRIPT_DATE:-}"),\"docs\":$(_psf_s "$_PSF_FIX"),\"euid\":${EUID},\"read_only\":$([[ "${PSF_READ_ONLY:-0}" == 1 ]] && echo true || echo false)"
     _psf_finish() {
         local rc="$1" line crit=0 warn=0 ok=0 info=0 err=0 text=0 app=null result t1 dur seq=0
         exec 1>&"$_PSF_OUT" 2>&"$_PSF_ERR"

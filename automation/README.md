@@ -118,7 +118,7 @@ Some findings are known and accepted: a CVE that cannot be reached on this host,
 # an example accepted-risk list: the CVE, path and reasons are examples
 ignore:
   cves:
-    CVE-2026-12345:
+    CVE-0000-0000:
       reason: The module is disabled on these hosts; reviewed 2026-11-26
 exclude:
   paths:
@@ -133,35 +133,61 @@ Other top-level sections in the file are not read, so a repository's `.aikido` f
 
 `PSF_READ_ONLY=1` refuses every command that changes the host (`mitigate`, `rollback`, `harden` and the like), with or without `--dry-run`, before it starts: exit 2, nothing changed, and with `--output jsonl` an `error` event and a verdict say so. Commands that only read (`check`, `hunt`, `list`, `version`, help) run as usual. It holds in two places. The block refuses those change commands by name, and `lock_for_change`, the function that takes the change lock, refuses at the moment it would take the lock, so a command the script itself treats as a change is stopped even when the block does not know its name. Set it for anything scheduled.
 
-## psf-report
+## Reports: psf-report
 
-| Format | For |
-|---|---|
-| `summary` (default) | A terminal, a mail, a chat message: the status, one line per run, every finding that needs attention |
-| `text` | The whole report as plain text, wrapped at 100 columns: for a log folder, `less`, `grep` or a mail body |
-| `ecs` | The records with Elastic Common Schema field names, one JSON document per line, for Elasticsearch, OpenSearch or another log platform that reads ECS |
-| `md` | A ticket, a wiki, or the context for a language model: status, the run table, findings with their CVE, code, path and link, a CVE index and, unless `--no-details`, every event |
-| `html` | One self-contained page, light and dark, that prints cleanly |
-| `pdf` | A printable report (`--paper letter` or `a4`) made with Python alone: no fonts, libraries or programs are needed on the host |
+`psf-report.py` turns records into a report in the format you need. Every report says where to get help: each tool in it links to its page at [privacysafe.app/docs/security-patches](https://privacysafe.app/docs/security-patches/), from the `docs` field of the run's start record, and the footer names the documentation site.
 
-[![The HTML report: the PrivacySafe logo on a dark band, a red Status: Signs of compromise label, the run table and the first findings](examples/screenshots/html-report-light.png)](examples/screenshots/html-report-light.png)
+| Format | Kind | For |
+|---|---|---|
+| `summary` (default) | Terminal | A terminal, a mail, a chat message: the status, one line per run, every finding that needs attention |
+| `text` | Terminal | The whole report as plain text, wrapped at 100 columns: for a log folder, `less`, `grep` or a mail body |
+| `html` | HTML | One self-contained page, light and dark, that prints cleanly |
+| `pdf` | PDF | A printable report (`--paper letter` or `a4`) made with Python alone: no fonts, libraries or programs are needed on the host |
+| `md` | Data | A ticket, a wiki, or the context for a language model: status, the run table, findings with their CVE, code, path and link, a CVE index and, unless `--no-details`, every event |
+| `jsonl` | Data | The records again, merged and checked, for passing on |
+| `ecs` | Data | The records with Elastic Common Schema field names, one JSON document per line, for Elasticsearch, OpenSearch or another log platform that reads ECS |
+
+The status at the top is the most serious thing any run found: **Signs of compromise**, **Action needed** (a critical finding), **Review** (a warning), **Incomplete** (a run could not decide) or **Clean**. Findings are listed most serious first: signs of compromise, then critical, error and warning, each by kind.
+
+`--fail-on crit` (or `warn`) makes psf-report exit 1 when any run found something at that level, so a cron job or a CI step can act on it. A line that is not a record is counted and skipped. psf-report reads no network and runs no program.
+
+Records come from hosts that may be compromised, so psf-report treats every field as hostile text. Every format escapes it, and only addresses on the documentation site become links (a tool's page at privacysafe.app/docs/security-patches) along with the two mail addresses; any other address in a record, `javascript:` and `data:` included, never does. The HTML page runs no script and loads nothing: its content security policy allows inline styles and nothing else, it sends no referrer, and its links open with `noopener`. In Markdown, any address in record text (a URL, `www.`, an email address, or a word that passes for a domain such as `magento-check.sh`) is set as code, so no renderer turns it into a link. A line over 1 MB is skipped, and a message over 4,000 characters is shortened in reports; the `jsonl` format passes records on whole. The logo is the one in `packaging/img/privacysafe-logo.svg`, built into psf-report by `packaging/report-logo.py`, so the report needs no file beside it.
+
+[Example reports](examples/README.md) has every format and the records they were made from.
+
+### Terminal and plain text
+
+The `summary` format is what a terminal, a cron mail or a chat alert should show: the status, one line per run and every finding that needs attention, ending with the documentation site and both contacts. The `text` format is the whole report without markup, and lists each tool's help page under **HELP AND DOCUMENTATION**, after the runs.
+
+[![psf-report's summary in a terminal: the status, one line per run, the findings that need attention, and the help and documentation line](examples/screenshots/psf-report-summary.png)](examples/screenshots/psf-report-summary.png)
+
+The tools themselves print plain text at a terminal too, ending in a Verdict, and [psf-status](#at-a-glance-psf-status) shows the newest checks at a glance; their screenshots are in those sections.
+
+### HTML reports
+
+`--format html` writes one self-contained page: no scripts, nothing loaded from other sites, light or dark to match the reader's setting, and it prints cleanly. In the run table, each tool's name links to its help page. The page meets WCAG 2.2 AA and fits a phone's width.
+
+[![The HTML report: the PrivacySafe logo on a dark band, a red Status: Signs of compromise label, the run table with each tool's name linking to its help page, and the first findings](examples/screenshots/html-report-light.png)](examples/screenshots/html-report-light.png)
 
 The same page follows the reader's light or dark setting:
 
 [![The same HTML report in dark mode: the dark band, the red Status: Signs of compromise label, the run table and the findings on a dark background, with the links in a lighter orange](examples/screenshots/html-report-dark.png)](examples/screenshots/html-report-dark.png)
 
-[![The first page of the PDF report: the PrivacySafe logo, the status, the run table and the findings with colored bars and links](examples/screenshots/pdf-report-page-1.png)](examples/screenshots/pdf-report-page-1.png)
+### PDF reports
 
-[Example reports](examples/README.md) has every format, the records they were made from, and more screenshots (the dark HTML page, the PDF's last page, the summary in a terminal).
+`--format pdf --out report.pdf` writes a printable report on US letter or, with `--paper a4`, A4. After the run table, a **Help and documentation** list links each tool to its page, and each finding links to what to do. The PDF is tagged (PDF/UA): a screen reader reads its headings, paragraphs, tables and links in order and skips the decoration, and it carries its language and title.
+
+[![The first page of the PDF report: the PrivacySafe logo, the status, the run table, the Help and documentation list linking each tool's page, and the first findings with colored bars and links](examples/screenshots/pdf-report-page-1.png)](examples/screenshots/pdf-report-page-1.png)
+
+The last page says how the report was made and ends with the documentation site and both contacts:
+
+[![The last page of the PDF report: About this report, the logging note, the two contacts, and Help and documentation with the address of every tool's page](examples/screenshots/pdf-report-last-page.png)](examples/screenshots/pdf-report-last-page.png)
 
 The HTML page and the PDF carry the PrivacySafe logo and colors, links to [privacysafe.app](https://privacysafe.app) (the logo is one), the logging note above, and both contacts as mail links, as in [SECURITY.md](../SECURITY.md): questions and other issues to `help@privacysafe.net` (GPG `7702 BD22 435B 5F3E B00C 1E78 21FB 9DF4 D742 422D`), security issues in these tools to `security@privacysafe.net` (GPG `7E3E C7D6 D965 CF1D 8C76 8F80 74AB DBE3 E3FB C689`). The PDF's metadata names the report, its status and hosts, the tools and CVEs, and PrivacySafe Security Patches with privacysafe.app as author and producer.
 
-Records come from hosts that may be compromised, so psf-report treats every field as hostile text. Every format escapes it, and only addresses psf-report writes itself become links (a tool's page on privacysafe.app and the two mail addresses); a `javascript:` or `data:` address in a record never does. The HTML page runs no script and loads nothing: its content security policy allows inline styles and nothing else, it sends no referrer, and its links open with `noopener`. In Markdown, any address in record text (a URL, `www.`, an email address, or a word that passes for a domain such as `magento-check.sh`) is set as code, so no renderer turns it into a link. A line over 1 MB is skipped, and a message over 4,000 characters is shortened in reports; the `jsonl` format passes records on whole. The logo is the one in `packaging/site/img/privacysafe-logo.svg`, built into psf-report by `packaging/report-logo.py`, so the report needs no file beside it.
-| `jsonl` | The records again, merged and checked, for passing on |
+### Markdown, JSON Lines and ECS
 
-The status at the top is the most serious thing any run found: **Signs of compromise**, **Action needed** (a critical finding), **Review** (a warning), **Incomplete** (a run could not decide) or **Clean**. Findings are listed most serious first: signs of compromise, then critical, error and warning, each by kind.
-
-`--fail-on crit` (or `warn`) makes psf-report exit 1 when any run found something at that level, so a cron job or a CI step can act on it. A line that is not a record is counted and skipped. psf-report reads no network and runs no program.
+`md` gives a ticket, a wiki page or a language model the status, the run table with each tool's name linking to its help page, and the findings. `jsonl` passes the records on, merged and checked. `ecs` renames the fields for a log platform; see [A log platform or SIEM](#a-log-platform-or-siem).
 
 ## For system administrators
 

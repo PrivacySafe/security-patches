@@ -65,7 +65,8 @@
       "CVE-2026-80844",
       "CVE-2026-81000",
       "CVE-2026-98432",
-      "CVE-2026-99288"
+      "CVE-2026-99288",
+      "CVE-2026-99362"
     ],
     "matrix": true
   },
@@ -227,5 +228,21 @@
       "CVE-2026-119618"
     ],
     "note": "Red Hat ships HTTP/2 support as the separate mod_http2 package; the JBoss Core Services and Dev Spaces advisories are for builds that bundle their own httpd."
+  },
+  "servers/mysql/README.md": {
+    "cves": [
+      "CVE-2026-114952"
+    ]
+  },
+  "developer/litellm/README.md": {
+    "cves": [
+      "CVE-2026-40217"
+    ]
+  },
+  "servers/puppet/README.md": {
+    "cves": [
+      "CVE-2026-115731",
+      "CVE-2026-115732"
+    ]
   }
 }

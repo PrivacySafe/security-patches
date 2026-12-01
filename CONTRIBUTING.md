@@ -148,7 +148,7 @@ Software source files should carry an `SPDX-License-Identifier: AGPL-3.0-or-late
 
 ### Where a new tool goes
 
-Each tool has its own folder, with its script and a README, inside one of six category folders: `servers/` (web, mail and database servers, proxies, management servers), `system/` (the kernel, the package manager, OpenSSH, TLS and system libraries), `runtimes/` (PHP, Node.js, Ruby, Java), `web-apps/` (content management systems and the applications people host), `developer/` (developer machines, CI, frameworks and packages) and `threats/` (attack tools and campaigns that are not a single flaw). Pick the category that fits what the tool protects, and add the folder to that category's list in `packaging/gen-site.py`. Please do not add top-level folders.
+Each tool has its own folder, with its script and a README, inside one of six category folders: `servers/` (web, mail and database servers, proxies, management servers), `system/` (the kernel, the package manager, OpenSSH, TLS and system libraries), `runtimes/` (PHP, Node.js, Ruby, Java), `web-apps/` (content management systems and the applications people host), `developer/` (developer machines, CI, frameworks and packages) and `threats/` (attack tools and campaigns that are not a single flaw). Pick the category that fits what the tool protects, and tell the documentation project, whose site generator lists the folders by category. Please do not add top-level folders.
 
 ## Documentation contributions
 

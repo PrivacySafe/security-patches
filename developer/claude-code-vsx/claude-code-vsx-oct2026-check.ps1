@@ -4,6 +4,7 @@
 #
 # If this software is helpful, consider a donation to our 501c3 nonprofit:
 # https://privacysafe.foundation
+# Help and documentation: https://privacysafe.app/docs/security-patches/developer/claude-code-vsx/
 #
 # Claude Code extension SSH backdoor (Cursor marketplace, 29 October 2026): check
 # No CVE (supply-chain compromise of an editor extension)
@@ -75,8 +76,8 @@ Set-StrictMode -Version 2.0
 $ErrorActionPreference = 'Continue'
 
 $ScriptName = 'claude-code-vsx-oct2026-check.ps1'
-$ScriptVersion = '1.0.0'
-$ScriptDate = '2026-10-30'
+$ScriptVersion = '1.0.1'
+$ScriptDate = '2026-11-29'
 $Ref = 'https://cursor.com/blog/claude-code-extension-security-notice'
 $FixedVer = '2.1.314'
 

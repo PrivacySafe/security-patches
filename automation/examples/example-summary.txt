@@ -16,4 +16,4 @@ Needs attention:
   WARN [vulnerability] web1.example/magento-check: 2.4.8-p5: confirm the October 2026 fix (APSB26-153): an isolated patch does not change the version string
   WARN db1.example/expat-check: 3 affected copy(ies) of 3 checked. Expat 2.10.0 (2 November 2026) fixes this and three more flaws.
   WARN web1.example/magento-check: Exposed or unconfirmed install found.
-PrivacySafe Security Patches | https://privacysafe.app/docs/security-patches/ | help: help@privacysafe.net | security issues: security@privacysafe.net
+PrivacySafe Security Patches | help and documentation: https://privacysafe.app/docs/security-patches/ | help: help@privacysafe.net | security issues: security@privacysafe.net

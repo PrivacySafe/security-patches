@@ -46,7 +46,7 @@ the assistance of Ivy Cyber LLC. CC0 1.0 Universal.
 
 %prep
 %setup -q -n %{name}-%{version}-%{release}
-# The manual pages are generated when the release is built. The documentation site is in docs/ of the source tree and is installed under the doc directory below, not under /opt.
+# The manual pages are generated when the release is built.
 tar -xzf %{SOURCE1}
 
 %build
@@ -77,14 +77,7 @@ install -D -m 0644 runtimes/php/php2shell-watch.service \
     %{buildroot}/usr/lib/systemd/system/php2shell-watch.service
 sed -i 's#^ExecStart=/usr/local/sbin/php2shell-watch.sh#ExecStart=/opt/psf-security-patches/runtimes/php/php2shell-watch.sh#' \
     %{buildroot}/usr/lib/systemd/system/php2shell-watch.service
-rm -rf %{buildroot}/opt/psf-security-patches/man %{buildroot}/opt/psf-security-patches/site
-if [ -d site ]; then
-  install -d %{buildroot}%{_docdir}/%{name}-%{version}/html
-  cp -a site/. %{buildroot}%{_docdir}/%{name}-%{version}/html/
-  rm -f %{buildroot}%{_docdir}/%{name}-%{version}/html/.nojekyll
-  find %{buildroot}%{_docdir}/%{name}-%{version}/html -type d -exec chmod 0755 {} +
-  find %{buildroot}%{_docdir}/%{name}-%{version}/html -type f -exec chmod 0644 {} +
-fi
+rm -rf %{buildroot}/opt/psf-security-patches/man
 install -d %{buildroot}%{_mandir}/man8 %{buildroot}%{_mandir}/man7 %{buildroot}%{_infodir}
 for f in man/man8/*.8; do gzip -9n < "$f" > %{buildroot}%{_mandir}/man8/$(basename "$f").gz; done
 gzip -9n < man/man7/psf-security-patches.7 > %{buildroot}%{_mandir}/man7/psf-security-patches.7.gz
@@ -122,7 +115,6 @@ find %{buildroot} -exec touch -h -d "@${SOURCE_DATE_EPOCH}" {} +
 %{_mandir}/man7/psf-security-patches.7*
 %{_mandir}/man8/psf-*.8*
 %{_infodir}/psf-security-patches.info*
-%{_docdir}/%{name}-%{version}/html
 
 %changelog
 * @RPMDATE@ @MAINT@ - @DATEVER@-@REV@

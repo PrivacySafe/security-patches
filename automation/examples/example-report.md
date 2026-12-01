@@ -6,10 +6,10 @@
 
 | Host | Tool | Command | Result | Crit | Warn | Applies here | Time |
 |---|---|---|---|---:|---:|---|---:|
-| `web1.example` | magento-check 4.1.0 | check | findings | 2 | 5 | yes | 0.11s |
-| `web1.example` | nginx-oct2026-check 1.1.0 | check | clean | 0 | 0 | no | 0.04s |
-| `db1.example` | expat-check 1.2.0 | check | findings | 3 | 1 | yes | 0.34s |
-| `db1.example` | agentic-attack-check 2.1.0 | hunt | clean | 0 | 0 | unknown | 3.29s |
+| `web1.example` | [magento-check](https://privacysafe.app/docs/security-patches/web-apps/magento/) 4.1.0 | check | findings | 2 | 5 | yes | 0.11s |
+| `web1.example` | [nginx-oct2026-check](https://privacysafe.app/docs/security-patches/servers/nginx/) 1.1.0 | check | clean | 0 | 0 | no | 0.04s |
+| `db1.example` | [expat-check](https://privacysafe.app/docs/security-patches/system/expat/) 1.2.0 | check | findings | 3 | 1 | yes | 0.34s |
+| `db1.example` | [agentic-attack-check](https://privacysafe.app/docs/security-patches/threats/agentic-attacks/) 2.1.0 | hunt | clean | 0 | 0 | unknown | 3.29s |
 
 ## Needs attention
 
@@ -154,7 +154,7 @@ Started 2026-11-25T06:00:07Z; result clean (exit 0).
 
 ---
 
-**PrivacySafe Security Patches** (<https://privacysafe.app>). Each finding links to its tool's page at <https://privacysafe.app/docs/security-patches/>. A finding is what the tool read on the host; confirm before acting on it.
+**PrivacySafe Security Patches** (<https://privacysafe.app>). Help and documentation: <https://privacysafe.app/docs/security-patches/>, where each tool has its page. A finding is what the tool read on the host; confirm before acting on it.
 
 The records follow, closely rather than exactly, the joint guide Best Practices for Event Logging and Threat Detection (ASD's ACSC, CISA and international partners, 2024), the NIST SP 800-53 Rev. 5 Audit and Accountability (AU) controls and OMB Memorandum M-26-14. See the automation guide for how they line up.
 

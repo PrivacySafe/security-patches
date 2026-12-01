@@ -15,9 +15,9 @@ Security mitigations and auditing tools shared for the public good.
 
 This repository contains security mitigations, system-hardening scripts, and auditing tools developed for PrivacySafe and Ivy Cyber infrastructure. PrivacySafe publishes these tools so that others can study, adapt, and use them to protect their own systems, including when upstream security fixes are not yet available.
 
-**86 scripts addressing 217 CVEs across 85 software projects and 11 programming languages, plus 9 other global security incidents.**
+**90 scripts addressing 227 CVEs across 85 software projects and 11 programming languages, plus 9 other global security incidents.**
 
-**Documentation:** open [`docs/index.html`](docs/index.html) in a browser for the offline site (every tool, a CVE index, a glossary and the manual pages in HTML), or read it online at [privacysafe.app/docs/security-patches](https://privacysafe.app/docs/security-patches/). The packages also install a manual page for every tool (`man psf-<tool>`) and an info manual.
+**Help and documentation:** [privacysafe.app/docs/security-patches](https://privacysafe.app/docs/security-patches/). Every script names its own page there in its header and in `--help`; read it online: every tool, a CVE index, a glossary and the manual pages in HTML, built from the READMEs in this repository. The packages also install a manual page for every tool (`man psf-<tool>`) and an info manual.
 
 > 💚 If this work is helpful, please consider [supporting PrivacySafe Foundation](https://privacysafe.foundation), a 501(c)(3) nonprofit public charity supporting Free/Libre and Open Source Software (FLOSS), cybersecurity education, and public-interest privacy and security research.
 
@@ -50,6 +50,7 @@ In [`servers/`](servers/).
 | [nginx-ui directive injection](servers/nginx-ui/README.md#nginx-ui-check) | nginx-ui below 2.4.1: authenticated directive injection leading to RCE when nginx loads njs/Perl/Lua | CVE-2026-84316, CVE-2026-84317, CVE-2026-84318 | Read-only check |
 | [Apache mod_http2](servers/apache/README.md#mod-http2) | Apache HTTP Server 2.4.55 to 2.4.70 with mod_http2 loaded and HTTP/2 enabled; standalone mod_h2 2.0.8 to 2.0.42 (archived, no fix) | CVE-2026-119618 | Check, hunt, HTTP/2 disable (`mitigate`) and rollback |
 | [MySQL client programs](servers/mysql/README.md#client-programs) | MySQL client packages (mysql, mysqldump, mysqlbinlog and others) through the November 2026 CSPU batch; no fix exists for the 8.0 line | CVE-2026-114952 | Check, and speculative cleartext-plugin hardening (`harden`) with rollback |
+| [Puppet Server and OpenVox Server](servers/puppet/README.md#puppet-server-check) | Puppet Server, OpenVox Server and Puppet Enterprise before the November fixes: any signed agent can run code on the server that signs every certificate; exploited, in KEV | CVE-2026-115731, CVE-2026-115732 | Check and hunt |
 
 ### Operating system and libraries
 
@@ -70,6 +71,7 @@ In [`system/`](system/).
 | [Linux kernel local root quartet](system/linux-kernel/README.md#linux-kernel-lpe-check) | The Linux kernel on every distribution: four local privilege escalations with public exploits (IPsec AH6, TUN/TAP, PPPoE, SCTP), each fixed at a different release per branch | CVE-2026-80844, CVE-2026-81000, CVE-2026-68121, CVE-2026-74469 | Check, opt-in protective measures (`mitigate`) and rollback |
 | [Linux kernel IPv4 TCP use-after-free](system/linux-kernel/README.md#linux-kernel-ireq-opt-check) | The Linux kernel from 4.4 on every distribution: a race in the IPv4 TCP handshake that an unauthenticated peer can trigger with IP options, remote code execution shown with an MPTCP listener | CVE-2026-98432 | Check, hunt and reversible reductions |
 | [NoisyTCP](system/linux-kernel/README.md#linux-kernel-noisytcp-check) | The Linux kernel from 4.4 on every distribution: a race in the lockless TCP lookup that lets anyone who can reach a TCP port crash the host, no login needed, when packets are spread across CPUs; the sibling flaw keeps it open on weakly ordered processors | CVE-2026-99288, CVE-2026-99676 | Check, hunt, stopgaps (`mitigate`) and rollback |
+| [NFS2ROOT](system/linux-kernel/README.md#linux-kernel-nfs2root-check) | The Linux kernel from 3.16 serving NFSv4.1 or 4.2: one unauthenticated connection to port 2049 overflows the kernel heap; OpenSec turned it into a root shell | CVE-2026-99362 | Check and hunt |
 | [Linux kernel module blocker](system/linux-kernel/README.md#linux-kernel-module-block) | The Linux kernel on every distribution: stop any module from loading, with a list of 42 (recent exploits, older well known flaws, rarely needed attack surface), a status command and a rollback | CVE-2026-80844, CVE-2026-81000, CVE-2026-68121, CVE-2026-74469, CVE-2026-53266, CVE-2026-98432 | List, check and reversible blocks |
 | [APT package downloads](system/apt/README.md#apt-nov2026-check) | Debian, Ubuntu and their derivatives: APT before the fixed release of its line (3.0.4, 2.6.2, 2.8.4 and others), when it follows redirects and retries downloads | CVE-2026-109518 | Check, hunt, stopgap (`mitigate`) and rollback |
 | [OpenSSH musl password bypass](system/openssh-musl/README.md#openssh-musl-password-bypass) | sshd linked against musl (Alpine, OpenWrt, buildroot, Yocto) without PAM in effect: a password over 256 bytes matches any account with no password set | CVE-2026-123158 | Check, hunt, stopgap (`mitigate`) and rollback |
@@ -108,6 +110,7 @@ In [`web-apps/`](web-apps/).
 | [Craft CMS](web-apps/craft/README.md#craft-cms-check) | Craft CMS 4.x and 5.x projects on GNU/Linux | CVE-2026-112777 | Read-only check |
 | [Drupal core Field UI and Entity List](web-apps/drupal/README.md#drupal-core-check) | Drupal 8.9 to 12 sites on GNU/Linux (end-of-life branches move to a supported branch) and the contributed Entity List module | CVE-2026-108097, CVE-2026-108099 | Check, Drupal's Field UI workaround (`mitigate`) and rollback |
 | [Drupal core installer](web-apps/drupal/README.md#drupal-installer-check) | Drupal 10 and 11 sites, and end-of-life branches, on GNU/Linux: anyone can use `core/install.php` to reinstall a site under conditions Drupal does not publish; exploited, and still open after the first fix for sites in an incomplete install state | CVE-2026-132165, CVE-2026-136716 | Check (`--url` tests the live installer), hunt, mitigation that blocks the installer in Apache and nginx (403, checked with the server's own configuration test before the reload; `--remove` also moves it into a verified backup), rollback |
+| [GeoServer chain](web-apps/geoserver/README.md#geoserver-chain-check) | GeoServer before 3.0.2, 2.28.6 and 2.27.7, and 2.26 and older: six bugs chained let anyone with no login run code in the default setup; public exploit, two in KEV | CVE-2026-129245, CVE-2026-120705, CVE-2026-129243, CVE-2026-129242, CVE-2026-129244, CVE-2026-120704 | Check and hunt |
 | [YOOtheme Pro](web-apps/yootheme/README.md#yootheme-check) | YOOtheme Pro 5 on WordPress and Joomla (CVSS 10.0) | CVE-2026-102785 | Check, hunt, web server rule (`mitigate`) and rollback |
 | [Grav Login plugin](web-apps/grav/README.md#grav-login-check) | Grav CMS sites with Login 3.6.0 to 3.9.12 | CVE-2026-114658 | Read-only check and hunt |
 | [Grav core allowlist bypass](web-apps/grav/README.md#grav-core-check) | Grav 2.0.15 to 2.2.12: a page editor can run arbitrary public static methods | CVE-2026-116019 | Read-only check and hunt |
@@ -143,6 +146,7 @@ In [`developer/`](developer/).
 | [Storybook](developer/storybook/README.md#storybook-check) | Storybook 8 to 11-alpha dev servers reachable from the network | CVE-2026-114126 | Read-only check |
 | [Amazon SageMaker Python SDK](developer/sagemaker/README.md#sagemaker-check) | SageMaker SDK V2 before 2.257.3 and V3 before 3.10.0 (default bucket takeover) | CVE-2026-112408 | Read-only check |
 | [LiteLLM proxy admin escalation](developer/litellm/README.md#litellm-proxy-admin-escalation) | LiteLLM proxy 1.87.0 up to the fixed release on each line | CVE-2026-114612 | Read-only check |
+| [LiteLLM guardrail sandbox escape](developer/litellm/README.md#litellm-guardrail-check) | The LiteLLM proxy 1.81.8 up to 1.83.11: the guardrail test endpoint runs any command, as root in the default image, for anyone with an admin key; exploited, in KEV | CVE-2026-40217 | Check and hunt |
 | [Jenkins plugins, advisory of 16 September 2026](developer/jenkins/README.md#jenkins-check) | 13 Jenkins plugins including Script Security (eight High sandbox bypasses) | CVE-2026-92122 to CVE-2026-92141 | Read-only check |
 | [GitLab security releases, October 2026](developer/gitlab/README.md#gitlab-check) | Self-managed GitLab: seven High flaws from the 12 and 21 October releases (cross-site scripting, pipeline authorization, cache poisoning, an LDAP account takeover, a Duo prompt injection). 19.2.9 is not a full fix | CVE-2026-92883, CVE-2026-16301, CVE-2026-14814, CVE-2026-81839, CVE-2026-96893, CVE-2026-15723, CVE-2026-112212 | Read-only check |
 
@@ -160,20 +164,20 @@ Where Red Hat has published an advisory for a CVE a tool covers, the tool's READ
 
 ## 📥 Install from a package
 
-Each release ships three files, all named `psf-security-patches` and versioned by release date, `YY.MM.DD-X.Y.Z` (for example `26.11.26-1.0.0`). Download them from the releases page on [Codeberg](https://codeberg.org/PrivacySafe/security-patches/releases) or [GitHub](https://github.com/PrivacySafe/security-patches/releases).
+Each release ships three files, all named `psf-security-patches` and versioned by release date, `YY.MM.DD-X.Y.Z` (for example `26.11.29-1.0.0`). Download them from the releases page on [Codeberg](https://codeberg.org/PrivacySafe/security-patches/releases) or [GitHub](https://github.com/PrivacySafe/security-patches/releases).
 
 | File | For |
 |---|---|
-| `psf-security-patches_26.11.26-1.0.0_all.deb` | Debian, Ubuntu, Trisquel and derivatives |
-| `psf-security-patches-26.11.26-1.0.0.noarch.rpm` | RHEL, Alma, Rocky, Fedora, CloudLinux and derivatives |
-| `psf-security-patches-26.11.26-1.0.0.tar.gz` | Any GNU/Linux: the source tree, plus the scripts to rebuild the packages |
+| `psf-security-patches_26.11.29-1.0.0_all.deb` | Debian, Ubuntu, Trisquel and derivatives |
+| `psf-security-patches-26.11.29-1.0.0.noarch.rpm` | RHEL, Alma, Rocky, Fedora, CloudLinux and derivatives |
+| `psf-security-patches-26.11.29-1.0.0.tar.gz` | Any GNU/Linux: the source tree, plus the scripts to rebuild the packages |
 
 Check the files against the release's `SHA256SUMS-<version>.txt` before installing, then:
 
 ```bash
-sha256sum -c SHA256SUMS-26.11.26-1.0.0.txt
-sudo apt install ./psf-security-patches_26.11.26-1.0.0_all.deb       # Debian family
-sudo dnf install ./psf-security-patches-26.11.26-1.0.0.noarch.rpm    # RPM family
+sha256sum -c SHA256SUMS-26.11.29-1.0.0.txt
+sudo apt install ./psf-security-patches_26.11.29-1.0.0_all.deb       # Debian family
+sudo dnf install ./psf-security-patches-26.11.29-1.0.0.noarch.rpm    # RPM family
 /opt/psf-security-patches/runtimes/php/php2shell-mitigate.sh check             # read only
 ```
 
@@ -186,7 +190,7 @@ Each file also has a detached GPG signature, `FILE.asc`. Import the release key 
 - **`/opt/psf-security-patches/rhsa/rhsa.py`** is the Red Hat advisory checker, with its data and its README. On a Red Hat family host, `/opt/psf-security-patches/rhsa/rhsa.py verify --rpm` checks every installed package against Red Hat's published fixes, and `man psf-rhsa` documents it. It is a Python 3 program; the index of what it knows is [REDHAT-ADVISORIES.md](REDHAT-ADVISORIES.md).
 - **`/usr/lib/systemd/system/php2shell-watch.service`** is the live watcher's unit, pointed at the `/opt` path. It is installed but not enabled; see [Watching live](runtimes/php/README.md#watching-live).
 - **Manual pages and an info manual:** `man psf-security-patches` is the overview, and every tool has its own page named after its script, such as `man psf-haproxy-check`. `info psf-security-patches` has the same material as one manual. The pages are built from each script's own `--help` text when a release is built, so they always match the tool.
-- **Documentation website:** it is online at [privacysafe.app/docs/security-patches](https://privacysafe.app/docs/security-patches/), and the packages install an offline copy: open `/usr/share/doc/psf-security-patches/html/index.html` in a browser (on RPM systems the folder is `psf-security-patches-<version>`). It starts with the newest vulnerabilities, groups the tools by kind of software, has a CVE index, a page on how the tools work, a glossary, one page per tool and per manual page, and a search that works offline. The offline copy loads nothing from other sites. It is built from the READMEs in this repository, so the READMEs are the documentation.
+- **Documentation website:** it is online at [privacysafe.app/docs/security-patches](https://privacysafe.app/docs/security-patches/), built from the READMEs in this repository. It starts with the newest vulnerabilities, groups the tools by kind of software, has a CVE index, a page on how the tools work, a glossary, one page per tool and per manual page, and a search. The READMEs are the documentation; the packages install a manual page for every tool and an info manual.
 - **License files:** `LICENSE` and `NOTICE` come with the package (`/usr/share/doc/psf-security-patches/` on Debian, `/usr/share/licenses/` on RPM systems), and the `.deb` carries a `copyright` file. Everything is CC0 1.0 Universal.
 
 Installing runs nothing: there are no install or removal scripts. The only dependencies are bash 4.0 or newer and coreutils. The Red Hat advisory checker also needs Python 3.8 or newer, and `psf-run`, `psf-status`, `psf-report` and `psf-logs` Python 3.7 or newer; the packages recommend Python and do not require it, so every check installs and runs without it.

@@ -1,6 +1,6 @@
 # Red Hat advisories
 
-Red Hat publishes a security advisory (RHSA) for each fix it ships. This page lists the advisories that name a CVE this collection covers, taken from Red Hat's advisory list for security advisories released 2026-04-01 to 2026-11-25 (9059 advisories for 6851 CVEs). Each tool README that has any carries the same data in its own **Red Hat advisories** section.
+Red Hat publishes a security advisory (RHSA) for each fix it ships. This page lists the advisories that name a CVE this collection covers, taken from Red Hat's advisory list for security advisories released 2026-04-01 to 2026-11-29 (9120 advisories for 6905 CVEs). Each tool README that has any carries the same data in its own **Red Hat advisories** section.
 
 How to use it: a Red Hat build is judged by its RPM release, not by the upstream version number, because Red Hat backports fixes. Find your stream and compare the installed release (`rpm -q PACKAGE`) with the one the advisory names. A CVE with no advisory in the list has none for that period, which is not the same as not affected. The list holds security advisories only, not bug fixes or enhancements. The current state is always on Red Hat's own pages. On a Red Hat family host with the packages installed, `/opt/psf-security-patches/rhsa/rhsa.py verify --rpm` makes the comparison for every installed package (`man psf-rhsa`).
 
@@ -11,23 +11,26 @@ How to use it: a Red Hat build is judged by its RPM release, not by the upstream
 | [developer/django](developer/django/README.md#red-hat-advisories) | 2 | 6 | 2026-11-04 | 2026-11-20 |
 | [developer/jenkins](developer/jenkins/README.md#red-hat-advisories) | 2 | 11 | 2026-10-22 | 2026-10-22 |
 | [developer/jupyter](developer/jupyter/README.md#red-hat-advisories) | 2 | 2 | 2026-11-06 | 2026-11-19 |
+| [developer/litellm](developer/litellm/README.md#red-hat-advisories) | 1 | 2 | 2026-06-09 | 2026-06-25 |
 | [developer/nextjs](developer/nextjs/README.md#red-hat-advisories) | 4 | 40 | 2026-10-21 | 2026-11-11 |
 | [developer/storybook](developer/storybook/README.md#red-hat-advisories) | 1 | 3 | 2026-10-23 | 2026-10-23 |
-| [runtimes/java](runtimes/java/README.md#red-hat-advisories) | 1 | 27 | 2026-11-18 | 2026-11-24 |
+| [runtimes/java](runtimes/java/README.md#red-hat-advisories) | 1 | 29 | 2026-11-18 | 2026-11-25 |
 | [runtimes/node](runtimes/node/README.md#red-hat-advisories) | 8 | 12 | 2026-10-22 | 2026-11-23 |
-| [runtimes/php](runtimes/php/README.md#red-hat-advisories) | 6 | 48 | 2026-10-21 | 2026-11-25 |
-| [runtimes/ruby](runtimes/ruby/README.md#red-hat-advisories) | 5 | 24 | 2026-10-23 | 2026-11-25 |
+| [runtimes/php](runtimes/php/README.md#red-hat-advisories) | 6 | 49 | 2026-10-21 | 2026-11-25 |
+| [runtimes/ruby](runtimes/ruby/README.md#red-hat-advisories) | 5 | 42 | 2026-10-23 | 2026-11-27 |
 | [servers/apache](servers/apache/README.md#red-hat-advisories) | 1 | 13 | 2026-11-11 | 2026-11-23 |
 | [servers/bind](servers/bind/README.md#red-hat-advisories) | 1 | 22 | 2026-10-21 | 2026-11-11 |
 | [servers/haproxy](servers/haproxy/README.md#red-hat-advisories) | 1 | 1 | 2026-10-16 | 2026-10-16 |
-| [servers/nginx](servers/nginx/README.md#red-hat-advisories) | 15 | 38 | 2026-07-26 | 2026-11-24 |
+| [servers/mysql](servers/mysql/README.md#red-hat-advisories) | 1 | 1 | 2026-11-27 | 2026-11-27 |
+| [servers/nginx](servers/nginx/README.md#red-hat-advisories) | 15 | 40 | 2026-07-26 | 2026-11-25 |
+| [servers/puppet](servers/puppet/README.md#red-hat-advisories) | 2 | 5 | 2026-11-05 | 2026-11-05 |
 | [servers/tomcat](servers/tomcat/README.md#red-hat-advisories) | 2 | 2 | 2026-10-12 | 2026-10-20 |
 | [system/apt](system/apt/README.md#red-hat-advisories) | 1 | 1 | 2026-11-07 | 2026-11-07 |
-| [system/brotli](system/brotli/README.md#red-hat-advisories) | 1 | 102 | 2026-04-27 | 2026-11-24 |
+| [system/brotli](system/brotli/README.md#red-hat-advisories) | 1 | 103 | 2026-04-27 | 2026-11-24 |
 | [system/curl](system/curl/README.md#red-hat-advisories) | 1 | 4 | 2026-10-11 | 2026-11-20 |
 | [system/expat](system/expat/README.md#red-hat-advisories) | 4 | 9 | 2026-10-26 | 2026-11-24 |
 | [system/ghostscript](system/ghostscript/README.md#red-hat-advisories) | 1 | 3 | 2026-11-25 | 2026-11-25 |
-| [system/linux-kernel](system/linux-kernel/README.md#red-hat-advisories) | 8 | 115 | 2026-07-08 | 2026-11-24 |
+| [system/linux-kernel](system/linux-kernel/README.md#red-hat-advisories) | 9 | 120 | 2026-07-08 | 2026-11-27 |
 | [system/openssl](system/openssl/README.md#red-hat-advisories) | 1 | 44 | 2026-08-17 | 2026-11-20 |
 | [system/pillow](system/pillow/README.md#red-hat-advisories) | 5 | 24 | 2026-10-29 | 2026-11-24 |
 | [system/pki](system/pki/README.md#red-hat-advisories) | 1 | 225 | 2026-10-20 | 2026-11-24 |
@@ -37,7 +40,7 @@ How to use it: a Red Hat build is judged by its RPM release, not by the upstream
 | CVE | Tool | Advisories | Highest severity | First | Last |
 |---|---|---|---|---|---|
 | [CVE-2026-101356](https://access.redhat.com/security/cve/CVE-2026-101356) | [servers/tomcat](servers/tomcat/README.md#red-hat-advisories) | 2 | Important | 2026-10-12 | 2026-10-20 |
-| [CVE-2026-103119](https://access.redhat.com/security/cve/CVE-2026-103119) | [servers/tomcat](servers/tomcat/README.md#red-hat-advisories) | 2 | Important | 2026-10-12 | 2026-10-20 |
+| [CVE-2026-103119](https://access.redhat.com/security/cve/CVE-2026-103119) | [servers/tomcat](servers/tomcat/README.md#red-hat-advisories) | 1 | Important | 2026-10-12 | 2026-10-12 |
 | [CVE-2026-105481](https://access.redhat.com/security/cve/CVE-2026-105481) | [runtimes/node](runtimes/node/README.md#red-hat-advisories) | 2 | Important | 2026-10-29 | 2026-10-29 |
 | [CVE-2026-105482](https://access.redhat.com/security/cve/CVE-2026-105482) | [runtimes/node](runtimes/node/README.md#red-hat-advisories) | 11 | Important | 2026-10-22 | 2026-11-23 |
 | [CVE-2026-105483](https://access.redhat.com/security/cve/CVE-2026-105483) | [runtimes/node](runtimes/node/README.md#red-hat-advisories) | 8 | Important | 2026-10-22 | 2026-11-11 |
@@ -49,16 +52,16 @@ How to use it: a Red Hat build is judged by its RPM release, not by the upstream
 | [CVE-2026-109518](https://access.redhat.com/security/cve/CVE-2026-109518) | [system/apt](system/apt/README.md#red-hat-advisories) | 1 | Important | 2026-11-07 | 2026-11-07 |
 | [CVE-2026-109618](https://access.redhat.com/security/cve/CVE-2026-109618) | [runtimes/php](runtimes/php/README.md#red-hat-advisories) | 21 | Critical | 2026-10-21 | 2026-11-11 |
 | [CVE-2026-109619](https://access.redhat.com/security/cve/CVE-2026-109619) | [runtimes/php](runtimes/php/README.md#red-hat-advisories) | 22 | Critical | 2026-10-21 | 2026-11-11 |
-| [CVE-2026-110264](https://access.redhat.com/security/cve/CVE-2026-110264) | [runtimes/ruby](runtimes/ruby/README.md#red-hat-advisories) | 18 | Critical | 2026-10-23 | 2026-11-24 |
+| [CVE-2026-110264](https://access.redhat.com/security/cve/CVE-2026-110264) | [runtimes/ruby](runtimes/ruby/README.md#red-hat-advisories) | 27 | Critical | 2026-10-23 | 2026-11-27 |
 | [CVE-2026-110353](https://access.redhat.com/security/cve/CVE-2026-110353) | [servers/haproxy](servers/haproxy/README.md#red-hat-advisories) | 1 | Important | 2026-10-16 | 2026-10-16 |
-| [CVE-2026-111497](https://access.redhat.com/security/cve/CVE-2026-111497) | [system/brotli](system/brotli/README.md#red-hat-advisories) | 102 | Critical | 2026-04-27 | 2026-11-24 |
+| [CVE-2026-111497](https://access.redhat.com/security/cve/CVE-2026-111497) | [system/brotli](system/brotli/README.md#red-hat-advisories) | 103 | Critical | 2026-04-27 | 2026-11-24 |
 | [CVE-2026-111943](https://access.redhat.com/security/cve/CVE-2026-111943) | [system/pki](system/pki/README.md#red-hat-advisories) | 225 | Critical | 2026-10-20 | 2026-11-24 |
 | [CVE-2026-112393](https://access.redhat.com/security/cve/CVE-2026-112393) | [system/pillow](system/pillow/README.md#red-hat-advisories) | 23 | Critical | 2026-10-29 | 2026-11-23 |
 | [CVE-2026-112398](https://access.redhat.com/security/cve/CVE-2026-112398) | [system/pillow](system/pillow/README.md#red-hat-advisories) | 23 | Critical | 2026-10-29 | 2026-11-23 |
 | [CVE-2026-112403](https://access.redhat.com/security/cve/CVE-2026-112403) | [system/pillow](system/pillow/README.md#red-hat-advisories) | 19 | Critical | 2026-10-29 | 2026-11-23 |
 | [CVE-2026-112900](https://access.redhat.com/security/cve/CVE-2026-112900) | [system/pillow](system/pillow/README.md#red-hat-advisories) | 17 | Critical | 2026-10-30 | 2026-11-24 |
 | [CVE-2026-113351](https://access.redhat.com/security/cve/CVE-2026-113351) | [system/expat](system/expat/README.md#red-hat-advisories) | 7 | Critical | 2026-10-26 | 2026-11-24 |
-| [CVE-2026-113425](https://access.redhat.com/security/cve/CVE-2026-113425) | [servers/nginx](servers/nginx/README.md#red-hat-advisories) | 18 | Critical | 2026-11-20 | 2026-11-24 |
+| [CVE-2026-113425](https://access.redhat.com/security/cve/CVE-2026-113425) | [servers/nginx](servers/nginx/README.md#red-hat-advisories) | 20 | Critical | 2026-11-20 | 2026-11-25 |
 | [CVE-2026-114112](https://access.redhat.com/security/cve/CVE-2026-114112) | [developer/nextjs](developer/nextjs/README.md#red-hat-advisories) | 1 | Important | 2026-11-11 | 2026-11-11 |
 | [CVE-2026-114113](https://access.redhat.com/security/cve/CVE-2026-114113) | [developer/nextjs](developer/nextjs/README.md#red-hat-advisories) | 1 | Important | 2026-11-11 | 2026-11-11 |
 | [CVE-2026-114126](https://access.redhat.com/security/cve/CVE-2026-114126) | [developer/storybook](developer/storybook/README.md#red-hat-advisories) | 3 | Important | 2026-10-23 | 2026-10-23 |
@@ -66,27 +69,31 @@ How to use it: a Red Hat build is judged by its RPM release, not by the upstream
 | [CVE-2026-114137](https://access.redhat.com/security/cve/CVE-2026-114137) | [developer/django](developer/django/README.md#red-hat-advisories) | 6 | Critical | 2026-11-04 | 2026-11-20 |
 | [CVE-2026-114138](https://access.redhat.com/security/cve/CVE-2026-114138) | [developer/django](developer/django/README.md#red-hat-advisories) | 6 | Critical | 2026-11-04 | 2026-11-20 |
 | [CVE-2026-114140](https://access.redhat.com/security/cve/CVE-2026-114140) | [developer/jupyter](developer/jupyter/README.md#red-hat-advisories) | 2 | Critical | 2026-11-06 | 2026-11-19 |
-| [CVE-2026-114938](https://access.redhat.com/security/cve/CVE-2026-114938) | [runtimes/java](runtimes/java/README.md#red-hat-advisories) | 27 | Critical | 2026-11-18 | 2026-11-24 |
+| [CVE-2026-114938](https://access.redhat.com/security/cve/CVE-2026-114938) | [runtimes/java](runtimes/java/README.md#red-hat-advisories) | 29 | Critical | 2026-11-18 | 2026-11-25 |
+| [CVE-2026-114952](https://access.redhat.com/security/cve/CVE-2026-114952) | [servers/mysql](servers/mysql/README.md#red-hat-advisories) | 1 | Critical | 2026-11-27 | 2026-11-27 |
 | [CVE-2026-115506](https://access.redhat.com/security/cve/CVE-2026-115506) | [system/expat](system/expat/README.md#red-hat-advisories) | 8 | Critical | 2026-10-26 | 2026-11-24 |
-| [CVE-2026-115560](https://access.redhat.com/security/cve/CVE-2026-115560) | [runtimes/php](runtimes/php/README.md#red-hat-advisories) | 15 | Critical | 2026-11-20 | 2026-11-24 |
+| [CVE-2026-115560](https://access.redhat.com/security/cve/CVE-2026-115560) | [runtimes/php](runtimes/php/README.md#red-hat-advisories) | 16 | Critical | 2026-11-20 | 2026-11-25 |
+| [CVE-2026-115731](https://access.redhat.com/security/cve/CVE-2026-115731) | [servers/puppet](servers/puppet/README.md#red-hat-advisories) | 5 | Critical | 2026-11-05 | 2026-11-05 |
+| [CVE-2026-115732](https://access.redhat.com/security/cve/CVE-2026-115732) | [servers/puppet](servers/puppet/README.md#red-hat-advisories) | 3 | Critical | 2026-11-05 | 2026-11-05 |
 | [CVE-2026-117610](https://access.redhat.com/security/cve/CVE-2026-117610) | [system/expat](system/expat/README.md#red-hat-advisories) | 8 | Critical | 2026-11-02 | 2026-11-24 |
 | [CVE-2026-118370](https://access.redhat.com/security/cve/CVE-2026-118370) | [system/expat](system/expat/README.md#red-hat-advisories) | 8 | Critical | 2026-11-02 | 2026-11-24 |
-| [CVE-2026-118899](https://access.redhat.com/security/cve/CVE-2026-118899) | [servers/nginx](servers/nginx/README.md#red-hat-advisories) | 18 | Critical | 2026-11-20 | 2026-11-24 |
+| [CVE-2026-118899](https://access.redhat.com/security/cve/CVE-2026-118899) | [servers/nginx](servers/nginx/README.md#red-hat-advisories) | 19 | Critical | 2026-11-20 | 2026-11-25 |
 | [CVE-2026-119618](https://access.redhat.com/security/cve/CVE-2026-119618) | [servers/apache](servers/apache/README.md#red-hat-advisories) | 13 | Critical | 2026-11-11 | 2026-11-23 |
 | [CVE-2026-120967](https://access.redhat.com/security/cve/CVE-2026-120967) | [servers/nginx](servers/nginx/README.md#red-hat-advisories) | 1 | Critical | 2026-11-21 | 2026-11-21 |
 | [CVE-2026-120993](https://access.redhat.com/security/cve/CVE-2026-120993) | [servers/nginx](servers/nginx/README.md#red-hat-advisories) | 1 | Important | 2026-10-15 | 2026-10-15 |
 | [CVE-2026-121810](https://access.redhat.com/security/cve/CVE-2026-121810) | [servers/nginx](servers/nginx/README.md#red-hat-advisories) | 8 | Critical | 2026-11-20 | 2026-11-24 |
-| [CVE-2026-123007](https://access.redhat.com/security/cve/CVE-2026-123007) | [servers/nginx](servers/nginx/README.md#red-hat-advisories) | 18 | Critical | 2026-11-20 | 2026-11-24 |
-| [CVE-2026-123633](https://access.redhat.com/security/cve/CVE-2026-123633) | [servers/nginx](servers/nginx/README.md#red-hat-advisories) | 18 | Critical | 2026-11-20 | 2026-11-24 |
-| [CVE-2026-123634](https://access.redhat.com/security/cve/CVE-2026-123634) | [servers/nginx](servers/nginx/README.md#red-hat-advisories) | 18 | Critical | 2026-11-20 | 2026-11-24 |
+| [CVE-2026-123007](https://access.redhat.com/security/cve/CVE-2026-123007) | [servers/nginx](servers/nginx/README.md#red-hat-advisories) | 20 | Critical | 2026-11-20 | 2026-11-25 |
+| [CVE-2026-123633](https://access.redhat.com/security/cve/CVE-2026-123633) | [servers/nginx](servers/nginx/README.md#red-hat-advisories) | 20 | Critical | 2026-11-20 | 2026-11-25 |
+| [CVE-2026-123634](https://access.redhat.com/security/cve/CVE-2026-123634) | [servers/nginx](servers/nginx/README.md#red-hat-advisories) | 19 | Critical | 2026-11-20 | 2026-11-25 |
 | [CVE-2026-123640](https://access.redhat.com/security/cve/CVE-2026-123640) | [servers/nginx](servers/nginx/README.md#red-hat-advisories) | 1 | Critical | 2026-11-21 | 2026-11-21 |
 | [CVE-2026-125283](https://access.redhat.com/security/cve/CVE-2026-125283) | [servers/nginx](servers/nginx/README.md#red-hat-advisories) | 1 | Critical | 2026-11-21 | 2026-11-21 |
 | [CVE-2026-125396](https://access.redhat.com/security/cve/CVE-2026-125396) | [system/ghostscript](system/ghostscript/README.md#red-hat-advisories) | 3 | Important | 2026-11-25 | 2026-11-25 |
-| [CVE-2026-126714](https://access.redhat.com/security/cve/CVE-2026-126714) | [runtimes/php](runtimes/php/README.md#red-hat-advisories) | 25 | Critical | 2026-11-20 | 2026-11-25 |
-| [CVE-2026-129289](https://access.redhat.com/security/cve/CVE-2026-129289) | [runtimes/php](runtimes/php/README.md#red-hat-advisories) | 25 | Critical | 2026-11-20 | 2026-11-25 |
+| [CVE-2026-126714](https://access.redhat.com/security/cve/CVE-2026-126714) | [runtimes/php](runtimes/php/README.md#red-hat-advisories) | 26 | Critical | 2026-11-20 | 2026-11-25 |
+| [CVE-2026-129289](https://access.redhat.com/security/cve/CVE-2026-129289) | [runtimes/php](runtimes/php/README.md#red-hat-advisories) | 26 | Critical | 2026-11-20 | 2026-11-25 |
 | [CVE-2026-129291](https://access.redhat.com/security/cve/CVE-2026-129291) | [runtimes/php](runtimes/php/README.md#red-hat-advisories) | 25 | Critical | 2026-11-20 | 2026-11-25 |
-| [CVE-2026-132825](https://access.redhat.com/security/cve/CVE-2026-132825) | [runtimes/ruby](runtimes/ruby/README.md#red-hat-advisories) | 11 | Critical | 2026-11-21 | 2026-11-25 |
+| [CVE-2026-132825](https://access.redhat.com/security/cve/CVE-2026-132825) | [runtimes/ruby](runtimes/ruby/README.md#red-hat-advisories) | 28 | Critical | 2026-11-21 | 2026-11-27 |
 | [CVE-2026-15176](https://access.redhat.com/security/cve/CVE-2026-15176) | [servers/nginx](servers/nginx/README.md#red-hat-advisories) | 18 | Critical | 2026-10-15 | 2026-11-24 |
+| [CVE-2026-40217](https://access.redhat.com/security/cve/CVE-2026-40217) | [developer/litellm](developer/litellm/README.md#red-hat-advisories) | 2 | Critical | 2026-06-09 | 2026-06-25 |
 | [CVE-2026-42533](https://access.redhat.com/security/cve/CVE-2026-42533) | [servers/nginx](servers/nginx/README.md#red-hat-advisories) | 14 | Critical | 2026-07-26 | 2026-11-20 |
 | [CVE-2026-53266](https://access.redhat.com/security/cve/CVE-2026-53266) | [system/linux-kernel](system/linux-kernel/README.md#red-hat-advisories) | 23 | Critical | 2026-07-08 | 2026-10-29 |
 | [CVE-2026-64564](https://access.redhat.com/security/cve/CVE-2026-64564) | [system/linux-kernel](system/linux-kernel/README.md#red-hat-advisories) | 25 | Critical | 2026-09-21 | 2026-11-11 |
@@ -95,24 +102,25 @@ How to use it: a Red Hat build is judged by its RPM release, not by the upstream
 | [CVE-2026-80844](https://access.redhat.com/security/cve/CVE-2026-80844) | [system/linux-kernel](system/linux-kernel/README.md#red-hat-advisories) | 35 | Important | 2026-09-23 | 2026-10-29 |
 | [CVE-2026-81000](https://access.redhat.com/security/cve/CVE-2026-81000) | [system/linux-kernel](system/linux-kernel/README.md#red-hat-advisories) | 34 | Important | 2026-09-23 | 2026-11-12 |
 | [CVE-2026-84782](https://access.redhat.com/security/cve/CVE-2026-84782) | [system/openssl](system/openssl/README.md#red-hat-advisories) | 44 | Critical | 2026-08-17 | 2026-11-20 |
-| [CVE-2026-89078](https://access.redhat.com/security/cve/CVE-2026-89078) | [runtimes/ruby](runtimes/ruby/README.md#red-hat-advisories) | 14 | Critical | 2026-10-23 | 2026-11-24 |
+| [CVE-2026-89078](https://access.redhat.com/security/cve/CVE-2026-89078) | [runtimes/ruby](runtimes/ruby/README.md#red-hat-advisories) | 23 | Critical | 2026-10-23 | 2026-11-27 |
 | [CVE-2026-92123](https://access.redhat.com/security/cve/CVE-2026-92123) | [developer/jenkins](developer/jenkins/README.md#red-hat-advisories) | 11 | Critical | 2026-10-22 | 2026-10-22 |
 | [CVE-2026-92125](https://access.redhat.com/security/cve/CVE-2026-92125) | [developer/jenkins](developer/jenkins/README.md#red-hat-advisories) | 11 | Critical | 2026-10-22 | 2026-10-22 |
 | [CVE-2026-92392](https://access.redhat.com/security/cve/CVE-2026-92392) | [system/curl](system/curl/README.md#red-hat-advisories) | 4 | Important | 2026-10-11 | 2026-11-20 |
-| [CVE-2026-93577](https://access.redhat.com/security/cve/CVE-2026-93577) | [runtimes/ruby](runtimes/ruby/README.md#red-hat-advisories) | 18 | Critical | 2026-10-23 | 2026-11-24 |
+| [CVE-2026-93577](https://access.redhat.com/security/cve/CVE-2026-93577) | [runtimes/ruby](runtimes/ruby/README.md#red-hat-advisories) | 27 | Critical | 2026-10-23 | 2026-11-27 |
 | [CVE-2026-94300](https://access.redhat.com/security/cve/CVE-2026-94300) | [servers/bind](servers/bind/README.md#red-hat-advisories) | 22 | Critical | 2026-10-21 | 2026-11-11 |
 | [CVE-2026-94482](https://access.redhat.com/security/cve/CVE-2026-94482) | [developer/nextjs](developer/nextjs/README.md#red-hat-advisories) | 1 | Important | 2026-11-11 | 2026-11-11 |
 | [CVE-2026-95101](https://access.redhat.com/security/cve/CVE-2026-95101) | [servers/nginx](servers/nginx/README.md#red-hat-advisories) | 1 | Important | 2026-10-15 | 2026-10-15 |
 | [CVE-2026-96639](https://access.redhat.com/security/cve/CVE-2026-96639) | [system/pillow](system/pillow/README.md#red-hat-advisories) | 13 | Critical | 2026-11-03 | 2026-11-23 |
 | [CVE-2026-96889](https://access.redhat.com/security/cve/CVE-2026-96889) | [developer/nextjs](developer/nextjs/README.md#red-hat-advisories) | 39 | Critical | 2026-10-21 | 2026-11-11 |
 | [CVE-2026-97205](https://access.redhat.com/security/cve/CVE-2026-97205) | [servers/nginx](servers/nginx/README.md#red-hat-advisories) | 18 | Critical | 2026-10-15 | 2026-11-24 |
-| [CVE-2026-97229](https://access.redhat.com/security/cve/CVE-2026-97229) | [runtimes/ruby](runtimes/ruby/README.md#red-hat-advisories) | 18 | Critical | 2026-10-23 | 2026-11-24 |
+| [CVE-2026-97229](https://access.redhat.com/security/cve/CVE-2026-97229) | [runtimes/ruby](runtimes/ruby/README.md#red-hat-advisories) | 27 | Critical | 2026-10-23 | 2026-11-27 |
 | [CVE-2026-97629](https://access.redhat.com/security/cve/CVE-2026-97629) | [servers/nginx](servers/nginx/README.md#red-hat-advisories) | 1 | Important | 2026-10-15 | 2026-10-15 |
 | [CVE-2026-98432](https://access.redhat.com/security/cve/CVE-2026-98432) | [system/linux-kernel](system/linux-kernel/README.md#red-hat-advisories) | 34 | Critical | 2026-11-01 | 2026-11-20 |
-| [CVE-2026-99288](https://access.redhat.com/security/cve/CVE-2026-99288) | [system/linux-kernel](system/linux-kernel/README.md#red-hat-advisories) | 5 | Important | 2026-11-23 | 2026-11-24 |
+| [CVE-2026-99288](https://access.redhat.com/security/cve/CVE-2026-99288) | [system/linux-kernel](system/linux-kernel/README.md#red-hat-advisories) | 7 | Critical | 2026-11-23 | 2026-11-27 |
+| [CVE-2026-99362](https://access.redhat.com/security/cve/CVE-2026-99362) | [system/linux-kernel](system/linux-kernel/README.md#red-hat-advisories) | 5 | Critical | 2026-11-26 | 2026-11-27 |
 
 ## Source and limits
 
-- The data is Red Hat's published advisory list, one record per advisory with its CVEs and its packages, released 2026-04-01 to 2026-11-25. Regenerate this page and the README sections from a newer list with `packaging/rhsa/rhsa.py` (`fetch`, `index`, then `docs --write`; its README says how).
+- The data is Red Hat's published advisory list, one record per advisory with its CVEs and its packages, released 2026-04-01 to 2026-11-29. Regenerate this page and the README sections from a newer list with `packaging/rhsa/rhsa.py` (`fetch`, `index`, then `docs --write`; its README says how).
 - Streams are read from the release of each package (`el8_10` is RHEL 8.10, `hum1` is a Hummingbird build), so a stream name here is a reading of a package name, not a statement by Red Hat.
 - Rebuilds of RHEL (AlmaLinux, Rocky Linux, Oracle Linux) publish their own advisories and kernels; they follow Red Hat's fixes but not on the same day or with the same ids.

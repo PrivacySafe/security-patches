@@ -6,6 +6,7 @@
 #
 # If this software is helpful, consider a donation to our 501c3 nonprofit:
 # https://privacysafe.foundation
+# Help and documentation: https://privacysafe.app/docs/security-patches/runtimes/php/
 #
 # Prints one line per hit, and a count summary on stop. A hit is a lead to
 # investigate: extensions crash workers too, and the upload-progress field is in
@@ -55,8 +56,8 @@
 
 set -uo pipefail
 
-SCRIPT_VERSION="1.4.4"
-SCRIPT_DATE="2026-11-03"
+SCRIPT_VERSION="1.4.5"
+SCRIPT_DATE="2026-11-29"
 case "${1:-}" in
   -V|--version|version) echo "php2shell-watch.sh ${SCRIPT_VERSION} (${SCRIPT_DATE})"; exit 0 ;;
   -h|--help) awk 'f && /^# =+$/ {exit} f {sub(/^# ?/, ""); print} /^# =+$/ {f=1}' "$0"; exit 0 ;;

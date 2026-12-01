@@ -16,6 +16,8 @@ What `psf-report.py` makes from the records the tools write with `--output jsonl
 
 What an administrator sees, taken from the files above. The terminal ones are `psf-status` and `psf-report` run in a 120-column terminal on these records, laid out the way the daily check lays them out.
 
+### Terminal output
+
 **A check run by hand: `sudo ./drupal-installer-check.sh check`** on two example Drupal sites made for the purpose, one affected and open, one patched:
 
 [![sudo ./drupal-installer-check.sh check in a terminal: an affected 11.4.12 site whose installer is open is marked CRIT twice, a patched 11.4.14 site whose installer is gone passes, and the verdict says to update, run update.php and block the installer](screenshots/check-drupal-installer.png)](screenshots/check-drupal-installer.png)
@@ -46,13 +48,17 @@ The host name, times, paths and listeners in these two are examples, not a real 
 
 [![psf-report's plain-text summary in a terminal: the status, one line per run with its critical and warning counts, the findings most serious first, and the contacts](screenshots/psf-report-summary.png)](screenshots/psf-report-summary.png)
 
-**The HTML report, light and dark** (the page follows the browser's setting):
+### HTML reports
+
+**The HTML report, light and dark** (the page follows the browser's setting; each tool's name in the run table links to its help page):
 
 [![The HTML report in light mode: the PrivacySafe logo on a dark band, the title, a red Status: Signs of compromise label, the run table and the first findings with their orange links](screenshots/html-report-light.png)](screenshots/html-report-light.png)
 
 [![The same HTML report in dark mode](screenshots/html-report-dark.png)](screenshots/html-report-dark.png)
 
-**The PDF report, first and last page:**
+### PDF reports
+
+**The PDF report, first and last page** (after the run table, a Help and documentation list links each tool's page):
 
 [![The first page of the PDF report: the PrivacySafe logo on a dark band, the status, the run table and the findings with colored bars, codes, paths and links](screenshots/pdf-report-page-1.png)](screenshots/pdf-report-page-1.png)
 
