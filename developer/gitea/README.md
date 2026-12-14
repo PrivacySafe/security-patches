@@ -12,10 +12,10 @@ Gitea resolved the principals of an SSH certificate by searching the content of 
 
 | | |
 |---|---|
-| CVE | CVE-2026-109553 (CWE-287, advisory GHSA-vcp6-2qc6-gvq3, published 18 October 2026) |
+| CVE | CVE-2026-109553 (CWE-287, advisory GHSA-vcp6-2qc6-gvq3, published Oct. 18, 2026) |
 | Severity | High, CVSS 7.5 |
 | Affected | Gitea up to and including 28.1.0 (the advisory confirmed it on 1.27.3) |
-| Fixed | **28.2.0** (released 18 October 2026) |
+| Fixed | **28.2.0** (released Oct. 18, 2026) |
 | Only if | The instance **trusts a user certificate authority**: `SSH_TRUSTED_USER_CA_KEYS` is set in `[server]` of `app.ini`. The advisory says instances that do not trust a user CA are not affected |
 | Worst case | `SSH_AUTHORIZED_PRINCIPALS_ALLOW=anything`, documented as performing no check on principal text: an ordinary user can register another person's public-key line as their own principal and authenticate as them |
 | Otherwise | A holder of a certificate signed by your CA can list a victim's key line as a principal |
@@ -94,24 +94,24 @@ Upgrade to Gitea 28.2.0 or later and restart. If you do not need certificate log
 
 ## ⚠️ Important notice
 
-These scripts are used on our production systems and undergo testing, but they may require adaptation for other environments. Review the source code before running any script, test changes in a non-production environment where possible, and maintain current backups. This software is provided without warranty.
+We test these scripts and use them on our production systems, but they may require adaptation for other environments. Review the source code before running a script, test changes outside production where possible, and maintain current backups. This software is provided without warranty.
 
 ## 🏛️ Support PrivacySafe Foundation
 
 [PrivacySafe Foundation](https://privacysafe.foundation) is a 501(c)(3) nonprofit public charity supporting Free/Libre and Open Source Software (FLOSS), cybersecurity education, decentralized technology, documentation, standards work, and public-interest privacy and security research.
 
-Security work doesn't stop when a disclosure drops at midnight. If this repository helped you protect your users, please help us keep doing it:
+Security work continues long after a vulnerability is disclosed. If this repository has helped you protect your users, please support our work:
 
 * **[Donate directly to the Foundation](https://privacysafe.foundation)**
 * [Open Collective](https://opencollective.com/privacysafe)
 * [Ko-fi](https://ko-fi.com/R6R1194HN7)
 * [Liberapay](https://liberapay.com/PrivacySafe/donate)
 
-The Foundation website provides options for card donations, PayPal/Venmo, cryptocurrency, checks, and other forms of support. Donations are often tax-deductible in the USA. Federal EIN: 41-5237617.
+The Foundation website accepts donations by card, PayPal, Venmo, cryptocurrency, check, and other methods. Donations may be tax-deductible in the U.S. Federal EIN: 41-5237617.
 
 ## 🤝 Contributing
 
-Found a bug in a script, or have a mitigation that belongs here? Please fork and submit a focused pull request.
+If you find a bug or have a mitigation to contribute, please fork the repository and submit a focused pull request.
 
 ⚠️ **Do not report unpatched vulnerabilities in a public issue.** Follow our [security policy](../../SECURITY.md) instead. Never send sensitive information through ordinary direct messages or unencrypted email.
 

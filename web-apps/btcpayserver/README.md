@@ -8,9 +8,9 @@ Part of the [PrivacySafe Security Patches](../../README.md) collection.
 
 **Script:** [`web-apps/btcpayserver/btcpayserver-nov2026-check.sh`](btcpayserver-nov2026-check.sh)
 
-On **1 November 2026** the BTCPay Server project received reports of Bitcoin and Litecoin stolen from hot wallets. Its investigation found that the attacks targeted servers running **BTCPay Server 2.4.1 (released 23 July 2026) or earlier**, using a different method against the vulnerability that **2.4.2** fixed on 7 August. There is no CVE number, and the project has not published the method.
+On **Nov. 1, 2026** the BTCPay Server project received reports of Bitcoin and Litecoin stolen from hot wallets. Its investigation found that the attacks targeted servers running **BTCPay Server 2.4.1 (released July 23, 2026) or earlier**, using a different method against the vulnerability that **2.4.2** fixed on Aug. 7. There is no CVE number, and the project has not published the method.
 
-**The fix is not an update.** For a server that ran 2.4.1 or earlier, the project recommends moving to a **fresh server with a new wallet**, after sweeping what is left in the old hot wallet. That holds even if you saw no theft, and even if you updated after the project's warning, because updating cannot remove access an attacker may already have. The project has seen no impact on servers that were already on 2.4.2 or later when it warned operators at 22:25 UTC on 1 November.
+**The fix is not an update.** For a server that ran 2.4.1 or earlier, the project recommends moving to a **fresh server with a new wallet**, after sweeping what is left in the old hot wallet. That holds even if you saw no theft, and even if you updated after the project's warning, because updating cannot remove access an attacker may already have. The project has seen no impact on servers that were already on 2.4.2 or later when it warned operators at 22:25 UTC on Nov. 1.
 
 This tool exists to get you through that recovery. It finds out whether it applies to you, walks you through it in order, saves your evidence before the old server goes, and fills in the report for the project. Hardening comes after that.
 
@@ -81,7 +81,7 @@ This tool exists to get you through that recovery. It finds out whether it appli
 
 Exit codes: `0` nothing to act on, `1` an exposed version, a hunt hit, or a version that could not be read, `2` bad arguments, or a hunt that could not read every log.
 
-`check`, `hunt` and `harden` run without root, but a plain account cannot read other users' files, root-only logs or the Docker socket, and the tool says what it missed. Commands that change the host (`tor enable`, `tor disable`) need root: run them with `sudo` from a named admin account, and the tool prints the exact `sudo` command if you forget.
+`check`, `hunt`, and `harden` run without root, but a plain account cannot read other users' files, root-only logs or the Docker socket, and the tool says what it missed. Commands that change the host (`tor enable`, `tor disable`) need root: run them with `sudo` from a named admin account, and the tool prints the exact `sudo` command if you forget.
 
 ## How to read the result
 
@@ -92,13 +92,13 @@ Exit codes: `0` nothing to act on, `1` an exposed version, a hunt hit, or a vers
 - **Older images still on disk** (`WARN`): a sign the host once ran an old version. Remove them once the host is rebuilt, and never start one again. An empty list tells you little, because `btcpay-update.sh` removes unused images by default.
 - **A hunt that could not read a log is not clean.** A log that exists but belongs to root, or no log source at all, makes `hunt` say so and exit `2`. Run it with `sudo`.
 - **A clean `hunt` is not clearance.** Its indicators come from the August flaw and the project's 2.4.4 report of bots probing LND routes. The project says the November attacks used a different method, so these logs may not show them. On a stack that blocks LND's unlock and wallet routes in nginx (2.4.4 and later), those requests are deliberately not written to the access log, so a clean result for them means little; LND's own container log is the better source. Logs also rotate, Docker keeps only a few megabytes per container by default, and an attacker can avoid logs altogether.
-- **LND "invalid passphrase"** in a hunt is a warning, not an attack: some Docker nodes were left locked after updates on 11 to 14 September. The project's recovery guide is in its [Lightning Network FAQ](https://docs.btcpayserver.org/FAQ/LightningNetwork/#lnd-wallet-stays-locked-invalid-passphrase-for-master-public-key). Your funds are not lost.
+- **LND "invalid passphrase"** in a hunt is a warning, not an attack: some Docker nodes were left locked after updates on Sept. 11 to 14. The project's recovery guide is in its [Lightning Network FAQ](https://docs.btcpayserver.org/FAQ/LightningNetwork/#lnd-wallet-stays-locked-invalid-passphrase-for-master-public-key). Your funds are not lost.
 
 ## Signs on the host
 
 An attacker who reached the application, or the host, tends to leave something that outlasts a rebuild of the containers. These checks run in `recover` and `harden`, and their findings go into the evidence archive.
 
-- **Update history.** `btcpay-update.sh` saves the compose logs of the running stack to `btcpay-update-logs/update-<UTC time>.log.gz` before it replaces the containers, and keeps the five newest. Their names give the update times. An update after the project's warning (22:25 UTC on 1 November) is flagged, because a host that ran 2.4.1 or earlier and was updated after it still needs the fresh server. `hunt` also reads these archives, since they are the only logs that outlive a recreated container.
+- **Update history.** `btcpay-update.sh` saves the compose logs of the running stack to `btcpay-update-logs/update-<UTC time>.log.gz` before it replaces the containers, and keeps the five newest. Their names give the update times. An update after the project's warning (22:25 UTC on Nov. 1) is flagged, because a host that ran 2.4.1 or earlier and was updated after it still needs the fresh server. `hunt` also reads these archives, since they are the only logs that outlive a recreated container.
 - **SSH access.** Before 2.4.4 the BTCPay Server container held a key that logged in to the host as root. The Docker deployment now installs a key limited to one command (`restrict,command=.../Generated/btcpay-host-proxy`, comment `btcpay-host`) and removes the old one (comment `btcpayserver`). The tool flags a legacy key, a `btcpay-host` key without that restriction, and a restricted key that runs a different command. It counts any other keys so you can confirm each is yours.
 - **Custom fragments.** A `*.custom.yml` fragment adds containers and settings on every update, and Git ignores it. Each one is listed so you can confirm you wrote it.
 - **The `btcpayserver-docker` checkout.** `btcpay-update.sh` pulls it and runs its scripts as root. The tool flags local changes (modified or new files, ignoring what Git ignores) and an `origin` that is not the project's repository, and records the commit.
@@ -115,14 +115,14 @@ sudo ./btcpayserver-nov2026-check.sh preserve --out /root
 
 It writes one `btcpay-evidence-HOST-TIME.tar.gz`, mode 0600, and never overwrites one. It contains host time and system details, recent logins, SSH key fingerprints, listening ports, container and image records, the logs of the BTCPay Server, LND, Core Lightning, phoenixd, nginx and other stack containers, the update log archives and `btcpay-update.log`, any web server logs it finds (name a folder to add one), the deployment profile, the findings above (including the list of server administrators), and a SHA-256 manifest.
 
-It never contains wallet files, seeds, keys, macaroon files or databases. Values after words such as password, token, secret, seed and api key, authorization headers, macaroon values and very long hex strings are replaced with `[redacted]`. Redaction matches common patterns and cannot catch everything, so read the files before you share them. Transaction IDs and addresses are kept on purpose. Copy the archive off the host.
+It never contains wallet files, seeds, keys, macaroon files, or databases. Values after words such as password, token, secret, seed and api key, authorization headers, macaroon values, and very long hex strings are replaced with `[redacted]`. Redaction matches common patterns and cannot catch everything, so read the files before you share them. Transaction IDs and addresses are kept on purpose. Copy the archive off the host.
 
 ## For scheduled jobs and monitoring
 
 Every command accepts two more options.
 
 - `--strict` exits `1` on any warning as well as any `CRIT`, so a hardening finding fails a scheduled job. Without it only an exposed version, a hunt hit or an unreadable version exits `1`.
-- `--json` prints one JSON document instead of text: `tool`, `version`, `command`, `host`, `strict`, `exit`, a `summary` of counts, `findings` (each with `level`, `section`, `message` and `suggest`), `advice`, `steps`, `report`, `manual` steps and `commands`. No color codes, nothing else on standard output. A usage error prints a small error object and exits `2`.
+- `--json` prints one JSON document instead of text: `tool`, `version`, `command`, `host`, `strict`, `exit`, a `summary` of counts, `findings` (each with `level`, `section`, `message`, and `suggest`), `advice`, `steps`, `report`, `manual` steps and `commands`. No color codes, nothing else on standard output. A usage error prints a small error object and exits `2`.
 
 ```bash
 sudo ./btcpayserver-nov2026-check.sh check --json > /var/lib/node_exporter/btcpay-check.json
@@ -134,12 +134,12 @@ sudo ./btcpayserver-nov2026-check.sh check --json > /var/lib/node_exporter/btcpa
 
 `harden` prints a suggested command beside each warning. Nothing is applied for you. It matters most on the fresh server, which should start clean.
 
-- **Ports.** The default Docker stack publishes only 80, 443 and the Lightning peer port. A published Bitcoin P2P port (`opt-expose-unsafe`), Bitcoin RPC, NBXplorer, PostgreSQL, Tor SOCKS or control, or DNS port is flagged, and so are LND 8080 and 10009.
-- **Fragments.** `opt-expose-unsafe` and `opt-add-pihole` are warnings. Watchtower, Tor relay, public ElectrumX and Cloudflare Tunnel are noted.
-- **Retired integrations.** 2.4.5 removed twelve optional fragments from the generator, each for its own stated reason: a fixed encryption key shared by every Firefly III deployment, a hardcoded JoinMarket RPC password, LND credentials exposed to Tallycoin after it shut down, BlueWallet's own Lndhub sunset, or simply no maintenance commit since 2021 or 2022 (BTCTransmuter, Configurator, EPS, BWT, NDLC, Snapdrop, LibrePatron, Chatwoot). It also rejects `BTCPAYGEN_REVERSEPROXY=traefik`, and dropped six altcoin integrations whose upstream or fragment images had gone stale (Bitcoin Plus, Trezarcoin, Bitcore, Bitcoin Gold, Viacoin, and the non-functional old Ethereum fragment). Any of these still named in your deployment profile is flagged, with the reason the project gave for removing it. Feathercoin, Groestlcoin and Monacoin are kept for now but may be removed after 24 January 2027 without an active maintainer; the tool notes these without warning, since they are not yet retired.
+- **Ports.** The default Docker stack publishes only 80, 443, and the Lightning peer port. A published Bitcoin P2P port (`opt-expose-unsafe`), Bitcoin RPC, NBXplorer, PostgreSQL, Tor SOCKS or control, or DNS port is flagged, and so are LND 8080 and 10009.
+- **Fragments.** `opt-expose-unsafe` and `opt-add-pihole` are warnings. Watchtower, Tor relay, public ElectrumX, and Cloudflare Tunnel are noted.
+- **Retired integrations.** 2.4.5 removed twelve optional fragments from the generator, each for its own stated reason: a fixed encryption key shared by every Firefly III deployment, a hardcoded JoinMarket RPC password, LND credentials exposed to Tallycoin after it shut down, BlueWallet's own Lndhub sunset, or simply no maintenance commit since 2021 or 2022 (BTCTransmuter, Configurator, EPS, BWT, NDLC, Snapdrop, LibrePatron, Chatwoot). It also rejects `BTCPAYGEN_REVERSEPROXY=traefik`, and dropped six altcoin integrations whose upstream or fragment images had gone stale (Bitcoin Plus, Trezarcoin, Bitcore, Bitcoin Gold, Viacoin, and the non-functional old Ethereum fragment). Any of these still named in your deployment profile is flagged, with the reason the project gave for removing it. Feathercoin, Groestlcoin, and Monacoin are kept for now but may be removed after Jan. 24, 2027 without an active maintainer; the tool notes these without warning, since they are not yet retired.
 - **LND routes.** The project turned off external LND API access by default after the August incident, and its reverse proxy blocks LND's unauthenticated wallet setup and unlock routes. If `lnd-rest` or `lnd-grpc` is enabled you are told how to remove it with `btcpay-routes`.
 - **Host.** The IPv4 options filter, explicit SSH password or root logins, and a pending reboot.
-- **Manual steps.** Hot wallet balance (keep only what daily operations need; the project's advice is to hold the rest in a wallet whose keys are off the server), two-factor sign-in, registration policy, API keys, LND password and macaroon rotation, backups, updates, firewall and monitoring.
+- **Manual steps.** Hot wallet balance (keep only what daily operations need; the project's advice is to hold the rest in a wallet whose keys are off the server), two-factor sign-in, registration policy, API keys, LND password and macaroon rotation, backups, updates, firewall, and monitoring.
 
 The deployment profile is read as text and never run, so a modified profile cannot execute code through this tool.
 
@@ -161,10 +161,10 @@ Tor here is for reachability, not anonymity. The project's own fragment notes sa
 
 ## Sources
 
-- [Security Incident Affecting BTCPay Server 2.4.1 and Earlier, 2 November 2026](https://blog.btcpayserver.org/): the affected versions, the recovery steps, the timeline and the destination addresses. Look for the post under that title.
-- [Security Advisory: Update BTCPay Server to 2.4.2 Immediately, 7 August 2026](https://blog.btcpayserver.org/security-advisory-btcpay-server-2-4-2/): the flaw 2.4.2 fixed, and the LND credential risk.
-- [BTCPay Server 2.4.4, 8 September 2026](https://blog.btcpayserver.org/btcpay-server-2-4-4/): LND wallet passwords, the blocked unauthenticated routes, restricted host management.
-- [BTCPay Server 2.4.5, 5 October 2026](https://blog.btcpayserver.org/btcpay-server-2-4-5/): Tor becomes opt-in, `btcpay-routes`, the locked LND wallets, and the retired integrations, each named in its own `btcpayserver-docker` pull request (#1099, #1100, #1102, #1106, #1107, #1117, #1128, #1142, #1143, #1144).
+- [Security Incident Affecting BTCPay Server 2.4.1 and Earlier, Nov. 2, 2026](https://blog.btcpayserver.org/): the affected versions, the recovery steps, the timeline, and the destination addresses. Look for the post under that title.
+- [Security Advisory: Update BTCPay Server to 2.4.2 Immediately, Aug. 7, 2026](https://blog.btcpayserver.org/security-advisory-btcpay-server-2-4-2/): the flaw 2.4.2 fixed, and the LND credential risk.
+- [BTCPay Server 2.4.4, Sept. 8, 2026](https://blog.btcpayserver.org/btcpay-server-2-4-4/): LND wallet passwords, the blocked unauthenticated routes, restricted host management.
+- [BTCPay Server 2.4.5, Oct. 5, 2026](https://blog.btcpayserver.org/btcpay-server-2-4-5/): Tor becomes opt-in, `btcpay-routes`, the locked LND wallets, and the retired integrations, each named in its own `btcpayserver-docker` pull request (#1099, #1100, #1102, #1106, #1107, #1117, #1128, #1142, #1143, #1144).
 - [btcpayserver-docker documentation](https://github.com/btcpayserver/btcpayserver-docker/tree/master/docs)
 - To report a security issue to the project: security@btcpayserver.org
 
@@ -181,10 +181,10 @@ Tor here is for reachability, not anonymity. The project's own fragment notes sa
 <!-- rhsa:begin (generated by packaging/rhsa/rhsa.py from Red Hat's advisory list: edit placement.json or the data, not this block) -->
 ## Red Hat advisories
 
-Red Hat's advisory list (security advisories released 2026-04-01 to 2026-11-29) names the CVEs below. A Red Hat build is judged by its RPM release, not by the upstream version number, because Red Hat backports fixes: the advisory names the release that fixes it. A CVE with no advisory in the list has none for that period, which is not the same as not affected. The current state is on [Red Hat's CVE database](https://access.redhat.com/security/security-updates/#/cve).
+Red Hat's advisory list (security advisories released 2025-12-01 to 2026-12-12) names the CVEs below. A Red Hat build is judged by its RPM release, not by the upstream version number, because Red Hat backports fixes: the advisory names the release that fixes it. A CVE with no advisory in the list has none for that period, which is not the same as not affected. The current state is on [Red Hat's CVE database](https://access.redhat.com/security/security-updates/#/cve).
 
 
-[CVE-2026-98432](https://access.redhat.com/security/cve/CVE-2026-98432): 34 advisories, listed in the [Red Hat advisories section of the linux-kernel README](../../system/linux-kernel/README.md#red-hat-advisories).
+[CVE-2026-98432](https://access.redhat.com/security/cve/CVE-2026-98432): 33 advisories, listed in the [Red Hat advisories section of the linux-kernel README](../../system/linux-kernel/README.md#red-hat-advisories).
 
 <!-- rhsa:end -->
 
@@ -192,24 +192,24 @@ Red Hat's advisory list (security advisories released 2026-04-01 to 2026-11-29) 
 
 ## ⚠️ Important notice
 
-These scripts are used on our production systems and undergo testing, but they may require adaptation for other environments. Review the source code before running any script, test changes in a non-production environment where possible, and maintain current backups. This software is provided without warranty.
+We test these scripts and use them on our production systems, but they may require adaptation for other environments. Review the source code before running a script, test changes outside production where possible, and maintain current backups. This software is provided without warranty.
 
 ## 🏛️ Support PrivacySafe Foundation
 
 [PrivacySafe Foundation](https://privacysafe.foundation) is a 501(c)(3) nonprofit public charity supporting Free/Libre and Open Source Software (FLOSS), cybersecurity education, decentralized technology, documentation, standards work, and public-interest privacy and security research.
 
-Security work doesn't stop when a disclosure drops at midnight. If this repository helped you protect your users, please help us keep doing it:
+Security work continues long after a vulnerability is disclosed. If this repository has helped you protect your users, please support our work:
 
 * **[Donate directly to the Foundation](https://privacysafe.foundation)**
 * [Open Collective](https://opencollective.com/privacysafe)
 * [Ko-fi](https://ko-fi.com/R6R1194HN7)
 * [Liberapay](https://liberapay.com/PrivacySafe/donate)
 
-The Foundation website provides options for card donations, PayPal/Venmo, cryptocurrency, checks, and other forms of support. Donations are often tax-deductible in the USA. Federal EIN: 41-5237617.
+The Foundation website accepts donations by card, PayPal, Venmo, cryptocurrency, check, and other methods. Donations may be tax-deductible in the U.S. Federal EIN: 41-5237617.
 
 ## 🤝 Contributing
 
-Found a bug in a script, or have a mitigation that belongs here? Please fork and submit a focused pull request.
+If you find a bug or have a mitigation to contribute, please fork the repository and submit a focused pull request.
 
 ⚠️ **Do not report unpatched vulnerabilities in a public issue.** Follow our [security policy](../../SECURITY.md) instead. Never send sensitive information through ordinary direct messages or unencrypted email.
 

@@ -8,7 +8,7 @@ Part of the [PrivacySafe Security Patches](../../README.md) collection.
 
 **Script:** [`web-apps/joomla/joomla-check.sh`](joomla-check.sh)
 
-Joomla 5.4.9 and 6.1.4, released on 29 September 2026, fix 16 core security issues (CVE-2026-90906 to CVE-2026-92232). The Joomla Security Strike Team rates two of them High and thirteen Moderate.
+Joomla 5.4.9 and 6.1.4, released on Sept. 29, 2026, fix 16 core security issues (CVE-2026-90906 to CVE-2026-92232). The Joomla Security Strike Team rates two of them High and thirteen Moderate.
 
 | CVE | Severity | What | Affected |
 |---|---|---|---|
@@ -64,7 +64,7 @@ sudo ./joomla-check.sh rollback
 
 ## Mitigation: restrict the administrator path
 
-Most of these flaws need a logged-in account, so limiting who can reach the login reduces the exposure. Run `./joomla-check.sh mitigate --allow 203.0.113.0/24 --dry-run`, then again without `--dry-run` and with `--reload`. Verified on nginx 1.24: from an address outside the list, `/administrator/index.php`, `/administrator/` and `/ADMINISTRATOR/index.php` get 403. From loopback the request still reaches the PHP handler. `/index.php` and static files are unaffected; `rollback` restores the original behavior. On Apache 2.4.58 the same restriction answered 403 from a non-allowed address and 200 from loopback on every virtual host.
+Most of these flaws need a logged-in account, so limiting who can reach the login reduces the exposure. Run `./joomla-check.sh mitigate --allow 203.0.113.0/24 --dry-run`, then again without `--dry-run` and with `--reload`. Verified on nginx 1.24: from an address outside the list, `/administrator/index.php`, `/administrator/`, and `/ADMINISTRATOR/index.php` get 403. From loopback the request still reaches the PHP handler. `/index.php` and static files are unaffected; `rollback` restores the original behavior. On Apache 2.4.58 the same restriction answered 403 from a non-allowed address and 200 from loopback on every virtual host.
 
 If a proxy or CDN sits in front of the server, the address the web server sees is the proxy's, so the rule would lock everyone out or let everyone in. Make sure real client addresses reach the web server first, and keep a second way in, such as a second session or console access. This is PrivacySafe's recommendation. The fix is to update to 5.4.9 or 6.1.4 or newer.
 
@@ -90,24 +90,24 @@ Update from the administrator (System, Update, Joomla) or with the update packag
 
 ## ⚠️ Important notice
 
-These scripts are used on our production systems and undergo testing, but they may require adaptation for other environments. Review the source code before running any script, test changes in a non-production environment where possible, and maintain current backups. This software is provided without warranty.
+We test these scripts and use them on our production systems, but they may require adaptation for other environments. Review the source code before running a script, test changes outside production where possible, and maintain current backups. This software is provided without warranty.
 
 ## 🏛️ Support PrivacySafe Foundation
 
 [PrivacySafe Foundation](https://privacysafe.foundation) is a 501(c)(3) nonprofit public charity supporting Free/Libre and Open Source Software (FLOSS), cybersecurity education, decentralized technology, documentation, standards work, and public-interest privacy and security research.
 
-Security work doesn't stop when a disclosure drops at midnight. If this repository helped you protect your users, please help us keep doing it:
+Security work continues long after a vulnerability is disclosed. If this repository has helped you protect your users, please support our work:
 
 * **[Donate directly to the Foundation](https://privacysafe.foundation)**
 * [Open Collective](https://opencollective.com/privacysafe)
 * [Ko-fi](https://ko-fi.com/R6R1194HN7)
 * [Liberapay](https://liberapay.com/PrivacySafe/donate)
 
-The Foundation website provides options for card donations, PayPal/Venmo, cryptocurrency, checks, and other forms of support. Donations are often tax-deductible in the USA. Federal EIN: 41-5237617.
+The Foundation website accepts donations by card, PayPal, Venmo, cryptocurrency, check, and other methods. Donations may be tax-deductible in the U.S. Federal EIN: 41-5237617.
 
 ## 🤝 Contributing
 
-Found a bug in a script, or have a mitigation that belongs here? Please fork and submit a focused pull request.
+If you find a bug or have a mitigation to contribute, please fork the repository and submit a focused pull request.
 
 ⚠️ **Do not report unpatched vulnerabilities in a public issue.** Follow our [security policy](../../SECURITY.md) instead. Never send sensitive information through ordinary direct messages or unencrypted email.
 

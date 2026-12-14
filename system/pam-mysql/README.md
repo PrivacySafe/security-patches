@@ -8,14 +8,14 @@ Part of the [PrivacySafe Security Patches](../../README.md) collection.
 
 **Script:** [`system/pam-mysql/pam-mysql-check.sh`](pam-mysql-check.sh)
 
-pam-mysql checks Linux logins against a MySQL or MariaDB table. When a service asks PAM to refuse accounts with no password, which sshd does with its default `PermitEmptyPasswords no`, pam-mysql does the opposite: anyone can log in over SSH, typing any password, as an account whose stored password is NULL (0.8.x) or NULL or empty (the 1.0.0 betas, so the common `NOT NULL DEFAULT ''` column is exposed; PostfixAdmin and Froxlor ship tables like that).
+pam-mysql checks GNU/Linux logins against a MySQL or MariaDB table. When a service asks PAM to refuse accounts with no password, which sshd does with its default `PermitEmptyPasswords no`, pam-mysql does the opposite: anyone can log in over SSH, typing any password, as an account whose stored password is NULL (0.8.x) or NULL or empty (the 1.0.0 betas, so the common `NOT NULL DEFAULT ''` column is exposed; PostfixAdmin and Froxlor ship tables like that).
 
 | | |
 |---|---|
 | CVE | CVE-2026-124749 |
 | Severity | 8.1 to 9.8, depending on the setup |
 | Affected | Every release (0.8.x and the 1.0.0 betas) when the module is in a login service's PAM stack and a row has no password |
-| Fixed | Debian 12 `0.8.2-2+deb12u1` (DLA-4919-1) and Debian 13 `0.8.2-2.1+deb13u1` (DSA-6643-1), 19 November 2026, adding a `nullok` option that is off by default. Not fixed on 21 November: Debian testing and unstable, Ubuntu, Fedora (`pam_mysql`), Gentoo |
+| Fixed | Debian 12 `0.8.2-2+deb12u1` (DLA-4919-1) and Debian 13 `0.8.2-2.1+deb13u1` (DSA-6643-1), Nov. 19, 2026, adding a `nullok` option that is off by default. Not fixed on Nov. 21: Debian testing and unstable, Ubuntu, Fedora (`pam_mysql`), Gentoo |
 | Exploited | No; demonstrated by the researcher, exploit not published |
 
 **Do not set `PermitEmptyPasswords yes` as a fix.** The researcher says that opens a different hole.
@@ -73,30 +73,30 @@ A bypass looks like any other password login in sshd's log ("Accepted password f
 
 - `QUERY_DB=1` reads pam-mysql's database credentials from its PAM line or `config_file` and passes the password to the client through the environment, not the command line. It runs one `SELECT`; it changes nothing.
 
-Sources: [Debian DSA-6643-1](https://lists.debian.org/debian-security-announce/2026/msg00565.html), [Debian DLA-4919-1](https://lists.debian.org/debian-lts-announce/2026/11/msg00045.html) and the [oss-security report](https://www.openwall.com/lists/oss-security/2026/11/19/7). Status current on 23 November 2026.
+Sources: [Debian DSA-6643-1](https://lists.debian.org/debian-security-announce/2026/msg00565.html), [Debian DLA-4919-1](https://lists.debian.org/debian-lts-announce/2026/11/msg00045.html) and the [oss-security report](https://www.openwall.com/lists/oss-security/2026/11/19/7). Status current on Nov. 23, 2026.
 
 ---
 
 ## ⚠️ Important notice
 
-These scripts are used on our production systems and undergo testing, but they may require adaptation for other environments. Review the source code before running any script, test changes in a non-production environment where possible, and maintain current backups. This software is provided without warranty.
+We test these scripts and use them on our production systems, but they may require adaptation for other environments. Review the source code before running a script, test changes outside production where possible, and maintain current backups. This software is provided without warranty.
 
 ## 🏛️ Support PrivacySafe Foundation
 
 [PrivacySafe Foundation](https://privacysafe.foundation) is a 501(c)(3) nonprofit public charity supporting Free/Libre and Open Source Software (FLOSS), cybersecurity education, decentralized technology, documentation, standards work, and public-interest privacy and security research.
 
-Security work doesn't stop when a disclosure drops at midnight. If this repository helped you protect your users, please help us keep doing it:
+Security work continues long after a vulnerability is disclosed. If this repository has helped you protect your users, please support our work:
 
 * **[Donate directly to the Foundation](https://privacysafe.foundation)**
 * [Open Collective](https://opencollective.com/privacysafe)
 * [Ko-fi](https://ko-fi.com/R6R1194HN7)
 * [Liberapay](https://liberapay.com/PrivacySafe/donate)
 
-The Foundation website provides options for card donations, PayPal/Venmo, cryptocurrency, checks, and other forms of support. Donations are often tax-deductible in the USA. Federal EIN: 41-5237617.
+The Foundation website accepts donations by card, PayPal, Venmo, cryptocurrency, check, and other methods. Donations may be tax-deductible in the U.S. Federal EIN: 41-5237617.
 
 ## 🤝 Contributing
 
-Found a bug in a script, or have a mitigation that belongs here? Please fork and submit a focused pull request.
+If you find a bug or have a mitigation to contribute, please fork the repository and submit a focused pull request.
 
 ⚠️ **Do not report unpatched vulnerabilities in a public issue.** Follow our [security policy](../../SECURITY.md) instead. Never send sensitive information through ordinary direct messages or unencrypted email.
 

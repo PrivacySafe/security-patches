@@ -52,7 +52,7 @@
 #   hunt             read-only: the app folders for planted web shells
 #                    (shx*.php and a known shell by hash) and the web server
 #                    access logs for the exploitation markers. Exit 0 = clean,
-#                    1 = findings, 2 = no app folder and no readable log, so
+#                    1 = findings, 2 = no app folder, and no readable log, so
 #                    nothing was searched.
 #   version          print the script version.
 #
@@ -84,8 +84,8 @@ STUB_MARKER="PRIVACYSAFE-COLLABORA-STUB"
 KNOWN_SHELL_SHA256="4b9fbd0663fbfd6028fc216ed18e0d6ef3ae498a7fdc97083e4b0ce3cec40562"
 KNOWN_IPS="139.28.18.122 89.38.98.50"
 SCRIPT_NAME="collabora-code-oct2026-mitigate.sh"
-SCRIPT_VERSION="1.1.1"
-SCRIPT_DATE="2026-11-29"
+SCRIPT_VERSION="1.1.2"
+SCRIPT_DATE="2026-12-12"
 SELF="$0"
 ADVISORY="https://github.com/CollaboraOnline/online/security/advisories/GHSA-g3vx-3m76-fghh"
 FORCE=0
@@ -124,7 +124,7 @@ while (($#)); do
     esac
 done
 set -- "${_psf_a[@]+"${_psf_a[@]}"}"; unset _psf_a
-case "$_PSF_FMT" in text|jsonl) ;; *) echo "--output: unknown format '$_PSF_FMT' (text or jsonl; psf-report renders Markdown, HTML and PDF)" >&2; exit 2 ;; esac
+case "$_PSF_FMT" in text|jsonl) ;; *) echo "--output: unknown format '$_PSF_FMT' (text or jsonl; psf-report renders Markdown, HTML, and PDF)" >&2; exit 2 ;; esac
 _PSF_CMD=""; for _psf_x in "$@"; do [[ "$_psf_x" == -* ]] || { _PSF_CMD="$_psf_x"; break; }; done; unset _psf_x
 
 # A command that changes the host is refused in read-only mode, whatever else it is asked to do.
@@ -154,7 +154,7 @@ if [[ "$_PSF_FMT" == jsonl ]]; then
            esac ;;
     esac; unset _psf_d _psf_c _psf_g
 
-    _psf_s() {   # a JSON string: escapes, newlines kept, color codes and other control characters dropped
+    _psf_s() {   # a JSON string: escapes, newlines kept, color codes, and other control characters dropped
         local s="$1"
         while [[ "$s" =~ $'\e'\[[0-9\;]*[A-Za-z] ]]; do s="${s/"${BASH_REMATCH[0]}"/}"; done
         s="${s//\\/\\\\}"; s="${s//\"/\\\"}"; s="${s//$'\n'/\\n}"; s="${s//$'\r'/}"; s="${s//$'\t'/\\t}"
@@ -498,7 +498,7 @@ cmd_hunt() {
     echo "  A hit tells you where to look. A shx*.php file in the app folder, a request to"
     echo "  proxy.php with \$( or \${IFS} in its path, or a known attacker IP is worth"
     echo "  treating as a compromise: anything the web server account could read may be"
-    echo "  exposed (check for *.kdbx, wallet.dat, keystore.json and credential stores),"
+    echo "  exposed (check for *.kdbx, wallet.dat, keystore.json, and credential stores),"
     echo "  so rotate secrets, and delete any shx*.php under apps/richdocumentscode."
     if [[ $any -eq 0 && $nolog -eq 1 ]]; then warn "No app folder and no readable access log: nothing was searched, which is not a clean result"; return 2; fi
     return "$found"
@@ -541,6 +541,10 @@ lock_for_change() {
     command -v flock >/dev/null 2>&1 || return 0
     lk_dir="${STATE_DIR:-/var/lib/psf-security-patches/${SCRIPT_NAME%.sh}}"
     { mkdir -p "$lk_dir" && [[ -w "$lk_dir" ]]; } 2>/dev/null || return 0
+    if [[ "${_PSF_FMT:-}" == jsonl ]]; then   # --output jsonl: take the lock in this run, so its records are kept
+        { exec {lk_rc}>>"$lk_dir/.lock" && flock -w "${PSF_LOCK_WAIT:-30}" "$lk_rc"; } 2>/dev/null || die "another run of ${SCRIPT_NAME} that changes this host is still in progress after ${PSF_LOCK_WAIT:-30} seconds (lock: $lk_dir/.lock): wait for it to finish, then run it again"
+        PSF_LOCK_HELD=1; return 0
+    fi
     lk_rc=0; PSF_LOCK_HELD=1 flock -o -E 99 -w "${PSF_LOCK_WAIT:-30}" "$lk_dir/.lock" "${BASH:-bash}" "$0" "$@" || lk_rc=$?   # || keeps set -e from stopping here
     [[ $lk_rc -eq 99 ]] && die "another run of ${SCRIPT_NAME} that changes this host is still in progress after ${PSF_LOCK_WAIT:-30} seconds (lock: $lk_dir/.lock): wait for it to finish, then run it again"
     exit "$lk_rc"

@@ -1,0 +1,18 @@
+Agentic attack follow-up report: Review
+4 runs on 1 host (shop-web1); generated 2026-12-08 07:02 UTC
+  shop-web1 agentic-attack-check 2.2.1 check  findings (earlier run) crit 1  warn 3
+  shop-web1 agentic-attack-check 2.2.1 hunt   findings (earlier run) crit 1  warn 0
+  shop-web1 agentic-attack-check 2.2.1 check  findings   crit 0  warn 1
+  shop-web1 agentic-attack-check 2.2.1 hunt   clean      crit 0  warn 0
+Needs attention:
+  WARN [exposure] shop-web1/agentic-attack-check: runtime configuration files in web folders (/var/www/shop/assets/config.json), which the agents read first: check they hold nothing secret
+Fixed since an earlier run (4):
+  shop-web1/agentic-attack-check: /root/.cursor/mcp.json: an AI client configured with an offensive framework (hexstrike)
+  shop-web1/agentic-attack-check: 1 source map(s) in web folders (/var/www/shop/static/js/main.js.map): served to visitors, they hand an agent your internal API routes; keep them off production
+  shop-web1/agentic-attack-check: /etc/mysql/conf.d/zz-debug.cnf: general_log_file = /var/www/shop/media/q.php: a MySQL log written into a web folder or as a script file, the way the agents plan
+  shop-web1/agentic-attack-check: /var/www/shop/media/artex-probe-7f3a.txt: a file name artex left (2026-12-04 03:12)
+Changes to make (shop-web1/agentic-attack-check check):
+  1. Read each runtime configuration file in the web folders and move any key, token or internal address out of what the web server serves
+Transitional limitations (1), not counted:
+  shop-web1/agentic-attack-check: docker: present but not answering: its service is not running, so its images and containers were not checked
+PrivacySafe Security Patches | help and documentation: https://privacysafe.app/docs/security-patches/ | help: help@privacysafe.net | security issues: security@privacysafe.net

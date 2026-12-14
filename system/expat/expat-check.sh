@@ -10,7 +10,7 @@
 # Help and documentation: https://privacysafe.app/docs/security-patches/system/expat/
 #
 # libexpat is the XML parser inside Python (pyexpat), Apache httpd, many PHP and
-# Perl builds, Subversion, Mercurial, D-Bus, fontconfig, Firefox and a very long
+# Perl builds, Subversion, Mercurial, D-Bus, fontconfig, Firefox, and a very long
 # list of other programs. Its protection against "billion laughs" entity
 # amplification works by tracking how much a parse expands. In
 # accountingDiffTolerated() in xmlparse.c that check detects the amplification
@@ -21,7 +21,7 @@
 # an untrusted source. Reported through Google; the upstream issue is #1160.
 #
 #   Affected: libexpat through 2.9.0, that is every release before the fix
-#   Fixed:    Expat 2.10.0, released 2 November 2026. The planned 2.9.1 was
+#   Fixed:    Expat 2.10.0, released Nov. 2, 2026. The planned 2.9.1 was
 #             never released; the fix shipped as 2.10.0 instead.
 #
 # Expat 2.10.0 also fixes CVE-2026-113351 (denial of service through
@@ -32,11 +32,11 @@
 # packages usually backport fixes without changing the version, which the
 # script checks for.
 #
-# This script is read-only. It finds libexpat shared libraries, reads the version
-# string compiled into each, asks installed Python interpreters for
-# pyexpat.EXPAT_VERSION, lists running processes that have libexpat mapped
-# (and flags those still running a replaced copy), and can scan directories for
-# programs that carry their own copy.
+# The script makes no changes to the host. It finds libexpat shared libraries,
+# reads the version string compiled into each, asks installed Python
+# interpreters for pyexpat.EXPAT_VERSION, lists running processes that have
+# libexpat mapped (and flags those still running a replaced copy), and can scan
+# directories for programs that carry their own copy.
 #
 # Usage:
 #   ./expat-check.sh [command] [DIR ...]
@@ -70,8 +70,8 @@
 set -uo pipefail
 
 SCRIPT_NAME="expat-check.sh"
-SCRIPT_VERSION="1.2.1"
-SCRIPT_DATE="2026-11-29"
+SCRIPT_VERSION="1.2.3"
+SCRIPT_DATE="2026-12-12"
 SELF="$0"
 FIXED_VERSION="2.10.0"
 
@@ -136,7 +136,7 @@ while (($#)); do
     esac
 done
 set -- "${_psf_a[@]+"${_psf_a[@]}"}"; unset _psf_a
-case "$_PSF_FMT" in text|jsonl) ;; *) echo "--output: unknown format '$_PSF_FMT' (text or jsonl; psf-report renders Markdown, HTML and PDF)" >&2; exit 2 ;; esac
+case "$_PSF_FMT" in text|jsonl) ;; *) echo "--output: unknown format '$_PSF_FMT' (text or jsonl; psf-report renders Markdown, HTML, and PDF)" >&2; exit 2 ;; esac
 _PSF_CMD=""; for _psf_x in "$@"; do [[ "$_psf_x" == -* ]] || { _PSF_CMD="$_psf_x"; break; }; done; unset _psf_x
 
 # A command that changes the host is refused in read-only mode, whatever else it is asked to do.
@@ -166,7 +166,7 @@ if [[ "$_PSF_FMT" == jsonl ]]; then
            esac ;;
     esac; unset _psf_d _psf_c _psf_g
 
-    _psf_s() {   # a JSON string: escapes, newlines kept, color codes and other control characters dropped
+    _psf_s() {   # a JSON string: escapes, newlines kept, color codes, and other control characters dropped
         local s="$1"
         while [[ "$s" =~ $'\e'\[[0-9\;]*[A-Za-z] ]]; do s="${s/"${BASH_REMATCH[0]}"/}"; done
         s="${s//\\/\\\\}"; s="${s//\"/\\\"}"; s="${s//$'\n'/\\n}"; s="${s//$'\r'/}"; s="${s//$'\t'/\\t}"
@@ -532,7 +532,7 @@ cmd_check_host() {
     elif [[ $AFFECTED -eq 0 ]]; then
         info "No affected copy found (${CHECKED} checked)"
     else
-        warn "${AFFECTED} affected copy(ies) of ${CHECKED} checked. Expat ${FIXED_VERSION} (2 November 2026) fixes this and three more flaws."
+        warn "${AFFECTED} affected copy(ies) of ${CHECKED} checked. Expat ${FIXED_VERSION} (Nov. 2, 2026) fixes this and three more flaws."
         inf "Install your distribution's expat or libexpat update as soon as it ships, then restart the processes listed above."
         inf "Until then, reduce exposure (PrivacySafe recommendation): cap the size of XML bodies at the proxy, and run services that parse untrusted XML under CPU and memory limits (systemd CPUQuota and MemoryMax) so one request cannot starve the host."
         inf "libexpat exposes tuning calls for its amplification protection, but the upstream notes do not say that tightening them avoids this flaw, so do not rely on that."

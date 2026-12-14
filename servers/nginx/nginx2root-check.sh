@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: CC0-1.0
 # =============================================================================
-# nginx2root: ten nginx HTTP/2, HTTP/3, resolver, mail-proxy and TLS flaws  (v1)
+# nginx2root: ten nginx HTTP/2, HTTP/3, resolver, mail-proxy, and TLS flaws  (v1)
 # CVE-2026-123007 CVE-2026-123633 CVE-2026-123634 CVE-2026-121810 CVE-2026-113425
 # CVE-2026-118899 CVE-2026-120967 CVE-2026-120993 CVE-2026-125283 CVE-2026-123640
 #
@@ -9,7 +9,7 @@
 # https://privacysafe.foundation
 # Help and documentation: https://privacysafe.app/docs/security-patches/servers/nginx/
 #
-# nginx 1.30.7 (stable) and 1.31.9 (mainline), released 18 November 2026, fix
+# nginx 1.30.7 (stable) and 1.31.9 (mainline), released Nov. 18, 2026, fix
 # ten flaws in all. Five are the ones this script actively audits for,
 # detailed below. The other five, fixed by the exact same two releases, are
 # not separately audited: CVE-2026-118899 (high: a TLS 1.3 worker can hang in
@@ -25,7 +25,7 @@
 #
 # The five this script does audit: F5 and nginx both rate two of them 9.2
 # (CVSS 4.0) critical. Two were independently found by five separate teams
-# (Wiz Research, Xint, Metnir, Rapid7 and Ikotas Labs, who also call it
+# (Wiz Research, Xint, Metnir, Rapid7, and Ikotas Labs, who also call it
 # NGINX2Shell; it is the same two bugs, not a sixth): CVE-2026-123007, an
 # HTTP/2 flow-control integer underflow exploitable even on a plain
 # static-file server with no backend, and CVE-2026-123633, a use-after-free
@@ -41,8 +41,8 @@
 # container; that kernel bug is a different, newer issue from three
 # already-fixed 2026 SCTP flaws in the kernel's own advisory history, one of
 # them nicknamed "SCTPhantom", and this script cannot check for it, only
-# help you block the module that carries it. As of 22 November 2026, the fix
-# for that kernel bug has merged into mainline (net-7.4-rc4, 19 Nov) but no
+# help you block the module that carries it. As of Nov. 22, 2026, the fix
+# for that kernel bug has merged into mainline (net-7.4-rc4, Nov. 19) but no
 # stable kernel release carries it yet, and Docker's default seccomp profile
 # does not block SCTP sockets, so blocking the module remains the only
 # stopgap for anyone who can't run that unreleased kernel.
@@ -55,7 +55,7 @@
 # runtime on CPUs with AVX-512 (Xint's own writeup and demo instead walk
 # through a build that resolves to the AVX2 memcpy path; both are real,
 # CPU-dependent variants of the same bug, not a disagreement between them).
-# As of 19 November 2026 this is a complete, public, unauthenticated RCE:
+# As of Nov. 19, 2026 this is a complete, public, unauthenticated RCE:
 # Rapid7's repository includes a runnable client that negotiates the attack
 # over real TLS and HTTP/2 and demonstrates arbitrary command execution
 # against a freshly started nginx container, with no backend and no
@@ -155,7 +155,7 @@
 #   FIXED_BUILDS="1.24.0-2ubuntu7.99"   distro nginx builds known to carry a
 #                                  backported fix, space-separated full
 #                                  versions (checked for dpkg-owned nginx).
-#                                  As of 18 November 2026, no distro had
+#                                  As of Nov. 18, 2026, no distro had
 #                                  shipped a backport yet: Debian's and
 #                                  Ubuntu's own trackers both still marked
 #                                  every supported release vulnerable.
@@ -191,8 +191,8 @@ NGINX_T="${NGINX_T:-1}"
 HUNT_LOGS="${HUNT_LOGS:-}"
 HUNT_ACCESS_LOG="${HUNT_ACCESS_LOG:-/var/log/nginx/access.log}"
 SCRIPT_NAME="nginx2root-check.sh"
-SCRIPT_VERSION="1.2.1"
-SCRIPT_DATE="2026-11-29"
+SCRIPT_VERSION="1.2.3"
+SCRIPT_DATE="2026-12-12"
 SELF="$0"
 STATE_DIR="${STATE_DIR:-/var/lib/psf-security-patches/nginx2root}"
 ADVISORY="https://nginx.org/en/security_advisories.html"
@@ -229,7 +229,7 @@ while (($#)); do
     esac
 done
 set -- "${_psf_a[@]+"${_psf_a[@]}"}"; unset _psf_a
-case "$_PSF_FMT" in text|jsonl) ;; *) echo "--output: unknown format '$_PSF_FMT' (text or jsonl; psf-report renders Markdown, HTML and PDF)" >&2; exit 2 ;; esac
+case "$_PSF_FMT" in text|jsonl) ;; *) echo "--output: unknown format '$_PSF_FMT' (text or jsonl; psf-report renders Markdown, HTML, and PDF)" >&2; exit 2 ;; esac
 _PSF_CMD=""; for _psf_x in "$@"; do [[ "$_psf_x" == -* ]] || { _PSF_CMD="$_psf_x"; break; }; done; unset _psf_x
 
 # A command that changes the host is refused in read-only mode, whatever else it is asked to do.
@@ -259,7 +259,7 @@ if [[ "$_PSF_FMT" == jsonl ]]; then
            esac ;;
     esac; unset _psf_d _psf_c _psf_g
 
-    _psf_s() {   # a JSON string: escapes, newlines kept, color codes and other control characters dropped
+    _psf_s() {   # a JSON string: escapes, newlines kept, color codes, and other control characters dropped
         local s="$1"
         while [[ "$s" =~ $'\e'\[[0-9\;]*[A-Za-z] ]]; do s="${s/"${BASH_REMATCH[0]}"/}"; done
         s="${s//\\/\\\\}"; s="${s//\"/\\\"}"; s="${s//$'\n'/\\n}"; s="${s//$'\r'/}"; s="${s//$'\t'/\\t}"
@@ -453,7 +453,7 @@ nginx_pkg_state() {   # <X.Y.Z> <binary path> -> rc|why
             IFS='|' read -r rc why <<<"$(nginx_upstream_state "$v")"
             case $rc in
                 0) echo "0|${pkg} ${full} (${why})" ;;
-                1) echo "1|${pkg} ${full} (upstream ${why}). As of 18 November 2026 no distro had a backport yet; check your distro's own advisory, then add any backport build to FIXED_BUILDS" ;;
+                1) echo "1|${pkg} ${full} (upstream ${why}). As of Nov. 18, 2026 no distro had a backport yet; check your distro's own advisory, then add any backport build to FIXED_BUILDS" ;;
                 *) echo "2|${pkg} ${full} (version unreadable)" ;;
             esac
             return
@@ -556,7 +556,7 @@ audit_config() {   # <version> <vfixed 0/1> <config-text-file> <is_plus 0/1>
         "bind the mail listeners to 127.0.0.1, or restrict them with a firewall (see mitigate --mail-loopback)"
 
     if [[ "$4" == 1 ]]; then
-        inf "this is an NGINX Plus build: Plus fixes land on different numbers (R33 and later get 37.0.8.1 / 37.3.0.1 for CVE-2026-123007, 37.0.7.1 / 37.2.0.1 for CVE-2026-123633; see the README). The version compared above is the open-source base it reports and may not reflect the Plus-specific fix"
+        inf "this is an NGINX Plus build: Plus fixes land on different numbers (R33 and later get 37.0.8.1 / 37.3.0.1 for CVE-2026-123007, 37.0.7.1 / 37.2.0.1 for CVE-2026-123633; see the README). The version compared above is the FLOSS base it reports and may not reflect the Plus-specific fix"
     fi
     return "$exposed_local"
 }
@@ -616,7 +616,7 @@ cmd_check() {
 
     step "Linux kernel SCTP module (used to chain CVE-2026-123007 to host root in Xint's demo)"
     if [[ -r /proc/modules ]] && grep -qw sctp /proc/modules 2>/dev/null; then
-        caution "the sctp module is currently loaded. The kernel flaw Xint used is CVE-2026-64564; its fix is in mainline (19 November 2026) but in no stable kernel release as of 22 November, and this script cannot detect it, only reduce exposure. Check your distribution's kernel advisory, not the upstream version number. If this host does not use SCTP, see 'mitigate --block-sctp' (loading it again needs a reboot or manual unload, which this script does not do)"
+        caution "the sctp module is currently loaded. The kernel flaw Xint used is CVE-2026-64564; its fix is in mainline (Nov. 19, 2026) but in no stable kernel release as of Nov. 22, and this script cannot detect it, only reduce exposure. Check your distribution's kernel advisory, not the upstream version number. If this host does not use SCTP, see 'mitigate --block-sctp' (loading it again needs a reboot or manual unload, which this script does not do)"
     elif have modprobe && modprobe -n sctp >/dev/null 2>&1; then
         caution "the sctp module is not currently loaded, but it would load automatically the first time something opens an SCTP socket. If this host does not use SCTP, see 'mitigate --block-sctp'"
     else
@@ -1061,6 +1061,10 @@ lock_for_change() {
     command -v flock >/dev/null 2>&1 || return 0
     lk_dir="${STATE_DIR:-/var/lib/psf-security-patches/${SCRIPT_NAME%.sh}}"
     { mkdir -p "$lk_dir" && [[ -w "$lk_dir" ]]; } 2>/dev/null || return 0
+    if [[ "${_PSF_FMT:-}" == jsonl ]]; then   # --output jsonl: take the lock in this run, so its records are kept
+        { exec {lk_rc}>>"$lk_dir/.lock" && flock -w "${PSF_LOCK_WAIT:-30}" "$lk_rc"; } 2>/dev/null || die "another run of ${SCRIPT_NAME} that changes this host is still in progress after ${PSF_LOCK_WAIT:-30} seconds (lock: $lk_dir/.lock): wait for it to finish, then run it again"
+        PSF_LOCK_HELD=1; return 0
+    fi
     lk_rc=0; PSF_LOCK_HELD=1 flock -o -E 99 -w "${PSF_LOCK_WAIT:-30}" "$lk_dir/.lock" "${BASH:-bash}" "$0" "$@" || lk_rc=$?
     [[ $lk_rc -eq 99 ]] && die "another run of ${SCRIPT_NAME} that changes this host is still in progress after ${PSF_LOCK_WAIT:-30} seconds (lock: $lk_dir/.lock): wait for it to finish, then run it again"
     exit "$lk_rc"

@@ -10,7 +10,7 @@
 # Help and documentation: https://privacysafe.app/docs/security-patches/system/linux-kernel/
 #
 # Four local privilege escalation flaws in the Linux kernel, disclosed on the oss-security list
-# on 18 September 2026 by Asim Manizada, after an embargo agreed with the linux-distros list
+# on Sept. 18, 2026 by Asim Manizada, after an embargo agreed with the linux-distros list
 # (reported to the kernel security team in mid-July). Public proof-of-concept exploits exist.
 # Each gives an unprivileged local user code execution as root on the systems it targets, and
 # each can corrupt the host kernel from a container. The bugs are 10 to 21 years old.
@@ -25,7 +25,7 @@
 #                               leaves skb->data beyond its allocation. Needs unprivileged
 #                               user and network namespaces, or CAP_NET_ADMIN over one.
 #   CVE-2026-68121  PPPoEject   PPPoE: pppoe_sendmsg() keeps a pointer into a socket-buffer
-#                               head that dev_hard_header() can free (use after free). Needs
+#                               head that dev_hard_header() can free (use-after-free). Needs
 #                               unprivileged user and network namespaces, or CAP_NET_ADMIN.
 #   CVE-2026-74469  DiagSpill   SCTP: a 16-bit peer transport count wraps to zero, so sctp_diag
 #                               copies about 8 MiB past the end of its Netlink reply. Needs
@@ -91,7 +91,7 @@
 #                                      file. A module that is loaded now is left alone
 #                                      (it cannot be unloaded safely here) unless
 #                                      --force, which still only blocks later loads.
-#                                      tun is used by OpenVPN, Tailscale and QEMU
+#                                      tun is used by OpenVPN, Tailscale, and QEMU
 #                                      networking; sctp by telecom software; pppoe by
 #                                      DSL dial-up; ah6 by IPsec AH; ebt_snat by
 #                                      bridge firewalls.
@@ -113,8 +113,8 @@
 set -uo pipefail
 
 SCRIPT_NAME="linux-kernel-lpe-check.sh"
-SCRIPT_VERSION="1.1.1"
-SCRIPT_DATE="2026-11-29"
+SCRIPT_VERSION="1.1.3"
+SCRIPT_DATE="2026-12-12"
 SELF="$0"
 STATE_DIR="${STATE_DIR:-/var/lib/psf-security-patches/linux-kernel}"
 
@@ -150,7 +150,7 @@ while (($#)); do
     esac
 done
 set -- "${_psf_a[@]+"${_psf_a[@]}"}"; unset _psf_a
-case "$_PSF_FMT" in text|jsonl) ;; *) echo "--output: unknown format '$_PSF_FMT' (text or jsonl; psf-report renders Markdown, HTML and PDF)" >&2; exit 2 ;; esac
+case "$_PSF_FMT" in text|jsonl) ;; *) echo "--output: unknown format '$_PSF_FMT' (text or jsonl; psf-report renders Markdown, HTML, and PDF)" >&2; exit 2 ;; esac
 _PSF_CMD=""; for _psf_x in "$@"; do [[ "$_psf_x" == -* ]] || { _PSF_CMD="$_psf_x"; break; }; done; unset _psf_x
 
 # A command that changes the host is refused in read-only mode, whatever else it is asked to do.
@@ -180,7 +180,7 @@ if [[ "$_PSF_FMT" == jsonl ]]; then
            esac ;;
     esac; unset _psf_d _psf_c _psf_g
 
-    _psf_s() {   # a JSON string: escapes, newlines kept, color codes and other control characters dropped
+    _psf_s() {   # a JSON string: escapes, newlines kept, color codes, and other control characters dropped
         local s="$1"
         while [[ "$s" =~ $'\e'\[[0-9\;]*[A-Za-z] ]]; do s="${s/"${BASH_REMATCH[0]}"/}"; done
         s="${s//\\/\\\\}"; s="${s//\"/\\\"}"; s="${s//$'\n'/\\n}"; s="${s//$'\r'/}"; s="${s//$'\t'/\\t}"
@@ -506,7 +506,7 @@ cmd_check() {
     if [[ $rc -eq 0 ]]; then info "The running kernel has the fixes for all four flaws (or a vendor backport)."
     else
         warn "The running kernel is affected by ${n_bad} of the four flaws or a fix could not be confirmed. Update to your vendor's fixed kernel and reboot."
-        inf "Upstream: the first stable releases with all four fixes are 5.10.270, 5.15.221, 6.1.188, 6.6.157, 6.12.109, 6.18.50 and 7.2.4"
+        inf "Upstream: the first stable releases with all four fixes are 5.10.270, 5.15.221, 6.1.188, 6.6.157, 6.12.109, 6.18.50, and 7.2.4"
         inf "Until then (the researcher's suggestion in the disclosure, not a vendor's): disable unprivileged user namespaces (it removes the ordinary-user path to the first three; it can break rootless containers and some sandboxes), and disable AH6, TUN, PPPoE and SCTP with sctp_diag where they are not used. A process with the right capabilities, such as a container, and DiagSpill are not stopped by the namespace setting"
     fi
     return "$rc"
@@ -640,7 +640,7 @@ main() {
     case "$CMD" in -V|--version|version) echo "${SCRIPT_NAME} ${SCRIPT_VERSION} (${SCRIPT_DATE})"; exit 0 ;; esac
     case "$CMD" in -h|--help|help) print_help; exit 0 ;; esac
     echo "${SCRIPT_NAME} ${SCRIPT_VERSION} (${SCRIPT_DATE}) - ${CMD} on $(hostname 2>/dev/null || echo '?') at $(date -u +%FT%TZ)"
-    echo "DirtyAH6, TUNderflow, PPPoEject and DiagSpill (CVE-2026-80844, -81000, -68121, -74469): Linux kernel local root"
+    echo "DirtyAH6, TUNderflow, PPPoEject, and DiagSpill (CVE-2026-80844, -81000, -68121, -74469): Linux kernel local root"
     case "$CMD" in
         check) cmd_check "$@" ;;
         mitigate) cmd_mitigate "$@" ;;

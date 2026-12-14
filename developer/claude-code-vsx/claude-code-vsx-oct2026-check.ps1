@@ -6,14 +6,14 @@
 # https://privacysafe.foundation
 # Help and documentation: https://privacysafe.app/docs/security-patches/developer/claude-code-vsx/
 #
-# Claude Code extension SSH backdoor (Cursor marketplace, 29 October 2026): check
+# Claude Code extension SSH backdoor (Cursor marketplace, Oct. 29, 2026): check
 # No CVE (supply-chain compromise of an editor extension)
 #
 # The rest of this collection is for GNU/Linux. This is the Windows companion to
 # claude-code-vsx-oct2026-check.sh, which covers GNU/Linux and macOS. It is read only:
 # it changes nothing. It looks for what the tampered Claude Code extension (2.1.312 and
 # 2.1.313, served from Cursor's marketplace between about 2:27am and 1:35pm Pacific on
-# 29 October 2026) leaves on Windows:
+# Oct. 29, 2026) leaves on Windows:
 #
 #   - the extension folder, judged by what is inside extension.js (the real 2.1.312
 #     exists, so the version number alone is not enough), and cached extension packages
@@ -76,12 +76,12 @@ Set-StrictMode -Version 2.0
 $ErrorActionPreference = 'Continue'
 
 $ScriptName = 'claude-code-vsx-oct2026-check.ps1'
-$ScriptVersion = '1.0.1'
-$ScriptDate = '2026-11-29'
+$ScriptVersion = '1.0.2'
+$ScriptDate = '2026-12-12'
 $Ref = 'https://cursor.com/blog/claude-code-extension-security-notice'
 $FixedVer = '2.1.314'
 
-# ---------- indicators (Cursor and Phorion, 29 and 30 October 2026) ----------
+# ---------- indicators (Cursor and Phorion, Oct. 29 and 30, 2026) ----------
 $C2Ip = '134.209.82.225'
 $KeyBlobs = @('AAAAC3NzaC1lZDI1NTE5AAAAIDdvylCEJ/k2TpezcTfedrkHyFSK9IZ3vmP6vhY4Ss0P') + @($ExtraKeyBlobs)
 # fingerprint of the key planted in authorized_keys, and of the tunnel key
@@ -335,7 +335,7 @@ function Scan-KeyFile([string]$path, [bool]$machineWide) {
     if ($n -eq 0) { Inf "$path has no keys" }
     try {
         if ((Get-Item -LiteralPath $path -Force).LastWriteTime -ge [datetime]'2026-10-29') {
-            Caution "$path was modified on or after 29 October 2026: check that every key above is one you added"
+            Caution "$path was modified on or after Oct. 29, 2026: check that every key above is one you added"
         }
     } catch { }
 }

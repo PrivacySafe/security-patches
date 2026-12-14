@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: CC0-1.0
 # =============================================================================
-# iTerm2 terminal-reply command execution, November 2026: check and file scan (v1)
-# No CVE at time of writing (researcher ii4gsp; fixed in iTerm2 3.7.9, 20 November 2026)
+# iTerm2 terminal-reply command execution, November 2026: check and file scan
+# (v1) No CVE when this manual was published (researcher ii4gsp; fixed in
+# iTerm2 3.7.9, Nov. 20, 2026)
 #
 # If this software is helpful, consider a donation to our 501c3 nonprofit:
 # https://privacysafe.foundation
@@ -15,7 +16,7 @@
 # iTerm2 3.6.1 to 3.7.8 answer a Kitty graphics file-transfer request with an error reply
 # that keeps the control characters from the request. A file that carries such a request,
 # shown with "cat README.md", makes iTerm2 type the attacker's text into your shell, which
-# runs it: in bash, zsh and fish, on a default install. All you see is a few shell errors.
+# runs it: in bash, zsh, and fish, on a default install. All you see is a few shell errors.
 # The setting "Disable potentially insecure escape sequences" does not cover it. 3.7.9 (macOS
 # 13 or later) strips control characters from every reply; macOS 12.4 to 12.x has no fixed
 # release, because its newest iTerm2 is 3.6.11.
@@ -53,8 +54,8 @@
 set -uo pipefail
 
 SCRIPT_NAME="iterm2-kitty-check.sh"
-SCRIPT_VERSION="1.1.1"
-SCRIPT_DATE="2026-11-29"
+SCRIPT_VERSION="1.1.3"
+SCRIPT_DATE="2026-12-12"
 SELF="$0"
 FIRST_AFFECTED="3.6.1"   # Kitty image file transfer arrived in 3.6.1; 3.6.0 answers "Unimplemented"
 FIXED="3.7.9"
@@ -90,7 +91,7 @@ while (($#)); do
     esac
 done
 set -- "${_psf_a[@]+"${_psf_a[@]}"}"; unset _psf_a
-case "$_PSF_FMT" in text|jsonl) ;; *) echo "--output: unknown format '$_PSF_FMT' (text or jsonl; psf-report renders Markdown, HTML and PDF)" >&2; exit 2 ;; esac
+case "$_PSF_FMT" in text|jsonl) ;; *) echo "--output: unknown format '$_PSF_FMT' (text or jsonl; psf-report renders Markdown, HTML, and PDF)" >&2; exit 2 ;; esac
 _PSF_CMD=""; for _psf_x in "$@"; do [[ "$_psf_x" == -* ]] || { _PSF_CMD="$_psf_x"; break; }; done; unset _psf_x
 
 # A command that changes the host is refused in read-only mode, whatever else it is asked to do.
@@ -120,7 +121,7 @@ if [[ "$_PSF_FMT" == jsonl ]]; then
            esac ;;
     esac; unset _psf_d _psf_c _psf_g
 
-    _psf_s() {   # a JSON string: escapes, newlines kept, color codes and other control characters dropped
+    _psf_s() {   # a JSON string: escapes, newlines kept, color codes, and other control characters dropped
         local s="$1"
         while [[ "$s" =~ $'\e'\[[0-9\;]*[A-Za-z] ]]; do s="${s/"${BASH_REMATCH[0]}"/}"; done
         s="${s//\\/\\\\}"; s="${s//\"/\\\"}"; s="${s//$'\n'/\\n}"; s="${s//$'\r'/}"; s="${s//$'\t'/\\t}"
@@ -247,7 +248,7 @@ esac
 # ---------- end of structured output and read-only mode ----------
 have()    { command -v "$1" >/dev/null 2>&1; }
 
-# ver_cmp A B: prints -1, 0 or 1. Numeric, dot by dot, so it works without sort -V (bash 3.2, BSD sort).
+# ver_cmp A B: prints -1, 0, or 1. Numeric, dot by dot, so it works without sort -V (bash 3.2, BSD sort).
 ver_cmp() {
     awk -v a="$1" -v b="$2" 'BEGIN { na = split(a, x, "."); nb = split(b, y, "."); n = (na > nb ? na : nb)
         for (i = 1; i <= n; i++) { p = x[i] + 0; q = y[i] + 0; if (p < q) { print -1; exit } if (p > q) { print 1; exit } } print 0 }'
@@ -328,7 +329,7 @@ cmd_check() {
 # ---------- scan -------------------------------------------------------------
 # The attack hides a Kitty graphics command in text: ESC _ G ... ESC \ (an APC string). A file
 # with one has no business being shown in a terminal. Other strings that make a terminal answer
-# (any other APC, a DCS such as DECRQSS, a device status or attribute request) are listed for a
+# (any other APC, a DCS such as DECRQSS, a device status, or attribute request) are listed for a
 # look by hand: they appear in some legitimate captures and test files too.
 cmd_scan() {
     [[ $# -gt 0 ]] || die "scan needs at least one file or folder"
@@ -342,7 +343,7 @@ cmd_scan() {
             hits=$((hits + 1)); bad "${f}: a Kitty graphics command (ESC _ G): do not show this file in iTerm2 before ${FIXED}"
         elif LC_ALL=C grep -qF -- "$apc" "$f" 2>/dev/null || LC_ALL=C grep -qF -- "$dcs" "$f" 2>/dev/null \
              || LC_ALL=C grep -qE -- "${esc}\\[[0-9;]*[56]n|${esc}\\[[>=]?c" "$f" 2>/dev/null; then
-            review=$((review + 1)); caution "${f}: escape sequences that ask the terminal for a reply (APC, DCS or a status request): look at it with less before showing it in a terminal"
+            review=$((review + 1)); caution "${f}: escape sequences that ask the terminal for a reply (APC, DCS, or a status request): look at it with less before showing it in a terminal"
         fi
     done < <(for p in "$@"; do find "$p" -type d -name .git -prune -o -type f -size -"${maxkb}"k -print 2>/dev/null; done \
              | while IFS= read -r f; do LC_ALL=C grep -lF -- "$esc" "$f" 2>/dev/null; done)

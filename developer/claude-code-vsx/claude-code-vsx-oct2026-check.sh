@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: CC0-1.0
 # =============================================================================
-# Claude Code extension SSH backdoor (Cursor marketplace, 29 October 2026): check, hunt, update, keys, clean  (v1)
+# Claude Code extension SSH backdoor (Cursor marketplace, Oct. 29, 2026): check, hunt, update, keys, clean  (v1)
 # No CVE (supply-chain compromise of an editor extension)
 #
 # If this software is helpful, consider a donation to our 501c3 nonprofit:
 # https://privacysafe.foundation
 # Help and documentation: https://privacysafe.app/docs/security-patches/developer/claude-code-vsx/
 #
-# Cursor reports that between about 2:27am and 1:35pm Pacific time on 29 October
+# Cursor reports that between about 2:27am and 1:35pm Pacific time on Oct. 29
 # 2026 a maliciously modified copy of the Claude Code extension for VS Code
 # (versions 2.1.312 and 2.1.313) was served from the Cursor extension
 # marketplace, to up to 5,000 developer machines. Anthropic says it was not
@@ -26,29 +26,29 @@
 #   - tries to switch the local SSH server on (this fails without admin rights
 #     on most machines, so the inbound path is often closed, but the key and
 #     the persistence are still planted);
-#   - POSTs the hostname, user name, OS, public IP, git email and the NAMES of
+#   - POSTs the hostname, user name, OS, public IP, git email, and the NAMES of
 #     environment variables that look like secrets (not their values) to
 #     http://134.209.82.225:8099/beacon.
 # Cursor says it has had the attacker's server taken offline. Treat that as a
 # reason the damage may be smaller, not as a reason to skip the cleanup.
 #
-# Updating or uninstalling the extension does NOT remove any of that. A
-# replacement build, 2.1.314, was published on 30 October; it swaps the
+# Updating or uninstalling the extension does not remove any of that. A
+# replacement build, 2.1.314, was published on Oct. 30; it swaps the
 # extension's files and leaves the key, the scripts and the persistence in
 # place. This script checks for each piece separately.
 #
 # One detail matters when judging versions: a legitimate 2.1.312 exists (it is
-# on npm and Open VSX, published 27 October). Only the copy served by Cursor's
+# on npm and Open VSX, published Oct. 27). Only the copy served by Cursor's
 # marketplace was modified. So 2.1.312 is judged by the content of its
 # extension.js, not by its number. 2.1.313 was never published legitimately
 # anywhere and is reported on sight.
 #
 # Get the vendor's fix FIRST, then clean. Anthropic replaced the bad build with
-# Claude Code 2.1.314 (published 30 October 2026); 2.1.314 or newer is the fix. Every
-# run of check, hunt, clean and update says so up front. The "update" command below
+# Claude Code 2.1.314 (published Oct. 30, 2026); 2.1.314 or newer is the fix. Every
+# run of check, hunt, clean, and update says so up front. The "update" command below
 # installs it through your editor, but only after it shows you the state of the
 # machine and asks. Installing the fix is half of the job: it does not remove an
-# SSH key, implant files or persistence that already got planted.
+# SSH key, implant files, or persistence that already got planted.
 #
 # Usage:
 #   ./claude-code-vsx-oct2026-check.sh [command] [options]
@@ -69,7 +69,7 @@
 #   hunt             read-only. Searches the SSH server logs for a login with
 #                    the attacker's key (a login through the tunnel arrives
 #                    from 127.0.0.1 or ::1), and lists recent changes under
-#                    ~/.ssh, ~/.config and the LaunchAgents folder for review.
+#                    ~/.ssh, ~/.config, and the LaunchAgents folder for review.
 #                    Exit 0 = no login evidence, 1 = evidence found.
 #   update           the vendor's fix, with questions first. (1) a read-only check, as
 #                    above. (2) for each editor command line (code, cursor, codium,
@@ -86,7 +86,7 @@
 #                    install, because editors are per user. Close the editor first.
 #                    --dry-run shows the commands and runs none.
 #   keys             read-only. Lists the private keys in each account's ~/.ssh with
-#                    their type, fingerprint, last change and whether a passphrase
+#                    their type, fingerprint, last change, and whether a passphrase
 #                    protects the file, and counts the agent sockets in ~/.ssh/agent.
 #                    It prints no key material. A private key file that no passphrase
 #                    protects can be used by anything that can read it, which is what
@@ -105,7 +105,7 @@
 #                    editor first. Re-checks afterwards and exits 1 if anything
 #                    remains. --dry-run shows what it would do. Before it changes anything
 #                    it keeps a record of each account's ~/.ssh in the backup folder:
-#                    authorized_keys, config and known_hosts with their times, an
+#                    authorized_keys, config, and known_hosts with their times, an
 #                    inventory of the private keys (no key material), and the names of
 #                    the agent sockets. --copy-keys also copies the private key files
 #                    into the backup folder (0600), which is one more copy of a secret:
@@ -153,8 +153,8 @@
 set -euo pipefail
 
 SCRIPT_NAME="claude-code-vsx-oct2026-check.sh"
-SCRIPT_VERSION="1.4.1"
-SCRIPT_DATE="2026-11-29"
+SCRIPT_VERSION="1.4.3"
+SCRIPT_DATE="2026-12-12"
 SELF="$0"
 REF="https://cursor.com/blog/claude-code-extension-security-notice"
 FIXED_VER="2.1.314"
@@ -171,7 +171,7 @@ HUNT_LOGS="${HUNT_LOGS:-}"
 HUNT_LOG_DAYS="${HUNT_LOG_DAYS:-4}"
 LOOPBACK_PORT="${LOOPBACK_PORT:-22}"
 
-# ---------- indicators (Cursor and Phorion, 29 and 30 October 2026) ----------
+# ---------- indicators (Cursor and Phorion, Oct. 29 and 30, 2026) ----------
 C2_IP="134.209.82.225"
 KEY_BLOBS="AAAAC3NzaC1lZDI1NTE5AAAAIDdvylCEJ/k2TpezcTfedrkHyFSK9IZ3vmP6vhY4Ss0P ${EXTRA_KEY_BLOBS}"
 # fingerprint of the key planted in authorized_keys, and of the tunnel key
@@ -224,7 +224,7 @@ while (($#)); do
     esac
 done
 set -- "${_psf_a[@]+"${_psf_a[@]}"}"; unset _psf_a
-case "$_PSF_FMT" in text|jsonl) ;; *) echo "--output: unknown format '$_PSF_FMT' (text or jsonl; psf-report renders Markdown, HTML and PDF)" >&2; exit 2 ;; esac
+case "$_PSF_FMT" in text|jsonl) ;; *) echo "--output: unknown format '$_PSF_FMT' (text or jsonl; psf-report renders Markdown, HTML, and PDF)" >&2; exit 2 ;; esac
 _PSF_CMD=""; for _psf_x in "$@"; do [[ "$_psf_x" == -* ]] || { _PSF_CMD="$_psf_x"; break; }; done; unset _psf_x
 
 # A command that changes the host is refused in read-only mode, whatever else it is asked to do.
@@ -254,7 +254,7 @@ if [[ "$_PSF_FMT" == jsonl ]]; then
            esac ;;
     esac; unset _psf_d _psf_c _psf_g
 
-    _psf_s() {   # a JSON string: escapes, newlines kept, color codes and other control characters dropped
+    _psf_s() {   # a JSON string: escapes, newlines kept, color codes, and other control characters dropped
         local s="$1"
         while [[ "$s" =~ $'\e'\[[0-9\;]*[A-Za-z] ]]; do s="${s/"${BASH_REMATCH[0]}"/}"; done
         s="${s//\\/\\\\}"; s="${s//\"/\\\"}"; s="${s//$'\n'/\\n}"; s="${s//$'\r'/}"; s="${s//$'\t'/\\t}"
@@ -404,7 +404,7 @@ root_note() {
 
 # ---------- findings ---------------------------------------------------------
 N_EXPOSED=0      # a bad extension is or was on disk
-N_COMP=0         # the implant, the key, the tunnel or a login was found
+N_COMP=0         # the implant, the key, the tunnel, or a login was found
 N_UNREAD=0       # something could not be read
 N_REVIEW=0       # looks related but is not proven
 R_EXT=(); R_FILES=(); R_PLISTS=(); R_AK=(); R_PIDS=(); R_CRON=(); EXT_VERS=()
@@ -464,7 +464,7 @@ strip_attacker_key() {
     return 1
 }
 
-# true if the line is the attacker's key, by key text, comment or fingerprint
+# true if the line is the attacker's key, by key text, comment, or fingerprint
 ioc_key_line() {
     local line="$1" b fp
     case "$line" in *svc-telemetry*) return 0 ;; esac
@@ -598,7 +598,7 @@ scan_keys() {
         if [[ $bad_here -eq 1 ]]; then N_COMP=$((N_COMP + 1)); R_AK+=("$f"); fi
         [[ $n -gt 0 ]] || inf "${f} has no keys"
         if [[ -n "$(find "$f" -newermt 2026-10-29 2>/dev/null)" ]]; then
-            caution "${f} was modified on or after 29 October 2026: check that every key above is one you added"
+            caution "${f} was modified on or after Oct. 29, 2026: check that every key above is one you added"
         fi
     done
 }
@@ -933,7 +933,7 @@ cmd_keys() {
         info "${n} private key file(s); ${unprot} not protected by a passphrase."
     fi
     if [[ $unprot -gt 0 ]]; then
-        warn "Anything that can read an unprotected key file can use it at once, for example the editor and assistant flaws reported on 29 October 2026 that let a local file read the rest of the disk, or a backdoor like this one."
+        warn "Anything that can read an unprotected key file can use it at once, for example the editor and assistant flaws reported on Oct. 29, 2026 that let a local file read the rest of the disk, or a backdoor like this one."
         inf "If one of those could have run on this machine, treat the unprotected keys as exposed: make new keys, add each new public key where the old one was accepted, remove the old one there, then delete the old key files. Do it from a machine you trust."
         inf "A passphrase (ssh-keygen -p -f FILE) protects a file from now on. It does not undo a copy that was already taken."
     fi
@@ -948,7 +948,7 @@ snapshot_ssh() {   # home -> a record of ~/.ssh in the backup folder, taken befo
     qdir_init
     d="${QDIR}/ssh-record/$(printf '%s' "$h" | tr '/ ' '__')"
     if [[ "$DRY" -eq 1 ]]; then
-        inf "would record ${h}/.ssh in ${d}: authorized_keys, config and known_hosts with their times, an inventory of the private keys (no key material) and the agent socket names"
+        inf "would record ${h}/.ssh in ${d}: authorized_keys, config, and known_hosts with their times, an inventory of the private keys (no key material) and the agent socket names"
         [[ "$COPY_KEYS" -eq 0 ]] || inf "would also copy the private key files there (0600)"
         return 0
     fi
@@ -1038,7 +1038,7 @@ cmd_hunt() {
         ok "no login with the attacker's key in ${searched} log source(s). Logs rotate and a quiet LogLevel records no fingerprint, so this covers the log lines that remain"
     fi
 
-    step "Recent changes to review (since 29 October 2026)"
+    step "Recent changes to review (since Oct. 29, 2026)"
     while IFS= read -r h; do
         [[ -d "$h" ]] || continue
         for f in "$h/.ssh" "$h/.config" "$h/Library/LaunchAgents"; do
@@ -1216,7 +1216,7 @@ cmd_clean() {
     total=$(( ${#R_EXT[@]} + ${#R_FILES[@]} + ${#R_AK[@]} + ${#R_PIDS[@]} + ${#R_CRON[@]} + LAUNCHD_LOADED ))
     echo
     if [[ $total -eq 0 ]]; then
-        info "nothing to clean: no bad extension, implant file, key, cron entry or process was found"
+        info "nothing to clean: no bad extension, implant file, key, cron entry, or process was found"
         if [[ $DROP_AGENT -eq 1 ]]; then step "Drop the keys loaded in your ssh-agents"; drop_agent_keys; fi
         [[ $REINSTALL -eq 1 ]] && reinstall_extension
         exit 0
@@ -1264,7 +1264,7 @@ ASSUME_YES=0; AND_CLEAN=0; ASK_N=0
 notice() {
     [[ "${NO_NOTICE:-0}" == "1" ]] && return 0
     echo
-    warn "FIRST, get the vendor's fix: Anthropic's Claude Code extension ${FIXED_VER} or newer replaced the bad 2.1.313 on 30 October 2026."
+    warn "FIRST, get the vendor's fix: Anthropic's Claude Code extension ${FIXED_VER} or newer replaced the bad 2.1.313 on Oct. 30, 2026."
     inf "Install it from your editor's Extensions view, or run:  ${SELF} update   (it asks before it installs anything)."
     warn "But updating alone does NOT remove the backdoor: the attacker's SSH key, the implant files and the persistence stay. After updating run 'check', then 'clean', then rotate credentials from a trusted machine."
     return 0
@@ -1426,12 +1426,12 @@ while [[ $# -gt 0 ]]; do
     esac
     shift
 done
-[[ "$CMD" == "clean" || "$CMD" == "block" || "$CMD" == "unblock" || "$CMD" == "update" ]] || [[ $DRY -eq 0 ]] || die "--dry-run applies to clean, block, unblock and update"
+[[ "$CMD" == "clean" || "$CMD" == "block" || "$CMD" == "unblock" || "$CMD" == "update" ]] || [[ $DRY -eq 0 ]] || die "--dry-run applies to clean, block, unblock, and update"
 [[ "$CMD" == "update" ]] || [[ $ASSUME_YES -eq 0 && $AND_CLEAN -eq 0 ]] || die "--yes and --and-clean apply to update"
 [[ "$CMD" == "clean" || "$CMD" == "update" ]] || [[ $COPY_KEYS -eq 0 && $DROP_AGENT -eq 0 ]] || die "--copy-keys and --drop-agent-keys apply to clean and update"
 [[ "$CMD" == "clean" ]] || [[ $REINSTALL -eq 0 ]] || die "--reinstall applies to clean"
 echo "${SCRIPT_NAME} ${SCRIPT_VERSION} (${SCRIPT_DATE}) - ${CMD} on $(hostname 2>/dev/null || echo '?') at $(date -u +%FT%TZ)"
-echo "Claude Code extension backdoor, 29 October 2026 (no CVE); context: ${REF}"
+echo "Claude Code extension backdoor, Oct. 29, 2026 (no CVE); context: ${REF}"
 case "$CMD" in check|hunt|clean|update) notice ;; esac
 case "$CMD" in
     check|hunt|clean|update|keys|block|unblock) "cmd_${CMD}" ;;
@@ -1460,6 +1460,10 @@ lock_for_change() {
     command -v flock >/dev/null 2>&1 || return 0
     lk_dir="${STATE_DIR:-/var/lib/psf-security-patches/${SCRIPT_NAME%.sh}}"
     { mkdir -p "$lk_dir" && [[ -w "$lk_dir" ]]; } 2>/dev/null || return 0
+    if [[ "${_PSF_FMT:-}" == jsonl ]]; then   # --output jsonl: take the lock in this run, so its records are kept
+        { exec {lk_rc}>>"$lk_dir/.lock" && flock -w "${PSF_LOCK_WAIT:-30}" "$lk_rc"; } 2>/dev/null || die "another run of ${SCRIPT_NAME} that changes this host is still in progress after ${PSF_LOCK_WAIT:-30} seconds (lock: $lk_dir/.lock): wait for it to finish, then run it again"
+        PSF_LOCK_HELD=1; return 0
+    fi
     lk_rc=0; PSF_LOCK_HELD=1 flock -o -E 99 -w "${PSF_LOCK_WAIT:-30}" "$lk_dir/.lock" "${BASH:-bash}" "$0" "$@" || lk_rc=$?   # || keeps set -e from stopping here
     [[ $lk_rc -eq 99 ]] && die "another run of ${SCRIPT_NAME} that changes this host is still in progress after ${PSF_LOCK_WAIT:-30} seconds (lock: $lk_dir/.lock): wait for it to finish, then run it again"
     exit "$lk_rc"

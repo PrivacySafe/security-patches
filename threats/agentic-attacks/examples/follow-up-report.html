@@ -1,0 +1,141 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'"><meta name="referrer" content="no-referrer"><meta name="generator" content="psf-report.py 1.1.3, PrivacySafe Security Patches (https://privacysafe.app)">
+<title>Agentic attack follow-up report</title><style>
+:root{--brand-bg:#1A1916;--brand-fg:#FAF9F5;--brand-muted:#C2C0B6;--brand-orange:#FB521F;--link:#C23D0E;--link-hover:#9E300A;--bg:#fff;--fg:#1b1b1f;--muted:#5d5d66;--line:#dcdce2;--panel:#f6f6f8;--crit:#b3261e;--warn:#8a5a00;--ok:#1e6b34;--error:#6b1e9e;--info:#28509b;color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--link:#D9824F;--link-hover:#FF8A5C;--bg:#141417;--fg:#ececf1;--muted:#a3a3ad;--line:#34343c;--panel:#1d1d22;--crit:#ff8a80;--warn:#ffcf70;--ok:#7ed69a;--error:#d7a6ff;--info:#9ab8ff;color-scheme:dark}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;font-feature-settings:"calt" 0}
+main{max-width:1000px;margin:0 auto;padding:4px 20px 48px;overflow-wrap:anywhere}.scroll td,.scroll th{overflow-wrap:normal}h1{font-size:26px;margin:0 0 4px}
+.brand{background:var(--brand-bg);color:var(--brand-fg);border-bottom:4px solid var(--brand-orange)}.brand-in{max-width:1000px;margin:0 auto;padding:22px 20px 18px}
+.brand .ps-logo{display:block;height:30px;width:auto;max-width:100%;margin:0 0 14px}.brand h1{color:var(--brand-fg)}.brand .meta{color:var(--brand-muted);margin:0}
+.brand a{color:var(--brand-fg)}h2{font-size:19px;margin:32px 0 10px;border-bottom:1px solid var(--line);padding-bottom:4px}
+h3{font-size:16px;margin:22px 0 6px}.meta{color:var(--muted);margin:0 0 18px}
+.status{display:inline-flex;align-items:stretch;border-radius:4px;overflow:hidden;margin:2px 0 10px;font-size:14px;line-height:1.2}
+.status .k{padding:7px 10px;background:rgba(250,249,245,.12);color:var(--brand-muted);font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;display:flex;align-items:center}
+.status .v{padding:7px 12px;color:#fff;font-weight:700}.s-compromise .v,.s-action .v{background:#b3261e}.s-review .v{background:#8a5a00}
+.s-incomplete .v{background:#6b1e9e}.s-clean .v{background:#1e6b34}.s-empty .v{background:#55555f}
+.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:14px}th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:top}th{background:var(--panel)}
+td.n{text-align:right;font-variant-numeric:tabular-nums}.item{border-left:4px solid var(--line);background:var(--panel);padding:8px 12px;margin:8px 0;border-radius:4px}
+.item.crit{border-color:var(--crit)}.item.warn{border-color:var(--warn)}.item.error{border-color:var(--error)}.lvl{font-weight:700;letter-spacing:.04em;font-size:12px}
+.lvl.crit{color:var(--crit)}.lvl.warn{color:var(--warn)}.lvl.error{color:var(--error)}.lvl.ok{color:var(--ok)}.lvl.info{color:var(--info)}
+.sub{color:var(--muted);font-size:13px}code{font:13px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;overflow-wrap:anywhere}
+a{color:var(--link);text-decoration-thickness:1px;text-underline-offset:2px}a:hover{color:var(--link-hover);text-decoration-thickness:2px}
+a:focus-visible{outline:2px solid var(--link);outline-offset:2px;border-radius:2px}
+.act{margin:6px 0 2px;font-size:14px;display:flex;gap:8px;align-items:baseline}.act code{background:var(--bg);border:1px solid var(--line);border-radius:4px;padding:2px 6px;white-space:pre-wrap}
+.ak{flex:none;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--ok)}.item.limit{border-color:var(--muted)}.item.fixed{border-color:var(--ok)}
+ol.plan{margin:6px 0 14px;padding-left:28px}ol.plan li{margin:5px 0}ol.plan code{display:block;background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:3px 8px;white-space:pre-wrap}
+ul.ev{list-style:none;padding:0;margin:0}ul.ev li.tx{color:var(--fg)}.s-info .v{background:#28509b}ul.ev li{padding:2px 0}details{margin:10px 0}summary{cursor:pointer;font-weight:600}footer{margin-top:36px;padding-top:14px;border-top:1px solid var(--line);color:var(--muted);font-size:13px}footer p{margin:6px 0}
+@media print{body{background:#fff;color:#000}.brand{-webkit-print-color-adjust:exact;print-color-adjust:exact}details{display:block}details>summary{display:none}.item{break-inside:avoid}a{color:#C23D0E}}
+</style></head><body>
+<header class="brand"><div class="brand-in"><a rel="noopener noreferrer" href="https://privacysafe.app" aria-label="PrivacySafe"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1696.4588 192" width="1696.459" height="192" role="img" aria-label="PrivacySafe" class="ps-logo"><defs><linearGradient id="ps-warm" x1="221.6782" y1="85.938" x2="1463.0474" y2="85.938" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#ef2008"/><stop offset="1" stop-color="#ff6428"/></linearGradient><linearGradient id="ps-arch" x1="30.0736" y1="90.236" x2="181.7924" y2="90.236" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#ef2008"/><stop offset="1" stop-color="#ff6428"/></linearGradient><linearGradient id="ps-bar" x1="10" y1="151.6399" x2="202" y2="151.6399" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#157ee9"/><stop offset="1" stop-color="#3ecc78"/></linearGradient><linearGradient id="ps-cap" x1="4.2557" y1="125.2152" x2="205.2494" y2="125.2152" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#157ee9"/><stop offset="1" stop-color="#3ecc78"/></linearGradient></defs><g transform="translate(8.472604,10.546284)" fill="#ef2008"><path d="m 1677.9864,31.29432 q 0,7.348114 -2.4205,13.226606 -2.4206,5.792043 -6.4837,9.855118 -4.063,3.976626 -9.4228,6.137836 -5.3598,2.074762 -11.2383,2.074762 -5.8785,0 -11.2383,-2.074762 -5.3598,-2.16121 -9.4229,-6.137836 -4.0631,-4.063075 -6.4836,-9.855118 -2.4206,-5.878492 -2.4206,-13.226606 0,-7.348114 2.4206,-13.140157 2.4205,-5.878491 6.4836,-9.8551178 4.0631,-4.0630749 9.4229,-6.1378366 5.3598,-2.161210011438 11.2383,-2.161210011438 5.8785,0 11.2383,2.161210011438 5.3598,2.0747617 9.4228,6.1378366 4.0631,3.9766268 6.4837,9.8551178 2.4205,5.792043 2.4205,13.140157 z m -6.3107,0 q 0,-5.705594 -1.729,-10.373808 -1.7289,-4.754662 -4.8411,-8.12615 -3.0257,-3.3714875 -7.3481,-5.186904 -4.236,-1.8154165 -9.3364,-1.8154165 -5.1005,0 -9.4229,1.8154165 -4.236,1.8154165 -7.3481,5.186904 -3.0257,3.371488 -4.7547,8.12615 -1.7289,4.668214 -1.7289,10.373808 0,5.705595 1.7289,10.460257 1.729,4.668214 4.7547,8.039701 3.1121,3.371488 7.3481,5.186905 4.3224,1.815416 9.4229,1.815416 5.1004,0 9.3364,-1.815416 4.3224,-1.815417 7.3481,-5.186905 3.1122,-3.371487 4.8411,-8.039701 1.729,-4.754662 1.729,-10.460257 z m -14.6962,17.203232 q -1.9883,-3.890178 -4.4954,-7.348114 -2.4205,-3.544384 -4.2359,-5.619146 h -5.7921 v 12.96726 h -6.1378 v -33.54198 q 2.3341,-0.51869 4.9276,-0.778035 2.5934,-0.259346 4.7546,-0.259346 7.4346,0 11.3248,2.766349 3.8901,2.766349 3.8901,8.385495 0,3.198591 -1.7289,5.619146 -1.6426,2.334107 -4.7547,3.630833 0.8645,1.037381 1.9883,2.593452 1.1238,1.556072 2.3341,3.457937 1.2103,1.901864 2.4206,3.976626 1.2103,2.074762 2.1612,4.149523 z m -14.5234,-17.981267 h 3.2851 q 3.8901,0 6.4836,-1.037381 2.5935,-1.123829 2.5935,-4.495317 0,-3.198591 -2.507,-4.408869 -2.4206,-1.296726 -5.8785,-1.296726 -0.951,0 -1.9884,0.08645 -1.0373,0 -1.9883,0.08645 z"/></g><g transform="matrix(0.99924018,0,0,1.0007604,8.472604,10.546284)" fill="url(#ps-warm)"><path d="m 221.67828,9.4045303 h 29.73871 V 162.47144 h -29.73871 z m 12.02669,76.0961187 h 40.23472 v 25.802711 h -40.23472 z m 40.23472,0 q 11.15202,0 19.02403,-1.968003 8.09068,-2.18667 12.24536,-7.434678 4.37334,-5.466676 4.37334,-15.744025 0,-10.277349 -4.37334,-15.525357 -4.15468,-5.466676 -12.24536,-7.434679 -7.87201,-2.18667 -19.02403,-2.18667 V 9.4045303 q 20.11737,0 34.98673,5.0293417 15.08802,4.810674 23.39737,15.962691 8.30934,11.152017 8.30934,29.95738 0,18.368029 -8.30934,29.738713 -8.30935,11.370684 -23.39737,16.400024 -14.86936,4.81068 -34.98673,4.81068 z M 233.70497,9.4045303 h 40.23472 V 35.207237 h -40.23472 z"/><path d="m 357.2516,9.4045303 h 29.73871 V 162.47144 H 357.2516 Z m 12.02668,73.9094487 h 40.89073 v 25.802711 h -40.89073 z m 40.89073,0 q 11.15202,0 19.02403,-2.18667 8.09068,-2.18667 12.24536,-7.434678 4.37334,-5.248009 4.37334,-14.432023 0,-9.402681 -4.37334,-14.432022 -4.15468,-5.248009 -12.24536,-7.434679 -7.87201,-2.18667 -19.02403,-2.18667 V 9.4045303 q 19.8987,0 34.76806,4.8106737 15.08802,4.592008 23.39737,15.525358 8.52801,10.93335 8.52801,29.520046 0,18.368029 -8.52801,29.520046 -8.30935,10.93335 -23.39737,15.744026 -14.86936,4.59201 -34.76806,4.59201 z M 369.27828,9.4045303 h 40.89073 V 35.207237 h -40.89073 z m 43.95207,82.4374617 h 29.73872 l 34.33072,70.629448 H 443.4064 Z"/><path d="m 497.85443,9.4045303 h 29.73871 V 162.47144 h -29.73871 z"/><path d="M 590.56894,162.47144 543.7742,9.4045303 h 30.39471 L 618.99565,162.47144 Z m 41.98406,0 H 604.12629 L 649.17169,9.4045303 h 30.61339 z"/><path d="m 717.39535,9.4045303 h 28.42671 L 700.99533,162.47144 h -30.39472 z m 41.98407,0 47.23207,153.0669097 H 775.99811 L 730.95271,9.4045303 Z m -62.3201,94.2454797 h 82.43746 v 25.80271 h -82.43746 z"/><path d="m 955.52325,100.15134 q -1.53067,19.68003 -10.05868,34.54939 -8.30935,14.86935 -23.39737,23.1787 -14.86936,8.09068 -36.51739,8.09068 -24.27204,0 -41.32806,-10.71469 -16.83736,-10.93335 -25.58404,-29.08271 -8.74668,-18.14936 -8.74668,-40.453394 0,-16.400026 4.81067,-30.832048 5.02934,-14.65069 14.65069,-25.58404 9.62135,-10.93335 23.61604,-17.056027 14.21335,-6.3413428 32.58138,-6.3413428 30.83205,0 48.10674,16.4000258 17.49336,16.181358 20.99203,43.733401 h -31.70671 q -1.09334,-7.434678 -3.71734,-13.338687 -2.624,-6.122676 -7.21601,-10.496017 -4.37334,-4.37334 -10.93335,-6.778677 -6.56001,-2.405337 -15.52536,-2.405337 -15.52536,0 -25.58404,7.653345 -9.84001,7.434679 -14.43202,19.461364 -4.59201,12.026685 -4.59201,25.58404 0,13.557354 4.59201,25.802704 4.59201,12.02669 14.43202,19.68003 10.05868,7.43468 25.58404,7.43468 9.84002,0 16.83736,-2.84267 6.99734,-2.84267 11.58935,-7.87201 4.81068,-5.24801 7.21601,-12.24535 2.40534,-6.99735 3.06134,-15.52536 z"/><path d="M 1008.2218,119.6127 955.74173,9.4045303 h 30.61338 l 36.73609,80.0321247 h -7.872 l 36.5173,-80.0321247 h 30.6134 L 1029.8698,119.6127 Z m -4.1547,-32.362715 h 29.9574 v 75.221455 h -29.9574 z"/><path d="m 1117.5548,113.70869 q 0.8746,7.65335 5.248,13.33869 4.3733,5.68534 11.3707,8.74668 7.216,2.84267 16.1813,2.84267 12.0267,0 20.1174,-4.15467 8.3093,-4.37334 8.3093,-13.33869 0,-6.34134 -5.0293,-9.84001 -4.8107,-3.71734 -13.12,-5.90401 -8.0907,-2.40534 -17.7121,-4.37334 -9.6213,-2.186674 -19.4613,-5.248012 -9.6214,-3.280005 -17.7121,-8.528013 -8.0906,-5.248008 -13.12,-13.994688 -4.8106,-8.746681 -4.8106,-22.304035 0,-13.120021 7.6533,-23.178703 7.6533,-10.277349 21.2107,-15.962692 13.776,-5.9040088 31.488,-5.9040088 16.8374,0 30.1761,6.7786768 13.3387,6.778678 21.2107,18.586696 7.872,11.808018 7.872,26.677375 h -31.488 q -0.8747,-11.808018 -8.0907,-18.368029 -6.9974,-6.56001 -20.7734,-6.56001 -13.776,0 -20.992,5.029341 -7.216,5.029341 -7.216,12.901354 0,6.997344 4.8106,10.93335 5.0294,3.717339 13.1201,6.341343 8.0906,2.405337 17.712,4.37334 9.84,1.968004 19.4614,5.029342 9.6213,2.842671 17.712,8.090679 8.3093,5.029341 13.12,13.557354 5.0293,8.52801 5.0293,21.8667 0,21.2107 -15.9627,33.01872 -15.9626,11.80802 -44.8267,11.80802 -17.712,0 -31.7067,-6.77868 -13.9947,-6.77868 -22.304,-18.5867 -8.3094,-11.80801 -8.9654,-26.89604 z"/><path d="m 1264.7173,9.4045303 h 28.4267 L 1248.3172,162.47144 h -30.3947 z m 41.984,0 47.2321,153.0669097 H 1323.32 L 1278.2746,9.4045303 Z m -62.3201,94.2454797 h 82.4375 v 25.80271 h -82.4375 z"/><path d="m 1369.8957,9.4045303 h 29.7387 V 162.47144 h -29.7387 z m 28.4267,67.5681057 h 67.1308 v 25.802704 h -67.1308 z m -16.4,-67.5681057 h 92.2774 V 35.425904 h -92.2774 z"/><path d="M 1491.6927,162.47144 V 9.4045303 h 106.0535 V 35.425904 h -76.3148 v 37.173391 h 67.5681 v 25.802707 h -67.5681 v 38.048058 h 77.1895 v 26.02138 z"/></g><path fill="url(#ps-arch)" d="M 105.93284,10 C 65.190154,10.0852 31.78716,44.19539 30.27561,87.258989 H 64.614084 C 66.303154,62.48373 84.423764,43.34171 106.24833,43.27803 c 21.82526,0.0626 39.94709,19.20488 41.63617,43.980959 h 33.83987 C 180.21078,44.14039 146.72745,10.00884 105.93284,10 Z"/><path fill="url(#ps-bar)" d="m 10,99.693739 v 22.240531 l 192,1e-5 V 99.693739 Z"/><path fill="url(#ps-cap)" d="M 30.27542,134.36903 C 44.74249,162.70491 73.219044,181.9324 105.92263,182 c 32.76194,-0.007 61.3104,-19.24776 75.80154,-47.63097 z"/></svg></a><h1>Agentic attack follow-up report</h1>
+<div class="status s-review" role="status"><span class="k">Status</span><span class="v">Review</span></div><p class="meta">4 runs on 1 host: shop-web1. Generated 2026-12-08 07:02 UTC by psf-report.py 1.1.3.</p></div></header><main>
+<h2>Runs</h2><div class="scroll"><table><thead><tr><th>Host</th><th>Tool</th><th>Command</th><th>Result</th><th>Crit</th><th>Warn</th><th>Applies here</th><th>Time</th></tr></thead><tbody>
+<tr><td>shop-web1</td><td><a rel="noopener noreferrer" href="https://privacysafe.app/docs/security-patches/threats/agentic-attacks/">agentic-attack-check</a> <span class="sub">2.2.1</span></td><td>check</td><td>findings (earlier run)</td><td class="n">1</td><td class="n">3</td><td>yes</td><td class="n">45.61s</td></tr>
+<tr><td>shop-web1</td><td><a rel="noopener noreferrer" href="https://privacysafe.app/docs/security-patches/threats/agentic-attacks/">agentic-attack-check</a> <span class="sub">2.2.1</span></td><td>hunt</td><td>findings (earlier run)</td><td class="n">1</td><td class="n">0</td><td>yes</td><td class="n">22.89s</td></tr>
+<tr><td>shop-web1</td><td><a rel="noopener noreferrer" href="https://privacysafe.app/docs/security-patches/threats/agentic-attacks/">agentic-attack-check</a> <span class="sub">2.2.1</span></td><td>check</td><td>findings</td><td class="n">0</td><td class="n">1</td><td>yes</td><td class="n">19.31s</td></tr>
+<tr><td>shop-web1</td><td><a rel="noopener noreferrer" href="https://privacysafe.app/docs/security-patches/threats/agentic-attacks/">agentic-attack-check</a> <span class="sub">2.2.1</span></td><td>hunt</td><td>clean</td><td class="n">0</td><td class="n">0</td><td>unknown</td><td class="n">8.45s</td></tr>
+</tbody></table></div><h2>Needs attention</h2>
+<div class="item warn"><span class="lvl warn">WARN</span> <em>(exposure)</em> runtime configuration files in web folders (/var/www/shop/assets/config.json), which the agents read first: check they hold nothing secret<div class="act"><span class="ak">Change</span><code>Read each runtime configuration file in the web folders and move any key, token or internal address out of what the web server serves</code></div><div class="sub">agentic-attack-check check on <strong>shop-web1</strong> &middot; <a rel="noopener noreferrer" href="https://privacysafe.app/docs/security-patches/threats/agentic-attacks/">what to do</a></div></div>
+<h2>Fixed since an earlier run</h2><p class="sub">Findings the first run of a check reported that its newest run on the same host no longer reports.</p>
+<div class="item fixed"><span class="lvl ok">FIXED</span> /root/.cursor/mcp.json: an AI client configured with an offensive framework (hexstrike)<div class="sub">agentic-attack-check check on <strong>shop-web1</strong>, first run 2026-12-08T07:00:00Z</div></div>
+<div class="item fixed"><span class="lvl ok">FIXED</span> 1 source map(s) in web folders (/var/www/shop/static/js/main.js.map): served to visitors, they hand an agent your internal API routes; keep them off production<div class="sub">agentic-attack-check check on <strong>shop-web1</strong>, first run 2026-12-08T07:00:00Z</div></div>
+<div class="item fixed"><span class="lvl ok">FIXED</span> /etc/mysql/conf.d/zz-debug.cnf: general_log_file = /var/www/shop/media/q.php: a MySQL log written into a web folder or as a script file, the way the agents planted web shells<div class="sub">agentic-attack-check check on <strong>shop-web1</strong>, first run 2026-12-08T07:00:00Z</div></div>
+<div class="item fixed"><span class="lvl ok">FIXED</span> /var/www/shop/media/artex-probe-7f3a.txt: a file name artex left (2026-12-04 03:12)<div class="sub">agentic-attack-check hunt on <strong>shop-web1</strong>, first run 2026-12-08T07:00:48Z</div></div>
+<h2>Changes to make</h2><p class="sub">The changes each run listed, in its order; each is also shown under its finding.</p>
+<h3>shop-web1 <span class="sub">agentic-attack-check check</span></h3><ol class="plan">
+<li><code>Read each runtime configuration file in the web folders and move any key, token or internal address out of what the web server serves</code></li>
+</ol>
+<h2>Transitional limitations</h2><p class="sub">Findings for which no stronger supported configuration is available on this host yet: the tool already uses the strongest supported option. Reassess as new releases arrive. Not counted as needing attention.</p>
+<div class="item limit"><span class="lvl warn">WARN</span> docker: present but not answering: its service is not running, so its images and containers were not checked<div class="sub">agentic-attack-check check on <strong>shop-web1</strong></div></div>
+<h2>Details</h2>
+<details open><summary>agentic-attack-check 2.2.1 check on shop-web1: findings</summary>
+<p class="sub">Started 2026-12-08T07:00:00Z; exit 1.</p><ul class="ev">
+<li class="tx">agentic-attack-check.sh 2.2.1 (2026-12-12) - check on shop-web1 at 2026-12-08T07:00:45Z</li>
+<li class="tx">AI-driven attack frameworks: ARTEX, CAIRN, CyberStrikeAI, HexStrike AI, PentAGI, and others (no CVE)</li>
+</ul><h3>Images and containers</h3><ul class="ev">
+<li><span class="lvl warn">WARN</span> docker: present but not answering: its service is not running, so its images and containers were not checked</li>
+<li><span class="lvl info">INFO</span> no image or container of these frameworks in docker or podman</li>
+</ul><h3>Consoles answering on this host</h3><ul class="ev">
+<li><span class="lvl info">INFO</span> no framework console answers on this host&#x27;s web ports</li>
+</ul><h3>Processes</h3><ul class="ev">
+<li><span class="lvl info">INFO</span> no running process names a framework</li>
+</ul><h3>Files and folders</h3><ul class="ev">
+<li><span class="lvl info">INFO</span> no framework file or folder under /root /home /opt /srv /app /usr/local /tmp /var/tmp /dev/shm</li>
+</ul><h3>Published hashes</h3><ul class="ev">
+<li><span class="lvl info">INFO</span> hashed 1510 file(s) under /root /home /opt /srv /app /usr/local /tmp /var/tmp /dev/shm; 0 match a published hash</li>
+</ul><h3>AI clients wired to offensive tools</h3><ul class="ev">
+<li><span class="lvl warn">WARN</span> /root/.cursor/mcp.json: an AI client configured with an offensive framework (hexstrike)</li>
+<li class="act"><span class="ak">Change</span><code>Take the offensive MCP server or provider out of /root/.cursor/mcp.json unless an authorized test needs it, and find out who added it</code></li>
+</ul><h3>Accounts</h3><ul class="ev">
+<li><span class="lvl info">INFO</span> no account named after a framework</li>
+</ul><h3>Weaknesses the agents look for on this host</h3><ul class="ev">
+<li><span class="lvl warn">WARN</span> 1 source map(s) in web folders (/var/www/shop/static/js/main.js.map): served to visitors, they hand an agent your internal API routes; keep them off production</li>
+<li class="act"><span class="ak">Change</span><code>Take the source maps off the production web server (build without them, or delete the .map files from the web folders), or refuse requests for *.map in the web server</code></li>
+<li><span class="lvl info">INFO</span> /var/www/shop/static/js/main.js.map</li>
+<li><span class="lvl warn">WARN</span> runtime configuration files in web folders (/var/www/shop/assets/config.json), which the agents read first: check they hold nothing secret</li>
+<li class="act"><span class="ak">Change</span><code>Read each runtime configuration file in the web folders and move any key, token or internal address out of what the web server serves</code></li>
+<li><span class="lvl info">INFO</span> /var/www/shop/assets/config.json</li>
+<li><span class="lvl crit">CRIT</span> /etc/mysql/conf.d/zz-debug.cnf: general_log_file = /var/www/shop/media/q.php: a MySQL log written into a web folder or as a script file, the way the agents planted web shells</li>
+<li class="act"><span class="ak">Change</span><code>In /etc/mysql/conf.d/zz-debug.cnf point general_log_file at a file outside every web folder (under /var/log/mysql, say) and restart MySQL; keep a copy of /var/www/shop/media/q.php as evidence, remove it from the web folder, and run &#x27;hunt&#x27; for web shells written through it</code></li>
+</ul><h3>Verdict</h3><ul class="ev">
+<li class="tx">1 finding(s). A framework or its console nobody can account for is an intruder or an insider; a backdoored image or a published implant means the host is someone else&#x27;s: keep the evidence, take it off the network, and rebuild it.</li>
+</ul></details>
+<details open><summary>agentic-attack-check 2.2.1 hunt on shop-web1: findings</summary>
+<p class="sub">Started 2026-12-08T07:00:48Z; exit 1.</p><ul class="ev">
+<li class="tx">agentic-attack-check.sh 2.2.1 (2026-12-12) - hunt on shop-web1 at 2026-12-08T07:01:10Z</li>
+<li class="tx">AI-driven attack frameworks: ARTEX, CAIRN, CyberStrikeAI, HexStrike AI, PentAGI, and others (no CVE)</li>
+</ul><h3>Web access logs (last 120 days)</h3><ul class="ev">
+<li><span class="lvl info">INFO</span> nothing from the indicator list in the logs read</li>
+</ul><h3>Web folders</h3><ul class="ev">
+<li><span class="lvl crit">CRIT</span> /var/www/shop/media/artex-probe-7f3a.txt: a file name artex left (2026-12-04 03:12)</li>
+<li class="act"><span class="ak">Change</span><code>Keep a copy of /var/www/shop/media/artex-probe-7f3a.txt as evidence, take it out of the web folder, and find how it got there (an upload, a MySQL log, a stolen account); if it runs commands, keep the evidence (logs, the journal, shell histories, the files involved), take the host off the network, rebuild it and rotate every secret it held</code></li>
+</ul><h3>Shell histories, cron, and systemd units</h3><ul class="ev">
+<li><span class="lvl info">INFO</span> nothing from the indicator list in histories, cron or units</li>
+</ul><h3>Running now</h3><ul class="ev">
+<li><span class="lvl info">INFO</span> no shell under a web or database service, no connection to a published address</li>
+</ul><h3>Verdict</h3><ul class="ev">
+<li class="tx">1 lead(s). Keep the logs first. A request is reconnaissance; a shell, an implant or a new account is an incident: remove it, rotate every secret on the host, and report it (the FBI asks for ARTEX reports at ic3.gov).</li>
+</ul></details>
+<details open><summary>agentic-attack-check 2.2.1 check on shop-web1: findings</summary>
+<p class="sub">Started 2026-12-08T07:01:12Z; exit 1.</p><ul class="ev">
+<li class="tx">agentic-attack-check.sh 2.2.1 (2026-12-12) - check on shop-web1 at 2026-12-08T07:01:32Z</li>
+<li class="tx">AI-driven attack frameworks: ARTEX, CAIRN, CyberStrikeAI, HexStrike AI, PentAGI, and others (no CVE)</li>
+</ul><h3>Images and containers</h3><ul class="ev">
+<li><span class="lvl warn">WARN</span> docker: present but not answering: its service is not running, so its images and containers were not checked</li>
+<li><span class="lvl info">INFO</span> no image or container of these frameworks in docker or podman</li>
+</ul><h3>Consoles answering on this host</h3><ul class="ev">
+<li><span class="lvl info">INFO</span> no framework console answers on this host&#x27;s web ports</li>
+</ul><h3>Processes</h3><ul class="ev">
+<li><span class="lvl info">INFO</span> no running process names a framework</li>
+</ul><h3>Files and folders</h3><ul class="ev">
+<li><span class="lvl info">INFO</span> no framework file or folder under /root /home /opt /srv /app /usr/local /tmp /var/tmp /dev/shm</li>
+</ul><h3>Published hashes</h3><ul class="ev">
+<li><span class="lvl info">INFO</span> hashed 1510 file(s) under /root /home /opt /srv /app /usr/local /tmp /var/tmp /dev/shm; 0 match a published hash</li>
+</ul><h3>AI clients wired to offensive tools</h3><ul class="ev">
+<li><span class="lvl info">INFO</span> no AI client on this host is wired to an offensive MCP server or provider</li>
+</ul><h3>Accounts</h3><ul class="ev">
+<li><span class="lvl info">INFO</span> no account named after a framework</li>
+</ul><h3>Weaknesses the agents look for on this host</h3><ul class="ev">
+<li><span class="lvl warn">WARN</span> runtime configuration files in web folders (/var/www/shop/assets/config.json), which the agents read first: check they hold nothing secret</li>
+<li class="act"><span class="ak">Change</span><code>Read each runtime configuration file in the web folders and move any key, token or internal address out of what the web server serves</code></li>
+<li><span class="lvl info">INFO</span> /var/www/shop/assets/config.json</li>
+<li><span class="lvl info">INFO</span> no MySQL log file in a web folder in the configuration files</li>
+</ul><h3>Verdict</h3><ul class="ev">
+<li class="tx">1 item(s) to look at (above): a framework here may be an authorized tester&#x27;s. Find out who runs it. Then run &#x27;hunt&#x27;.</li>
+</ul></details>
+<details><summary>agentic-attack-check 2.2.1 hunt on shop-web1: clean</summary>
+<p class="sub">Started 2026-12-08T07:01:34Z; exit 0.</p><ul class="ev">
+<li class="tx">agentic-attack-check.sh 2.2.1 (2026-12-12) - hunt on shop-web1 at 2026-12-08T07:01:42Z</li>
+<li class="tx">AI-driven attack frameworks: ARTEX, CAIRN, CyberStrikeAI, HexStrike AI, PentAGI, and others (no CVE)</li>
+</ul><h3>Web access logs (last 120 days)</h3><ul class="ev">
+<li><span class="lvl info">INFO</span> nothing from the indicator list in the logs read</li>
+</ul><h3>Web folders</h3><ul class="ev">
+<li><span class="lvl info">INFO</span> no framework file name or marker under /var/www /srv /usr/share/nginx /opt /home/*/public_html /home/*/www</li>
+</ul><h3>Shell histories, cron, and systemd units</h3><ul class="ev">
+<li><span class="lvl info">INFO</span> nothing from the indicator list in histories, cron or units</li>
+</ul><h3>Running now</h3><ul class="ev">
+<li><span class="lvl info">INFO</span> no shell under a web or database service, no connection to a published address</li>
+</ul><h3>Verdict</h3><ul class="ev">
+<li><span class="lvl info">INFO</span> Nothing from the indicator list was found. That does not prove these frameworks never reached this host.</li>
+</ul></details>
+<footer><p><strong>PrivacySafe Security Patches</strong>, <a rel="noopener noreferrer" href="https://privacysafe.app">privacysafe.app</a>. Help and documentation: <a rel="noopener noreferrer" href="https://privacysafe.app/docs/security-patches/">privacysafe.app/docs/security-patches</a>, where each tool has its page. A finding is what the tool read on the host; confirm before acting on it.</p>
+<p>The records follow, closely rather than exactly, the joint guide Best Practices for Event Logging and Threat Detection (ASD&#x27;s ACSC, CISA and international partners, 2024), the NIST SP 800-53 Rev. 5 Audit and Accountability (AU) controls and OMB Memorandum M-26-14.</p>
+<p>Questions and other issues: <a rel="noopener noreferrer" href="mailto:help@privacysafe.net">help@privacysafe.net</a> (GPG <code>7702 BD22 435B 5F3E B00C 1E78 21FB 9DF4 D742 422D</code>). Report security issues in these tools to <a rel="noopener noreferrer" href="mailto:security@privacysafe.net">security@privacysafe.net</a> (GPG <code>7E3E C7D6 D965 CF1D 8C76 8F80 74AB DBE3 E3FB C689</code>).</p></footer></main></body></html>

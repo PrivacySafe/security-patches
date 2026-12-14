@@ -9,12 +9,12 @@
 # Help and documentation: https://privacysafe.app/docs/security-patches/web-apps/apache-roller/
 #
 # CVE-2026-129448 (CVSS 3.1 9.8, CWE-502 Deserialization of Untrusted Data),
-# published 17 November 2026 by the Apache Software Foundation, found by
+# published Nov. 17, 2026 by the Apache Software Foundation, found by
 # n0mi1k and reported by Matt Raible. It is the same underlying bug as
 # CVE-2026-82384 (published September 2026), which named only Roller 6.1.5
 # as affected; the November advisory widens the affected range back to
 # 4.0.0 and says the flaw is being actively exploited. CISA added it to the
-# Known Exploited Vulnerabilities catalog on 20 November 2026.
+# Known Exploited Vulnerabilities catalog on Nov. 20, 2026.
 #
 # Roller's XML-RPC endpoint (POST /roller-services/xmlrpc, serving the
 # legacy Blogger and MetaWeblog APIs) is configured with the XML-RPC
@@ -128,8 +128,8 @@
 # =============================================================================
 set -u
 SCRIPT_NAME="apache-roller-xmlrpc-check.sh"
-SCRIPT_VERSION="1.8.1"
-SCRIPT_DATE="2026-11-29"
+SCRIPT_VERSION="1.8.2"
+SCRIPT_DATE="2026-12-12"
 ADVISORY="https://lists.apache.org/thread/cc0jck13nb9vvcmzxzwotr6n16mx28z9"
 PSF_TMP=()
 trap '[ "${#PSF_TMP[@]}" -eq 0 ] || rm -f "${PSF_TMP[@]}"' EXIT
@@ -164,7 +164,7 @@ while (($#)); do
     esac
 done
 set -- "${_psf_a[@]+"${_psf_a[@]}"}"; unset _psf_a
-case "$_PSF_FMT" in text|jsonl) ;; *) echo "--output: unknown format '$_PSF_FMT' (text or jsonl; psf-report renders Markdown, HTML and PDF)" >&2; exit 2 ;; esac
+case "$_PSF_FMT" in text|jsonl) ;; *) echo "--output: unknown format '$_PSF_FMT' (text or jsonl; psf-report renders Markdown, HTML, and PDF)" >&2; exit 2 ;; esac
 _PSF_CMD=""; for _psf_x in "$@"; do [[ "$_psf_x" == -* ]] || { _PSF_CMD="$_psf_x"; break; }; done; unset _psf_x
 
 # A command that changes the host is refused in read-only mode, whatever else it is asked to do.
@@ -194,7 +194,7 @@ if [[ "$_PSF_FMT" == jsonl ]]; then
            esac ;;
     esac; unset _psf_d _psf_c _psf_g
 
-    _psf_s() {   # a JSON string: escapes, newlines kept, color codes and other control characters dropped
+    _psf_s() {   # a JSON string: escapes, newlines kept, color codes, and other control characters dropped
         local s="$1"
         while [[ "$s" =~ $'\e'\[[0-9\;]*[A-Za-z] ]]; do s="${s/"${BASH_REMATCH[0]}"/}"; done
         s="${s//\\/\\\\}"; s="${s//\"/\\\"}"; s="${s//$'\n'/\\n}"; s="${s//$'\r'/}"; s="${s//$'\t'/\\t}"
@@ -319,7 +319,7 @@ case "$_PSF_CMD" in
         psf_refuse_change "$_PSF_CMD" ;;
 esac
 # ---------- end of structured output and read-only mode ----------
-# Nothing to check on this host: say so in a Verdict section, record "not applicable" and stop with exit 0.
+# Nothing to check on this host: say so in a Verdict section, record "not applicable", and stop with exit 0.
 na_exit() { psf_not_applicable "$1"; echo; echo "===== Verdict ====="; echo "[i] Not applicable: $1."; exit 0; }
 
 is_root() { [ "${EUID:-$(id -u)}" -eq 0 ]; }
@@ -708,6 +708,10 @@ lock_for_change() {
     command -v flock >/dev/null 2>&1 || return 0
     lk_dir="${STATE_DIR:-/var/lib/psf-security-patches/${SCRIPT_NAME%.sh}}"
     { mkdir -p "$lk_dir" && [[ -w "$lk_dir" ]]; } 2>/dev/null || return 0
+    if [[ "${_PSF_FMT:-}" == jsonl ]]; then   # --output jsonl: take the lock in this run, so its records are kept
+        { exec {lk_rc}>>"$lk_dir/.lock" && flock -w "${PSF_LOCK_WAIT:-30}" "$lk_rc"; } 2>/dev/null || die "another run of ${SCRIPT_NAME} that changes this host is still in progress after ${PSF_LOCK_WAIT:-30} seconds (lock: $lk_dir/.lock): wait for it to finish, then run it again"
+        PSF_LOCK_HELD=1; return 0
+    fi
     lk_rc=0; PSF_LOCK_HELD=1 flock -o -E 99 -w "${PSF_LOCK_WAIT:-30}" "$lk_dir/.lock" "${BASH:-bash}" "$0" "$@" || lk_rc=$?   # || keeps set -e from stopping here
     [[ $lk_rc -eq 99 ]] && die "another run of ${SCRIPT_NAME} that changes this host is still in progress after ${PSF_LOCK_WAIT:-30} seconds (lock: $lk_dir/.lock): wait for it to finish, then run it again"
     exit "$lk_rc"

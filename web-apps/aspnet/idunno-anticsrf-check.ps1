@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: CC0-1.0
 # =============================================================================
-# PrivacySafe Security Patches: Idunno.AntiCsrf deserialization, Windows and IIS  (v1)
+# PrivacySafe Security Patches: Idunno.AntiCsrf deserialization, Windows, and IIS  (v1)
 #
 # If this software is helpful, consider a donation to our 501c3 nonprofit:
 # https://privacysafe.foundation
@@ -30,7 +30,7 @@
 #                    register it (site, application, machine-wide); the GAC; and the ASP.NET
 #                    shadow copies that show an application loaded it. Sites come from IIS
 #                    (following shared configuration) and IIS Express; each site's application
-#                    pool, pipeline mode and .NET version are shown. Read only.
+#                    pool, pipeline mode, and .NET version are shown. Read only.
 #                    Exit 0 = not found, 1 = found, 2 = something could not be read.
 #   hunt             read the IIS logs for what Mandiant describes: POST requests to .aspx
 #                    pages answered with 302 or 500 and a large request body (cs-bytes, where
@@ -101,8 +101,8 @@ Set-StrictMode -Version 2.0
 $ErrorActionPreference = 'Continue'
 
 $ScriptName = 'idunno-anticsrf-check.ps1'
-$ScriptVersion = '1.0.1'
-$ScriptDate = '2026-11-29'
+$ScriptVersion = '1.0.2'
+$ScriptDate = '2026-12-12'
 $Cve = 'CVE-2026-131914'
 $Ref = 'https://github.com/mandiant/Vulnerability-Disclosures/blob/master/2026/MNDT-2026-0048.md'
 
@@ -511,14 +511,14 @@ function Invoke-Hunt {
             if ($shellLike) { $script:NWebShell++; Bad "$($x.LastWriteTime.ToString('yyyy-MM-dd HH:mm'))  $($x.FullName)  (looks like a web shell: runs commands or loads code from the request)" }
             else { Caution "$($x.LastWriteTime.ToString('yyyy-MM-dd HH:mm'))  $($x.FullName)" }
         }
-        if ($recent.Count -eq 0) { Inf "${r}: no page, script or binary changed in the last $Days days" }
+        if ($recent.Count -eq 0) { Inf "${r}: no page, script, or binary changed in the last $Days days" }
         else { $script:NReview++ }
     }
 
     Step 'Verdict'
     $leads = $hits + $evHits + $script:NWebShell
     if ($leads -gt 0) {
-        Warn "$leads lead(s) above: large POSTs to .aspx pages answered 302 or 500, ASP.NET errors from the module or ObjectStateFormatter, programs started by w3wp.exe, or new pages that run commands. $hits large POST(s) to .aspx pages were answered with 302 or 500: the pattern Mandiant describes. Look at each one, and treat the server as compromised if any came from an address you do not know: rotate every secret in Web.config and applicationHost.config (the machineKey, encryption keys and database passwords) and check the sites for files you did not put there."
+        Warn "$leads lead(s) above: large POSTs to .aspx pages answered 302 or 500, ASP.NET errors from the module or ObjectStateFormatter, programs started by w3wp.exe, or new pages that run commands. $hits large POST(s) to .aspx pages were answered with 302 or 500: the pattern Mandiant describes. Look at each one, and treat the server as compromised if any came from an address you do not know: rotate every secret in Web.config and applicationHost.config (the machineKey, encryption keys, and database passwords) and check the sites for files you did not put there."
         exit 1
     }
     if ($script:NReview -gt 0) { Warn 'No suspicious request was found. Files changed recently are listed above: check that each change was yours.' }
@@ -628,7 +628,7 @@ function Invoke-Mitigate {
     Step 'Verdict'
     if ($failed -gt 0) { Warn "$failed file(s) could not be changed (above)."; exit 1 }
     if ($script:NReview -gt 0 -or $script:NUnread -gt 0) { Warn "The files above were changed, but $($script:NReview + $script:NUnread) file(s) could not be read or parsed and were left alone: check them by hand."; exit 1 }
-    Warn "Idunno.AntiCsrf no longer runs in those applications, and neither does its CSRF protection. Replace it with a supported mechanism, delete Idunno.AntiCsrf.dll and the csrfSettings section once no page refers to it, and run 'hunt'. To undo: rollback"
+    Warn "Idunno.AntiCsrf no longer runs in those applications, and neither does its CSRF protection. Replace it with a supported mechanism, delete Idunno.AntiCsrf.dll, and the csrfSettings section once no page refers to it, and run 'hunt'. To undo: rollback"
     exit 0
 }
 
@@ -685,5 +685,5 @@ switch ($Command) {
     'hunt' { Invoke-Hunt }
     'mitigate' { Invoke-Mitigate }
     'rollback' { Invoke-Rollback }
-    default { Write-Host "unknown command: $Command (use check, hunt, mitigate, rollback or version)" -ForegroundColor Red; exit 2 }
+    default { Write-Host "unknown command: $Command (use check, hunt, mitigate, rollback, or version)" -ForegroundColor Red; exit 2 }
 }

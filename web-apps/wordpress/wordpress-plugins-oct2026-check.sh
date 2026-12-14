@@ -10,7 +10,7 @@
 # CVE-2026-112327 (Amelia 2.4.11 and earlier, SQL injection, CVSS 9.3)
 # CVE-2026-112242 (Profile Builder 4.0.4 and earlier, privilege escalation, CVSS 8.8)
 # CVE-2026-85097 (Bricksforge 3.1.8.9 and earlier, unauthenticated file upload to code execution,
-#                 CVSS 10.0, exploited since 7 October 2026)
+#                 CVSS 10.0, exploited since Oct. 7, 2026)
 #
 # If this software is helpful, consider a donation to our 501c3 nonprofit:
 # https://privacysafe.foundation
@@ -26,8 +26,8 @@
 #                  Fixed: 7.9.2.
 # CVE-2026-111862  Some copies of Rank Math SEO PRO 3.0.123 contained malware.
 #                  Per Rank Math, the affected copies were downloaded or
-#                  updated between 15 October 2026 20:02 UTC and 16 October 2026
-#                  07:12 UTC. The genuine 3.0.123 is dated 7 October. Rank Math
+#                  updated between Oct. 15, 2026 20:02 UTC and Oct. 16, 2026
+#                  07:12 UTC. The genuine 3.0.123 is dated Oct. 7. Rank Math
 #                  removed the files and shipped 3.0.124. The free Rank Math SEO
 #                  plugin from WordPress.org is not part of the incident. The
 #                  malware reportedly does nothing until the plugin is activated,
@@ -81,8 +81,8 @@
 #                  form submission. An unauthenticated visitor gets a form nonce, uploads
 #                  a file that passes the image type check but also holds PHP code, then
 #                  submits the form naming a .php file, and the code runs. Patchstack saw
-#                  the first attempts on 7 October 2026 at 21:47 UTC, before the advisory
-#                  of 8 October, from 63 addresses within days. Attackers used the route
+#                  the first attempts on Oct. 7, 2026 at 21:47 UTC, before the advisory
+#                  of Oct. 8, from 63 addresses within days. Attackers used the route
 #                  /wp-json/bricksforge/v1/form_submit and filenames matching
 #                  login_admin_*.php, sometimes placed straight in the uploads directories.
 #                  Sites with Pro Forms active are affected even when no form has an upload
@@ -96,7 +96,7 @@
 #   check (default)  scan DIR (default /var/www /srv /home /opt
 #                    /usr/share/wordpress) for WordPress installs and report the
 #                    version of LiteSpeed Cache, Rank Math PRO, OttoKit, SureCart, LatePoint,
-#                    Amelia, Profile Builder and Bricksforge. For
+#                    Amelia, Profile Builder, and Bricksforge. For
 #                    Rank Math PRO 3.0.123 it compares file change times with the
 #                    incident window. Exit 0 = nothing affected, 1 = affected or
 #                    to review.
@@ -137,7 +137,7 @@
 # Indicators come from public reports of the incident (Rank Math, Wordfence and
 # Patchstack, as relayed by several write-ups). A clean hunt does not prove a
 # site is clean. If a tainted copy was activated, restore from a backup taken
-# before 15 October 2026 20:02 UTC and rotate every credential the server held.
+# before Oct. 15, 2026 20:02 UTC and rotate every credential the server held.
 #
 # Environment (for testing or unusual layouts):
 #   HUNT_CRON_PATHS  default: /var/spool/cron /etc/cron.d /etc/crontab
@@ -161,8 +161,8 @@
 set -uo pipefail
 
 SCRIPT_NAME="wordpress-plugins-oct2026-check.sh"
-SCRIPT_VERSION="6.1.1"
-SCRIPT_DATE="2026-11-29"
+SCRIPT_VERSION="6.1.2"
+SCRIPT_DATE="2026-12-12"
 SELF="$0"
 STATE_DIR="${STATE_DIR:-/var/lib/psf-security-patches/wordpress-plugins}"
 
@@ -197,7 +197,7 @@ while (($#)); do
     esac
 done
 set -- "${_psf_a[@]+"${_psf_a[@]}"}"; unset _psf_a
-case "$_PSF_FMT" in text|jsonl) ;; *) echo "--output: unknown format '$_PSF_FMT' (text or jsonl; psf-report renders Markdown, HTML and PDF)" >&2; exit 2 ;; esac
+case "$_PSF_FMT" in text|jsonl) ;; *) echo "--output: unknown format '$_PSF_FMT' (text or jsonl; psf-report renders Markdown, HTML, and PDF)" >&2; exit 2 ;; esac
 _PSF_CMD=""; for _psf_x in "$@"; do [[ "$_psf_x" == -* ]] || { _PSF_CMD="$_psf_x"; break; }; done; unset _psf_x
 
 # A command that changes the host is refused in read-only mode, whatever else it is asked to do.
@@ -227,7 +227,7 @@ if [[ "$_PSF_FMT" == jsonl ]]; then
            esac ;;
     esac; unset _psf_d _psf_c _psf_g
 
-    _psf_s() {   # a JSON string: escapes, newlines kept, color codes and other control characters dropped
+    _psf_s() {   # a JSON string: escapes, newlines kept, color codes, and other control characters dropped
         local s="$1"
         while [[ "$s" =~ $'\e'\[[0-9\;]*[A-Za-z] ]]; do s="${s/"${BASH_REMATCH[0]}"/}"; done
         s="${s//\\/\\\\}"; s="${s//\"/\\\"}"; s="${s//$'\n'/\\n}"; s="${s//$'\r'/}"; s="${s//$'\t'/\\t}"
@@ -670,7 +670,7 @@ cmd_check_host() {
             ver="$(plugin_version "${bfd%/}")"
             if [[ -z "$ver" ]]; then caution "Bricksforge: no version header found (affected is 3.1.8.9 and earlier, fixed is 3.1.8.10 or 4.0.1)"; rc=1
             elif ver_lt "$ver" "3.1.8.10"; then
-                bad "Bricksforge ${ver} is affected by CVE-2026-85097 (fixed in 3.1.8.10 for 3.x, and in 4.0.1): unauthenticated file upload that runs PHP, exploited since 7 October 2026"
+                bad "Bricksforge ${ver} is affected by CVE-2026-85097 (fixed in 3.1.8.10 for 3.x, and in 4.0.1): unauthenticated file upload that runs PHP, exploited since Oct. 7, 2026"
                 inf "an attacker uploads a PHP file disguised as an image, then submits a form that names it: after updating, run: $0 hunt   and treat the site as possibly compromised if it was reachable"
                 inf "if you cannot update today, deactivate Pro Forms or the whole plugin (the mitigation reported by Patchstack); an inactive plugin registers no routes"
                 rc=1
@@ -685,7 +685,7 @@ cmd_check_host() {
                 check_rankmath "${plug}/${p}" || rc=1
             fi
         done
-        [[ $seen -eq 0 ]] && inf "none of LiteSpeed Cache, Rank Math PRO, OttoKit, SureCart, LatePoint, Amelia, Profile Builder or Bricksforge is installed here"
+        [[ $seen -eq 0 ]] && inf "none of LiteSpeed Cache, Rank Math PRO, OttoKit, SureCart, LatePoint, Amelia, Profile Builder, or Bricksforge is installed here"
     done
     step "Verdict"
     if [[ $rc -eq 0 ]]; then
@@ -852,8 +852,8 @@ hunt_server() {      # checks that are not tied to one WordPress root
         [[ -d "$dir" ]] && out+="$(find "$dir" -maxdepth 3 -name 'authorized_keys*' -type f -newermt '2026-10-15 00:00:00' 2>/dev/null)"$'\n'
     done
     out="$(sed '/^$/d' <<<"$out")"
-    if [[ -n "$out" ]]; then caution "authorized_keys files changed since 15 October 2026 (confirm every key is yours):"; sed 's/^/        /' <<<"$out"
-    else ok "no authorized_keys file changed since 15 October 2026"; fi
+    if [[ -n "$out" ]]; then caution "authorized_keys files changed since Oct. 15, 2026 (confirm every key is yours):"; sed 's/^/        /' <<<"$out"
+    else ok "no authorized_keys file changed since Oct. 15, 2026"; fi
     return "$rc"
 }
 
@@ -880,10 +880,10 @@ cmd_hunt() {
         warn "Indicators found. Treat the server as compromised:"
         inf "  1. delete the whole plugin folder first (deactivating does not stop it), then the database rows"
         inf "  2. block outgoing traffic to rank1cdn[.]com"
-        inf "  3. restore files and database from a backup taken before 15 October 2026 20:02 UTC"
+        inf "  3. restore files and database from a backup taken before Oct. 15, 2026 20:02 UTC"
         inf "  4. rotate WordPress, database, API, payment, SMTP, hosting and SSH credentials"
         inf "  5. only then install Rank Math PRO 3.0.124, downloaded by typing rankmath.com yourself"
-        inf "For OttoKit: update to 1.1.41, remove administrators you did not create, rotate those users' passwords and the site's salts."
+        inf "For OttoKit: update to 1.1.41, remove administrators you did not create, rotate those users' passwords, and the site's salts."
     fi
     return "$rc"
 }
@@ -1035,7 +1035,7 @@ main() {
     case "$CMD" in -V|--version|version) echo "${SCRIPT_NAME} ${SCRIPT_VERSION} (${SCRIPT_DATE})"; exit 0 ;; esac
     case "$CMD" in -h|--help|help) print_help; exit 0 ;; esac
     echo "${SCRIPT_NAME} ${SCRIPT_VERSION} (${SCRIPT_DATE}) - ${CMD} on $(hostname 2>/dev/null || echo '?') at $(date -u +%FT%TZ)"
-    echo "CVE-2026-113500, -111862, -110372, -112241, -110653, -112327, -112242, -85097; fixed in LiteSpeed 7.9.2, Rank Math PRO 3.0.124, OttoKit 1.1.41, SureCart 4.9.6, LatePoint 5.7.5, Amelia 2.4.12, Profile Builder 4.0.5, Bricksforge 3.1.8.10 or 4.0.1"
+    echo "CVE-2026-113500, -111862, -110372, -112241, -110653, -112327, -112242, -85097; fixed in LiteSpeed 7.9.2, Rank Math PRO 3.0.124, OttoKit 1.1.41, SureCart 4.9.6, LatePoint 5.7.5, Amelia 2.4.12, Profile Builder 4.0.5, Bricksforge 3.1.8.10, or 4.0.1"
     case "$CMD" in
         check|hunt|mitigate|rollback) "cmd_${CMD}" "$@" ;;
         *) die "Unknown command: ${CMD} (check|hunt|mitigate|rollback|version)" ;;
@@ -1063,6 +1063,10 @@ lock_for_change() {
     command -v flock >/dev/null 2>&1 || return 0
     lk_dir="${STATE_DIR:-/var/lib/psf-security-patches/${SCRIPT_NAME%.sh}}"
     { mkdir -p "$lk_dir" && [[ -w "$lk_dir" ]]; } 2>/dev/null || return 0
+    if [[ "${_PSF_FMT:-}" == jsonl ]]; then   # --output jsonl: take the lock in this run, so its records are kept
+        { exec {lk_rc}>>"$lk_dir/.lock" && flock -w "${PSF_LOCK_WAIT:-30}" "$lk_rc"; } 2>/dev/null || die "another run of ${SCRIPT_NAME} that changes this host is still in progress after ${PSF_LOCK_WAIT:-30} seconds (lock: $lk_dir/.lock): wait for it to finish, then run it again"
+        PSF_LOCK_HELD=1; return 0
+    fi
     lk_rc=0; PSF_LOCK_HELD=1 flock -o -E 99 -w "${PSF_LOCK_WAIT:-30}" "$lk_dir/.lock" "${BASH:-bash}" "$0" "$@" || lk_rc=$?   # || keeps set -e from stopping here
     [[ $lk_rc -eq 99 ]] && die "another run of ${SCRIPT_NAME} that changes this host is still in progress after ${PSF_LOCK_WAIT:-30} seconds (lock: $lk_dir/.lock): wait for it to finish, then run it again"
     exit "$lk_rc"

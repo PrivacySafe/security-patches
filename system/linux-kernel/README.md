@@ -8,7 +8,7 @@ Part of the [PrivacySafe Security Patches](../../README.md) collection.
 
 **Script:** [`system/linux-kernel/linux-kernel-check.sh`](linux-kernel-check.sh)
 
-CVE-2026-53266 is an out-of-bounds write in the bridge netfilter ebtables SNAT target. CISA added it to its Known Exploited Vulnerabilities catalog on 18 September 2026 with a three-day federal deadline, and Red Hat confirmed exploitation.
+CVE-2026-53266 is an out-of-bounds write in the bridge netfilter ebtables SNAT target. CISA added it to its Known Exploited Vulnerabilities catalog on Sept. 18, 2026 with a three-day federal deadline, and Red Hat confirmed exploitation.
 
 | | |
 |---|---|
@@ -51,7 +51,7 @@ chmod +x linux-kernel-check.sh
 | `check` (default) | Reads the running kernel, judges it as above, and reports exposure information. Exit `0` the kernel has the fix or a vendor backport, `1` affected or unconfirmed |
 | `version` | Prints the script version |
 
-Env: `KERNEL_CHANGELOG` (a vendor changelog to read, plain or `.gz`), and `KERNEL_RELEASE`, `KERNEL_VERSION_STRING`, `KERNEL_MODULES_FILE` and `KERNEL_PROC_SYS` to override `uname -r`, `uname -v`, `/proc/modules` and `/proc/sys`.
+Env: `KERNEL_CHANGELOG` (a vendor changelog to read, plain or `.gz`), and `KERNEL_RELEASE`, `KERNEL_VERSION_STRING`, `KERNEL_MODULES_FILE` and `KERNEL_PROC_SYS` to override `uname -r`, `uname -v`, `/proc/modules`, and `/proc/sys`.
 
 Commands that change the host need root. Run them with `sudo` from an admin account, not from a root login, so the change is recorded against a person. The script stops and prints the exact command if you forget:
 
@@ -67,13 +67,13 @@ The script also reports ebtables SNAT rules (and whether any uses `--snat-arp`),
 
 ## Update
 
-Install your vendor's fixed kernel and reboot. Upstream fixes are 5.10.259, 5.15.210, 6.1.176, 6.6.143, 6.12.94, 6.18.36 and 7.0.13.
+Install your vendor's fixed kernel and reboot. Upstream fixes are 5.10.259, 5.15.210, 6.1.176, 6.6.143, 6.12.94, 6.18.36, and 7.0.13.
 
 Until you can, PrivacySafe suggests the following. Remove ebtables SNAT rules that use `--snat-arp`. Where `ebt_snat` is not needed, prevent the module from loading. Where unprivileged user namespaces are not needed, disable them. Each of these may affect other software, so apply them with care.
 
 ## Sources
 
-- [CISA alert, 18 September 2026](https://www.cisa.gov/news-events/alerts/2026/09/18/cisa-adds-two-known-exploited-vulnerabilities-catalog)
+- [CISA alert, Sept. 18, 2026](https://www.cisa.gov/news-events/alerts/2026/09/18/cisa-adds-two-known-exploited-vulnerabilities-catalog)
 - [The Hacker News: three Linux kernel flaws exploited](https://thehackernews.com/2026/09/cisa-flags-three-linux-kernel.html)
 - [Fixed versions and mitigation summary](https://aicybr.com/blog/cisa-kev-linux-kernel-cve-2025-39964-2026-53266-2025-39682)
 - [`net/bridge/netfilter/ebt_snat.c` in the Linux kernel](https://github.com/torvalds/linux/blob/master/net/bridge/netfilter/ebt_snat.c)
@@ -86,9 +86,9 @@ Until you can, PrivacySafe suggests the following. Remove ebtables SNAT rules th
 
 **Script:** [`system/linux-kernel/linux-kernel-ireq-opt-check.sh`](linux-kernel-ireq-opt-check.sh)
 
-A race in the Linux kernel's IPv4 TCP handshake, published as CVE-2026-98432 on 15 October 2026 and discussed on oss-security from 30 October to 3 November. `tcp_v4_syn_recv_sock()` hands the request socket's IP options to the child socket without copying them. A retransmitted SYN for the same request socket, handled on another CPU, can still be building a SYNACK from those options when the child socket is destroyed, and `inet_sock_destruct()` and `tcp_v4_reqsk_destructor()` free them with a plain `kfree()` instead of `kfree_rcu()`: a use after free in `ip_options_build()`. Request socket migration (`net.ipv4.tcp_migrate_req=1`, or a `BPF_SK_REUSEPORT_SELECT_OR_MIGRATE` program) reaches the same bug.
+A race in the Linux kernel's IPv4 TCP handshake, published as CVE-2026-98432 on Oct. 15, 2026 and discussed on oss-security from Oct. 30 to Nov. 3. `tcp_v4_syn_recv_sock()` hands the request socket's IP options to the child socket without copying them. A retransmitted SYN for the same request socket, handled on another CPU, can still be building a SYNACK from those options when the child socket is destroyed, and `inet_sock_destruct()` and `tcp_v4_reqsk_destructor()` free them with a plain `kfree()` instead of `kfree_rcu()`: a use-after-free in `ip_options_build()`. Request socket migration (`net.ipv4.tcp_migrate_req=1`, or a `BPF_SK_REUSEPORT_SELECT_OR_MIGRATE` program) reaches the same bug.
 
-The attacker is an unauthenticated peer who sends a SYN that carries IPv4 options, such as Record Route or Timestamp, to any listening TCP port. No account and no user interaction are needed, and a firewall that allows the port does not help. The CVE record scores it 9.8 (Critical). Red Hat first scored it 5.9 (Moderate) and now rates it Critical. AWS's bulletin 2026-160-AWS says researchers have demonstrated unauthenticated remote code execution against a host with a Multipath TCP (MPTCP) listener, that a kernel crash or a disclosure of kernel memory are the other outcomes, and that it had no evidence of exploitation when it last updated the bulletin on 2 November. IPv6 is not affected by this flaw, and kernels before 4.4 are not affected.
+The attacker is an unauthenticated peer who sends a SYN that carries IPv4 options, such as Record Route or Timestamp, to any listening TCP port. No account and no user interaction are needed, and a firewall that allows the port does not help. The CVE record scores it 9.8 (Critical). Red Hat first scored it 5.9 (Moderate) and now rates it Critical. AWS's bulletin 2026-160-AWS says researchers have demonstrated unauthenticated remote code execution against a host with a Multipath TCP (MPTCP) listener, that a kernel crash or a disclosure of kernel memory are the other outcomes, and that it had no evidence of exploitation when it last updated the bulletin on Nov. 2. IPv6 is not affected by this flaw, and kernels before 4.4 are not affected.
 
 Independent, public testing since that bulletin has narrowed the practical picture a little, without changing which kernels are affected. The duplicate SYN and the ACK that races it share one 4-tuple, so a host's normal flow affinity (RSS, RPS, `sk_incoming_cpu`) puts both on the same CPU, where softirqs run one at a time: there is no second CPU left to read the options while the first one frees them, unless something (an oversubscribed or virtualised host, a custom RPS setup, request-socket migration) spreads the two packets across CPUs anyway. One report says it could only reproduce a read of the already-freed memory, on kernel 6.12.112 (the release immediately before the fix, 6.12.113), after steering the two packets to different CPUs by hand; it also found that every cloud and ISP network edge it tried, though not an exhaustive survey and not something this script tests, silently dropped packets that carry IP options, which would stop the triggering SYN from arriving at all. Neither point is a fix or something to rely on, and both can differ on another path or a differently tuned host; the same report also could not get code execution outside an MPTCP listener, matching AWS's bulletin.
 
@@ -96,7 +96,7 @@ Independent, public testing since that bulletin has narrowed the practical pictu
 |---|---|
 | Affected | Every kernel from 4.4 (commit `079096f103fa`) up to the fixed releases below, on IPv4 |
 | Needs | Any reachable IPv4 TCP listener and a SYN with IP options. RCE has been shown only against an MPTCP listener; otherwise a crash |
-| Fixed upstream in | 5.10.272, 5.15.223, 6.1.190, 6.6.159, 6.12.113, 6.18.56, 7.2.10 and 7.3 |
+| Fixed upstream in | 5.10.272, 5.15.223, 6.1.190, 6.6.159, 6.12.113, 6.18.56, 7.2.10, and 7.3 |
 
 ### Fixed versions
 
@@ -113,14 +113,14 @@ The first stable release of each branch that carries the fix. A branch not in th
 | 7.2 | 7.2.10 |
 | 7.3 and later | every release |
 
-Vendors that backport, as published on 3 November. These states change daily, so open your vendor's page before you act on this list.
+Vendors that backport, as published on Nov. 3. These states change daily, so open your vendor's page before you act on this list.
 
 | Vendor | State | Kernel and advisory |
 |---|---|---|
 | Debian | Fixed | 13 trixie `linux` 6.12.113-1 (DSA-6568-1); 12 bookworm `linux` 6.1.190-1 (DLA-4841-1) and `linux-6.12` 6.12.113-1~deb12u1 (DLA-4850-1) |
-| Red Hat | Fixed on 1 to 3 November for ten RHEL streams: 8.4, 8.8, 8.10, 9.2, 9.4, 9.6, 9.8, 10, 10.0 and 10.2, rated Critical for most and Important for 9.8, 10 and 10.2; a reboot is needed. RHEL 7 is not affected. | The advisory and the fixed kernel of each stream are in [Red Hat advisories](#red-hat-advisories) below, for example RHEL 8.10 `4.18.0-553.182.1.el8_10` ([RHSA-2026:93414](https://access.redhat.com/errata/RHSA-2026:93414)), 9.8 `5.14.0-687.64.1.el9_8` ([RHSA-2026:93412](https://access.redhat.com/errata/RHSA-2026:93412)) and 10.2 `6.12.0-211.72.1.el10_2` ([RHSA-2026:93413](https://access.redhat.com/errata/RHSA-2026:93413)). The RHEL 8.8 update services stream has the same update as `4.18.0-477.178.1.el8_8`, which also fixes a separate local privilege escalation in `skb_zerocopy` that has no CVE yet |
-| AlmaLinux | Fixed in the production repositories on 2 November for 8, 9 and 10 (the testing repository had it from 30 October, ahead of Red Hat). `sudo dnf clean metadata && sudo dnf upgrade`, then reboot | The same kernel versions as Red Hat's: `4.18.0-553.182.1.el8_10`, `5.14.0-687.64.1.el9_8`, `6.12.0-211.72.1.el10_2`, or higher ([AlmaLinux](https://almalinux.org/blog/2026-10-30-cve-2026-98432/)) |
-| Rocky Linux | Check its errata. CIQ publishes a mitigation article for Rocky 8, 9 and 10 | |
+| Red Hat | Fixed on Nov. 1 to 3 for ten RHEL streams: 8.4, 8.8, 8.10, 9.2, 9.4, 9.6, 9.8, 10, 10.0 and 10.2, rated Critical for most and Important for 9.8, 10 and 10.2; a reboot is needed. RHEL 7 is not affected. | The advisory and the fixed kernel of each stream are in [Red Hat advisories](#red-hat-advisories) below, for example RHEL 8.10 `4.18.0-553.182.1.el8_10` ([RHSA-2026:93414](https://access.redhat.com/errata/RHSA-2026:93414)), 9.8 `5.14.0-687.64.1.el9_8` ([RHSA-2026:93412](https://access.redhat.com/errata/RHSA-2026:93412)) and 10.2 `6.12.0-211.72.1.el10_2` ([RHSA-2026:93413](https://access.redhat.com/errata/RHSA-2026:93413)). The RHEL 8.8 update services stream has the same update as `4.18.0-477.178.1.el8_8`, which also fixes a separate local privilege escalation in `skb_zerocopy` that has no CVE yet |
+| AlmaLinux | Fixed in the production repositories on Nov. 2 for 8, 9, and 10 (the testing repository had it from Oct. 30, ahead of Red Hat). `sudo dnf clean metadata && sudo dnf upgrade`, then reboot | The same kernel versions as Red Hat's: `4.18.0-553.182.1.el8_10`, `5.14.0-687.64.1.el9_8`, `6.12.0-211.72.1.el10_2`, or higher ([AlmaLinux](https://almalinux.org/blog/2026-10-30-cve-2026-98432/)) |
+| Rocky Linux | Check its errata. CIQ publishes a mitigation article for Rocky 8, 9, and 10 | |
 | Ubuntu | The generic kernel is in the `-proposed` pocket, an opt-in channel; no date for the regular archive. Older releases and the cloud, FIPS and real-time kernels are pending | 22.04 `5.15.0-203.213`, 24.04 `6.8.0-149.149`, 26.04 `7.0.0-43.43`; 26.10 is fixed in `7.3.0-10.10` ([Canonical](https://ubuntu.com/blog/fixes-available-in-proposed-pocket-for-cve-2026-98432)) |
 | Amazon Linux | Fixed for Amazon Linux 2 and 2023, including `kernel6.12` and `kernel6.18` | ALAS2-2026-4065 and others, listed in [AWS's bulletin](https://explore.alas.aws.amazon.com/CVE-2026-98432.html) |
 | Oracle Linux, SUSE | Fixed for at least some releases | See their advisories |
@@ -151,7 +151,7 @@ A static verdict overrides a weaker one in either direction: it can tell you a k
 | RHEL, AlmaLinux, Rocky Linux, Fedora | `dnf debuginfo-install kernel` (or `kernel-core`) |
 | openSUSE, SUSE | `zypper install kernel-debuginfo` |
 
-`verify` looks in `/usr/lib/debug/boot/vmlinux-$(uname -r)`, `/boot/vmlinux-$(uname -r)` and `/usr/lib/debug/lib/modules/$(uname -r)/vmlinux`; pass `--vmlinux PATH` for anything else. Its build-id is compared against `/sys/kernel/notes`, the running kernel's own: a mismatch means the image is not what is actually running, and the script says so rather than reporting a verdict that would not apply.
+`verify` looks in `/usr/lib/debug/boot/vmlinux-$(uname -r)`, `/boot/vmlinux-$(uname -r)`, and `/usr/lib/debug/lib/modules/$(uname -r)/vmlinux`; pass `--vmlinux PATH` for anything else. Its build-id is compared against `/sys/kernel/notes`, the running kernel's own: a mismatch means the image is not what is actually running, and the script says so rather than reporting a verdict that would not apply.
 
 ### Quick start
 
@@ -171,7 +171,7 @@ chmod +x linux-kernel-ireq-opt-check.sh
 | `rollback [--dry-run]` | Restores the saved sysctl values and removes the files and the packet filter `mitigate` wrote |
 | `version` | Prints the script version |
 
-Env: `KERNEL_CHANGELOG` (a vendor changelog file to read, plain or `.gz`), `KERNEL_RELEASE` and `KERNEL_VERSION_STRING` (override `uname -r` and `uname -v`), `KERNEL_VMLINUX_FILE` (a debug image for `verify`, instead of looking in the usual places), `KERNEL_NOTES_FILE` (instead of `/sys/kernel/notes`, for the running kernel's build-id), `KERNEL_MODULES_FILE`, `KERNEL_PROC_SYS` and `KERNEL_BUILTIN_FILE` (override `/proc/modules`, `/proc/sys` and the module list of the release), `KERNEL_LOG_FILES` (the log files `hunt` reads, instead of the defaults), `KERNEL_INSTALLED_RELEASES` (the installed kernel releases, instead of `/lib/modules`), `OS_RELEASE_FILE`, and `STATE_DIR`, `SYSCTL_D` and `MODPROBE_D` for `mitigate` and `rollback`.
+Env: `KERNEL_CHANGELOG` (a vendor changelog file to read, plain or `.gz`), `KERNEL_RELEASE` and `KERNEL_VERSION_STRING` (override `uname -r` and `uname -v`), `KERNEL_VMLINUX_FILE` (a debug image for `verify`, instead of looking in the usual places), `KERNEL_NOTES_FILE` (instead of `/sys/kernel/notes`, for the running kernel's build-id), `KERNEL_MODULES_FILE`, `KERNEL_PROC_SYS` and `KERNEL_BUILTIN_FILE` (override `/proc/modules`, `/proc/sys`, and the module list of the release), `KERNEL_LOG_FILES` (the log files `hunt` reads, instead of the defaults), `KERNEL_INSTALLED_RELEASES` (the installed kernel releases, instead of `/lib/modules`), `OS_RELEASE_FILE`, and `STATE_DIR`, `SYSCTL_D` and `MODPROBE_D` for `mitigate` and `rollback`.
 
 A container shows the host's kernel, so run the script on the host.
 
@@ -183,7 +183,7 @@ While the kernel is affected, `check` reports whether MPTCP is on (`net.mptcp.en
 
 `ss -M -l -n -p` lists them, and `ss -tlnp` cannot tell an MPTCP listener from a TCP one. `ss -M` reads the `mptcp_diag` module. Where it is not loaded, `ss -M` prints an empty table even with an MPTCP listener running, with no error; Ubuntu cloud and virtual kernels keep the module in `linux-modules-extra-$(uname -r)`, so run `sudo apt install linux-modules-extra-$(uname -r)` and `sudo modprobe mptcp_diag`. `check` therefore also reads the socket count the kernel keeps in `/proc/net/protocols` (the `MPTCP` and `MPTCPv6` rows, which count listening and other sockets) and says so when `ss -M` lists none while that count is above zero. A script that audits a fleet should use both. Do not block `mptcp_diag` to reduce exposure: the flawed code is in IPv4 TCP, and the block only hides MPTCP sockets from `ss -M`.
 
-`net.mptcp.enabled`, `ss` and `/proc/net/protocols` all describe one network namespace. A new namespace starts at 1 whatever the host is set to, so a container with its own namespace is not covered by the host's sysctl and is not shown by the host's `ss`. Look from inside it, or from the host with `sudo nsenter -t "$(docker inspect -f '{{.State.Pid}}' NAME)" -n ss -M -l -n -p`, and turn MPTCP off for it when it starts (`docker run --sysctl net.mptcp.enabled=0`). A container started with `--network=host` shares the host's namespace. In Kubernetes, `net.mptcp.enabled` is not in the safe sysctl set, so a pod that sets it in `securityContext.sysctls` is scheduled but fails to start on a node whose kubelet has not allowed it (`--allowed-unsafe-sysctls`, or `allowedUnsafeSysctls` in the kubelet configuration). A kubelet can also set it for every pod on the node with `defaultPodSysctls`, which needs no allow-list. `net.*` sysctls cannot be set on a pod that uses host networking.
+`net.mptcp.enabled`, `ss`, and `/proc/net/protocols` all describe one network namespace. A new namespace starts at 1 whatever the host is set to, so a container with its own namespace is not covered by the host's sysctl and is not shown by the host's `ss`. Look from inside it, or from the host with `sudo nsenter -t "$(docker inspect -f '{{.State.Pid}}' NAME)" -n ss -M -l -n -p`, and turn MPTCP off for it when it starts (`docker run --sysctl net.mptcp.enabled=0`). A container started with `--network=host` shares the host's namespace. In Kubernetes, `net.mptcp.enabled` is not in the safe sysctl set, so a pod that sets it in `securityContext.sysctls` is scheduled but fails to start on a node whose kubelet has not allowed it (`--allowed-unsafe-sysctls`, or `allowedUnsafeSysctls` in the kubelet configuration). A kubelet can also set it for every pod on the node with `defaultPodSysctls`, which needs no allow-list. `net.*` sysctls cannot be set on a pod that uses host networking.
 
 ### Mitigation: `mitigate`
 
@@ -199,15 +199,15 @@ While the kernel is affected, `check` reports whether MPTCP is on (`net.mptcp.en
 
 ### Hunt
 
-The flaw leaves a trace when it goes wrong: a use after free or a `skb_under_panic` in the kernel log. `hunt` looks for it. A hit means the kernel faulted in this code, not that someone attacked it, so read the full trace and what connected just before it. A clean result is not clearance: a successful exploit need not crash the host, and a reboot clears the ring buffer. Run it with `sudo`, because the kernel logs belong to root.
+The flaw leaves a trace when it goes wrong: a use-after-free or a `skb_under_panic` in the kernel log. `hunt` looks for it. A hit means the kernel faulted in this code, not that someone attacked it, so read the full trace and what connected just before it. A clean result is not clearance: a successful exploit need not crash the host, and a reboot clears the ring buffer. Run it with `sudo`, because the kernel logs belong to root.
 
 ### Update
 
-Move to your vendor's kernel that names this CVE, or to a stable release from the table, and reboot. The script prints the command for the system it runs on and the vendor's page for the CVE. Debian, Ubuntu, Trisquel and their derivatives are the project's default targets; the RPM family is covered as well; SUSE, Arch and Alpine get the command and the vendor page.
+Move to your vendor's kernel that names this CVE, or to a stable release from the table, and reboot. The script prints the command for the system it runs on and the vendor's page for the CVE. Debian, Ubuntu, Trisquel, and their derivatives are the project's default targets; the RPM family is covered as well; SUSE, Arch and Alpine get the command and the vendor page.
 
 | System | Update | Check |
 |---|---|---|
-| Debian, Ubuntu, Trisquel and derivatives | `sudo apt update && sudo apt full-upgrade`, then reboot. `full-upgrade`, not `upgrade`: a new `linux-image` package arrives as a new dependency, which plain `upgrade` holds back | `apt changelog` of the kernel package names the CVE; `/var/run/reboot-required` says a reboot is pending. [Debian](https://security-tracker.debian.org/tracker/CVE-2026-98432), [Ubuntu](https://ubuntu.com/security/CVE-2026-98432) |
+| Debian, Ubuntu, Trisquel, and derivatives | `sudo apt update && sudo apt full-upgrade`, then reboot. `full-upgrade`, not `upgrade`: a new `linux-image` package arrives as a new dependency, which plain `upgrade` holds back | `apt changelog` of the kernel package names the CVE; `/var/run/reboot-required` says a reboot is pending. [Debian](https://security-tracker.debian.org/tracker/CVE-2026-98432), [Ubuntu](https://ubuntu.com/security/CVE-2026-98432) |
 | RHEL, Alma, Rocky, Fedora, CloudLinux, Oracle Linux | `sudo dnf update kernel && sudo reboot` (`yum` on RHEL 7 class systems) | `sudo dnf updateinfo list --cve CVE-2026-98432` shows whether your repositories carry the advisory; `needs-restarting -r` after an update says whether a reboot is still needed. [Red Hat](https://access.redhat.com/security/cve/CVE-2026-98432) |
 | Amazon Linux 2 | `sudo yum update kernel && sudo reboot` | [Amazon Linux Security Center](https://explore.alas.aws.amazon.com/CVE-2026-98432.html) |
 | Amazon Linux 2023 | `sudo dnf update kernel --releasever=latest && sudo reboot`; on kernel 6.12 use `kernel6.12`, on 6.18 use `kernel6.18`. An instance locked to a release needs 2023.12.20261102 or later (AWS) | The same page |
@@ -227,7 +227,7 @@ If you cannot update yet: switch MPTCP off (`mitigate --mptcp`), drop TCP packet
 - [NVD: CVE-2026-98432](https://nvd.nist.gov/vuln/detail/CVE-2026-98432)
 - [AWS security bulletin 2026-160-AWS](https://aws.amazon.com/security/security-bulletins/2026-160-aws/)
 - [OpenCVE: CVE-2026-98432](https://app.opencve.io/cve/CVE-2026-98432)
-- oss-security: [30 October](http://www.openwall.com/lists/oss-security/2026/10/30/1), [30 October (second)](http://www.openwall.com/lists/oss-security/2026/10/30/6), [31 October](http://www.openwall.com/lists/oss-security/2026/10/31/5) and [3 November](http://www.openwall.com/lists/oss-security/2026/11/03/1)
+- oss-security: [Oct. 30](http://www.openwall.com/lists/oss-security/2026/10/30/1), [Oct. 30 (second)](http://www.openwall.com/lists/oss-security/2026/10/30/6), [Oct. 31](http://www.openwall.com/lists/oss-security/2026/10/31/5) and [Nov. 3](http://www.openwall.com/lists/oss-security/2026/11/03/1)
 - [The kernel CVE record](https://git.kernel.org/pub/scm/linux/security/vulns.git/plain/cve/published/2026/CVE-2026-98432.mbox)
 - Debian: [DSA-6568-1](https://lists.debian.org/debian-security-announce/2026/msg00482.html), [DLA-4841-1](https://lists.debian.org/debian-lts-announce/2026/10/msg00035.html), [DLA-4850-1](https://lists.debian.org/debian-lts-announce/2026/10/msg00044.html)
 
@@ -237,20 +237,20 @@ If you cannot update yet: switch MPTCP off (`mitigate --mptcp`), drop TCP packet
 
 **Script:** [`system/linux-kernel/linux-kernel-noisytcp-check.sh`](linux-kernel-noisytcp-check.sh)
 
-A race in the lockless lookup TCP uses to find an established connection, named NoisyTCP by Hyunwoo Kim, who reported and fixed it. The memory of the socket a lookup found can be freed and reused for a new socket with the same addresses and ports before the lookup takes its reference. The lookup then returns a request socket that a SYN cookie has just rebuilt, with no listener attached, and the receive path dereferences the missing listener: a kernel panic. Anyone who can send TCP packets to a listening port can do it, without an account. Kim crashed Nginx, Apache and SSH in their default setup on virtual machines in 5 seconds to 2 minutes; a quiet physical server with 8 receive queues took about 14 hours. A crash takes down the whole host, containers included.
+A race in the lockless lookup TCP uses to find an established connection, named NoisyTCP by Hyunwoo Kim, who reported and fixed it. The memory of the socket a lookup found can be freed and reused for a new socket with the same addresses and ports before the lookup takes its reference. The lookup then returns a request socket that a SYN cookie has just rebuilt, with no listener attached, and the receive path dereferences the missing listener: a kernel panic. Anyone who can send TCP packets to a listening port can do it, without an account. Kim crashed Nginx, Apache, and SSH in their default setup on virtual machines in 5 seconds to 2 minutes; a quiet physical server with 8 receive queues took about 14 hours. A crash takes down the whole host, containers included.
 
-The race needs packets for the same connection handled at the same time on different CPUs: two or more receive queues on the interface the attacker's packets arrive on, or RPS spreading them across CPUs. Kim also describes a second, much harder path to a use after free; kernel maintainer Eric Dumazet disputed it when the fix was posted, and Red Hat states that the flaw does not allow data alteration or code execution. The researcher's own exploit is not public; an exploit tracker lists third-party proof of concept code, which this project has not examined. No attacks had been reported, and it was not on CISA's list of exploited vulnerabilities, as of 24 November.
+The race needs packets for the same connection handled at the same time on different CPUs: two or more receive queues on the interface the attacker's packets arrive on, or RPS spreading them across CPUs. Kim also describes a second, much harder path to a use-after-free; kernel maintainer Eric Dumazet disputed it when the fix was posted, and Red Hat states that the flaw does not allow data alteration or code execution. The researcher's own exploit is not public; an exploit tracker lists third-party proof of concept code, which this project has not examined. No attacks had been reported, and it was not on CISA's list of exploited vulnerabilities, as of Nov. 24.
 
 | | |
 |---|---|
 | Affected | Every kernel from 4.4 (commit `079096f103fa`, October 2015) up to the fixed releases below |
 | Needs | A reachable TCP listener, SYN cookies on (the usual default), and packets spread across CPUs (two or more receive queues, or RPS) |
-| Fixed upstream in | 5.10.275, 5.15.226, 6.1.193, 6.6.163, 6.12.117, 6.18.63 and 7.3.4; mainline `4e2b3ef19e0e` (7.4-rc2) |
+| Fixed upstream in | 5.10.275, 5.15.226, 6.1.193, 6.6.163, 6.12.117, 6.18.63, and 7.3.4; mainline `4e2b3ef19e0e` (7.4-rc2) |
 | Ratings | CVE record 7.5 (kernel CVE team) and 5.9 (CISA, in the same record); Red Hat Important; Ubuntu High |
 
 ### The sibling flaw (CVE-2026-99676)
 
-The same patch series restores the memory ordering of those lockless lookups. A 2019 change (`fb041bb7c0a9`, in 5.5, and a backport of it in 5.4.208) removed that ordering on weakly ordered processors. x86 keeps it in hardware, so the sibling does not apply there; on Arm, POWER, RISC-V and other weakly ordered processors, a kernel fixed for NoisyTCP may still not be fixed for this. A review bot asked for both patches to be backported together for that reason; no maintainer has confirmed that the crash is still reachable without it. It is fixed in 6.12.118, 6.18.64 and 7.3.5 (mainline `5b5d8f351dd9`, 7.4-rc2), and the 5.4, 5.10, 5.15, 6.1 and 6.6 branches have no upstream fix yet. Debian 13 has it in 6.12.118-1 (DSA-6652-1). NVD scores it 9.8, a score that does not reflect that it needs a weakly ordered processor.
+The same patch series restores the memory ordering of those lockless lookups. A 2019 change (`fb041bb7c0a9`, in 5.5, and a backport of it in 5.4.208) removed that ordering on weakly ordered processors. x86 keeps it in hardware, so the sibling does not apply there; on Arm, POWER, RISC-V, and other weakly ordered processors, a kernel fixed for NoisyTCP may still not be fixed for this. A review bot asked for both patches to be backported together for that reason; no maintainer has confirmed that the crash is still reachable without it. It is fixed in 6.12.118, 6.18.64, and 7.3.5 (mainline `5b5d8f351dd9`, 7.4-rc2), and the 5.4, 5.10, 5.15, 6.1, and 6.6 branches have no upstream fix yet. Debian 13 has it in 6.12.118-1 (DSA-6652-1). NVD scores it 9.8, a score that does not reflect that it needs a weakly ordered processor.
 
 ### Fixed versions
 
@@ -268,20 +268,20 @@ The first stable release of each branch that carries the NoisyTCP fix. Every oth
 | 7.3 | 7.3.4 | 7.3.5 |
 | 7.4 | 7.4-rc2 and later | 7.4-rc2 and later |
 
-Vendors, as their trackers and advisories stood on 24 November (Red Hat: its list of 25 November). These states change daily, so open your vendor's page before you act on this list.
+Vendors, as their trackers and advisories stood on Nov. 24 (Red Hat: its list of Nov. 25). These states change daily, so open your vendor's page before you act on this list.
 
 | Vendor | State | Kernel and advisory |
 |---|---|---|
 | Debian | Fixed | 12 bookworm `linux` 6.1.192-1 (DLA-4906-1; Debian carried it before upstream 6.1.193) and `linux-6.12` 6.12.117-1~deb12u1; 13 trixie `linux` 6.12.117-1 (DSA-6628-1), and 6.12.118-1 for the sibling (DSA-6652-1) |
-| Red Hat | Fixed for RHEL 8.10, 9.9 and 10.3 on 23 November and RHEL 8.8 on 24 November, rated Important. Other update streams (9.8, 10.2 and so on) had no fixed kernel in Red Hat's list of 25 November. RHEL 6 and 7 are not affected | 8.8 `4.18.0-477.181.1.el8_8` (RHSA-2026:102709), 8.10 `4.18.0-553.189.1.el8_10` (RHSA-2026:102218; kernel-rt RHSA-2026:102219), 9.9 `5.14.0-741.26.1.el9_9` (RHSA-2026:102167), 10.3 `6.12.0-264.19.1.el10_3` (RHSA-2026:102168) |
+| Red Hat | Fixed for RHEL 8.10, 9.9 and 10.3 on Nov. 23 and RHEL 8.8 on Nov. 24, rated Important. By Nov. 30 also 8.4, 8.6, 9.2, 9.4, 9.6 and 10.0, and 10.2 on Dec. 5. RHEL 6 and 7 are not affected | 8.8 `4.18.0-477.181.1.el8_8` (RHSA-2026:102709), 8.10 `4.18.0-553.189.1.el8_10` (RHSA-2026:102218; kernel-rt RHSA-2026:102219), 9.9 `5.14.0-741.26.1.el9_9` (RHSA-2026:102167), 10.3 `6.12.0-264.19.1.el10_3` (RHSA-2026:102168); 8.4 `4.18.0-305.222.1.el8_4`, 8.6 `4.18.0-372.230.1.el8_6`, 9.2 `5.14.0-284.206.1.el9_2`, 9.4 `5.14.0-427.166.1.el9_4`, 9.6 `5.14.0-570.161.1.el9_6`, 10.0 `6.12.0-55.121.1.el10_0` (Nov. 26 to 30); 10.2 `6.12.0-211.80.1.el10_2` (RHSA-2026:109165, Dec. 5) |
 | Ubuntu | Not fixed: every release from 16.04 to 26.10 is listed as vulnerable. Fixes are in progress for the main `linux` package; its other kernels (cloud, HWE, Raspberry Pi and more) have none in progress | In progress: 24.04 `6.8.0-152.152`, 22.04 `5.15.0-205.215`, 26.04 `7.0.0-45.45`, 26.10 `7.3.0-12.13`, 20.04 `5.4.0-248.268`, 18.04 `4.15.0-264.276`, 16.04 `4.4.0-294.328` |
 | AlmaLinux, Oracle Linux, CIQ | Fixed for at least some releases | AlmaLinux follows Red Hat's advisories (ALSA-2026:102167 and the others); Oracle Linux UEK ELSA-2026-500630 to 500632 |
 
-A summary that circulated on 24 November listed RHEL 9 `5.14.0-687.67.1.el9_8`, RHEL 10.2 and Ubuntu 24.04 `6.8.0-151.151` among "latest safe versions". None of them carries this fix: the 9.8 and 10.2 streams have no fixed kernel, and Ubuntu's fix is in 152. The script judges those kernels affected.
+A summary that circulated on Nov. 24 listed RHEL 9 `5.14.0-687.67.1.el9_8`, RHEL 10.2 and Ubuntu 24.04 `6.8.0-151.151` among "latest safe versions". None of them carries this fix: the 9.8 stream has no fixed kernel, RHEL 10.2's fix came on Dec. 5 in `6.12.0-211.80.1`, and Ubuntu's fix is in 152. The script judges those kernels affected.
 
 ### How the script judges the kernel
 
-As the other kernel checks in this folder do, it reads the kernel's origin first. A kernel that follows the stable series is compared with the table above, and Debian's patch level is read from `uname -v`, with Debian's own 6.1.192-1 fix taken into account. RHEL itself (an `ID=rhel` system) is compared with the fixed build of its update stream (8.8, 8.10, 9.9 and 10.3), and a stream without a fixed kernel is reported as such. Ubuntu's main kernel is compared with the build Ubuntu named for its fix: below it is affected; at or past it, while Ubuntu still lists the fix as in progress, the script asks you to confirm rather than call it fixed. Every other vendor kernel (the RHEL rebuilds, RHEL's kernel-rt, Ubuntu's cloud kernels, SUSE, Amazon Linux) is judged by its changelog: when it names the CVE, the kernel carries a backport. The sibling is judged only on a weakly ordered processor. A stable release candidate is judged as the release before it, and a 7.4 release candidate by its number (the fixes came in rc2).
+As the other kernel checks in this folder do, it reads the kernel's origin first. A kernel that follows the stable series is compared with the table above, and Debian's patch level is read from `uname -v`, with Debian's own 6.1.192-1 fix taken into account. RHEL itself (an `ID=rhel` system) is compared with the fixed build of its update stream (8.4, 8.6, 8.8, 8.10, 9.2, 9.4, 9.6, 9.9, 10.0, 10.2, and 10.3), and a stream without a fixed kernel is reported as such. Ubuntu's main kernel is compared with the build Ubuntu named for its fix: below it is affected; at or past it, while Ubuntu still lists the fix as in progress, the script asks you to confirm rather than call it fixed. Every other vendor kernel (the RHEL rebuilds, RHEL's kernel-rt, Ubuntu's cloud kernels, SUSE, Amazon Linux) is judged by its changelog: when it names the CVE, the kernel carries a backport. The sibling is judged only on a weakly ordered processor. A stable release candidate is judged as the release before it, and a 7.4 release candidate by its number (the fixes came in rc2).
 
 ### Quick start
 
@@ -295,12 +295,12 @@ chmod +x linux-kernel-noisytcp-check.sh
 | Command | What it does |
 |---|---|
 | `check` (default) | Judges the running kernel for NoisyTCP and, on a weakly ordered processor, the sibling. Exit `0` fixed, `1` affected or a fix could not be confirmed. Read-only |
-| `hunt` | Reads the kernel logs (`dmesg`, the journal's kernel messages, the rotated `kern.log`, `syslog` and `messages` files) for a NULL pointer dereference or panic whose trace runs through `tcp_v4_rcv`, `tcp_v6_rcv`, the established lookups or the SYN cookie code, and notes crash dumps in `/var/crash` and `/sys/fs/pstore`. A hit is a lead, not proof of an attack; a clean result is not clearance, because a crashed host reboots and loses its ring buffer. Exit `0` nothing found, `1` hits, `2` no log could be read. Read-only |
+| `hunt` | Reads the kernel logs (`dmesg`, the journal's kernel messages, the rotated `kern.log`, `syslog`, and `messages` files) for a NULL pointer dereference or panic whose trace runs through `tcp_v4_rcv`, `tcp_v6_rcv`, the established lookups or the SYN cookie code, and notes crash dumps in `/var/crash` and `/sys/fs/pstore`. A hit is a lead, not proof of an attack; a clean result is not clearance, because a crashed host reboots and loses its ring buffer. Exit `0` nothing found, `1` hits, `2` no log could be read. Read-only |
 | `mitigate [--syncookies] [--single-queue IFACE[,IFACE]] [--force] [--dry-run]` | **Changes the host (root).** Stopgaps, not a fix; see below |
 | `rollback [--dry-run]` | Restores the saved values and removes the file `mitigate` wrote |
 | `version` | Prints the script version |
 
-With `--output jsonl` it writes structured records for [automation](../../automation/README.md), and `psf-run` runs it with the other tools that do. Env: `KERNEL_CHANGELOG` (a vendor changelog file to read, plain or `.gz`), `KERNEL_RELEASE`, `KERNEL_VERSION_STRING` and `KERNEL_ARCH` (override `uname -r`, `-v` and `-m`), `KERNEL_PROC_SYS` and `KERNEL_SYS_NET` (instead of `/proc/sys` and `/sys/class/net`), `KERNEL_LOG_FILES` and `KERNEL_CRASH_DIRS` (for `hunt`), `KERNEL_INSTALLED_RELEASES`, `OS_RELEASE_FILE`, and `STATE_DIR` and `SYSCTL_D` for `mitigate` and `rollback`.
+With `--output jsonl` it writes structured records for [automation](../../automation/README.md), and `psf-run` runs it with the other tools that do. Env: `KERNEL_CHANGELOG` (a vendor changelog file to read, plain or `.gz`), `KERNEL_RELEASE`, `KERNEL_VERSION_STRING` and `KERNEL_ARCH` (override `uname -r`, `-v`, and `-m`), `KERNEL_PROC_SYS` and `KERNEL_SYS_NET` (instead of `/proc/sys` and `/sys/class/net`), `KERNEL_LOG_FILES` and `KERNEL_CRASH_DIRS` (for `hunt`), `KERNEL_INSTALLED_RELEASES`, `OS_RELEASE_FILE`, and `STATE_DIR` and `SYSCTL_D` for `mitigate` and `rollback`.
 
 A container shows the host's kernel, so run the script on the host.
 
@@ -326,13 +326,13 @@ Run as root, it writes no file through a link, and it runs `ethtool` only when r
 | Distribution | Command |
 |---|---|
 | Debian | `sudo apt update && sudo apt full-upgrade`, then reboot |
-| RHEL 8.8, 8.10, 9.9, 10.3 and rebuilds | `sudo dnf update kernel && sudo reboot`; `sudo dnf updateinfo list --cve CVE-2026-99288` shows whether the repositories have the advisory |
+| RHEL 8.4, 8.6, 8.8, 8.10, 9.2, 9.4, 9.6, 9.9, 10.0, 10.2, 10.3, and rebuilds | `sudo dnf update kernel && sudo reboot`; `sudo dnf updateinfo list --cve CVE-2026-99288` shows whether the repositories have the advisory |
 | Ubuntu | Wait for the fix on [Ubuntu's page](https://ubuntu.com/security/CVE-2026-99288), then `sudo apt update && sudo apt full-upgrade` and reboot; use a stopgap until then |
 
 ### Sources
 
-- oss-security: [Hyunwoo Kim's NoisyTCP advisory](https://www.openwall.com/lists/oss-security/2026/11/15/2), 15 November; [the 5.15 backport](https://www.openwall.com/lists/oss-security/2026/11/20/3), 20 November
-- [The kernel CVE team's announcement of CVE-2026-99288](https://lists.openwall.net/linux-cve-announce/2026/11/10/4), 10 November
+- oss-security: [Hyunwoo Kim's NoisyTCP advisory](https://www.openwall.com/lists/oss-security/2026/11/15/2), Nov. 15; [the 5.15 backport](https://www.openwall.com/lists/oss-security/2026/11/20/3), Nov. 20
+- [The kernel CVE team's announcement of CVE-2026-99288](https://lists.openwall.net/linux-cve-announce/2026/11/10/4), Nov. 10
 - OSV, generated from the CVE records: [CVE-2026-99288](https://osv.dev/vulnerability/CVE-2026-99288) (all seven fixed releases) and [CVE-2026-99676](https://osv.dev/vulnerability/CVE-2026-99676)
 - [Red Hat: CVE-2026-99288](https://access.redhat.com/security/cve/cve-2026-99288), and its advisories [RHSA-2026:102167](https://access.redhat.com/errata/RHSA-2026:102167), [RHSA-2026:102168](https://access.redhat.com/errata/RHSA-2026:102168), [RHSA-2026:102218](https://access.redhat.com/errata/RHSA-2026:102218) and [RHSA-2026:102219](https://access.redhat.com/errata/RHSA-2026:102219)
 - [Ubuntu: CVE-2026-99288](https://ubuntu.com/security/CVE-2026-99288)
@@ -372,7 +372,7 @@ sudo ./linux-kernel-module-block.sh block sctp
 | `rollback [NAME...] [--force] [--initramfs] [--dry-run]` | **Changes the host (root).** Removes the block files the script wrote, all or the named ones. A file you edited since is kept unless `--force` |
 | `version` | Prints the script version |
 
-Env: `STATE_DIR` and `MODPROBE_D` (where the manifest and the block files go), `MODPROBE_DIRS` (the other directories searched for rules that already exist), `KERNEL_RELEASE`, `KERNEL_MODULES_FILE`, `KERNEL_BUILTIN_FILE` (override `uname -r`, `/proc/modules` and the module list of the release), `SYS_MODULE_DIR` and `OS_RELEASE_FILE`.
+Env: `STATE_DIR` and `MODPROBE_D` (where the manifest and the block files go), `MODPROBE_DIRS` (the other directories searched for rules that already exist), `KERNEL_RELEASE`, `KERNEL_MODULES_FILE`, `KERNEL_BUILTIN_FILE` (override `uname -r`, `/proc/modules`, and the module list of the release), `SYS_MODULE_DIR` and `OS_RELEASE_FILE`.
 
 Commands that change the host need root. Run them with `sudo` from an admin account, not from a root login, so the change is recorded against a person. The script stops and prints the exact command if you forget.
 
@@ -385,10 +385,10 @@ Three groups, each labeled for what it is. `list` shows all 43 rows with the CVE
 | Group | Modules | What it means |
 |---|---|---|
 | `exploited` | `ah6` (CVE-2026-80844), `tun` (CVE-2026-81000), `pppoe` (CVE-2026-68121), `sctp` and `sctp_diag` (CVE-2026-74469), `ebt_snat` (CVE-2026-53266), `mptcp` (CVE-2026-98432, a reduction, not a fix), `kvm_amd` (CVE-2026-99312; blocking it stops all AMD virtualization, so prefer `linux-kernel-kvm-escape-check.sh mitigate`, which only turns off nested virtualization) | Modules behind flaws that this collection has a tool for. The tools above judge the kernel; this one blocks the module |
-| `historic` | `dccp`, `rds`, `rds_tcp`, `tipc`, `n_hdlc`, `bluetooth`, `vsock`, `vmw_vsock_virtio_transport`, `esp6` | Modules behind older, well known local root or remote flaws. `list` shows the CVE ids |
-| `hardening` | The rare filesystems `cramfs`, `freevxfs`, `jffs2`, `hfs`, `hfsplus`, `udf`, `squashfs`; `usb_storage` and `uas`; the DMA buses `firewire_core`, `firewire_ohci`, `firewire_sbp2` and `thunderbolt`; the rare protocols `ax25`, `netrom`, `rose`, `appletalk`, `x25`, `atm`, `can`, `nfc` and `ieee802154`; `parport_pc`, `ppdev`, `floppy` and `mptcp_diag`* | Attack surface that almost no system needs, in the style of the CIS benchmarks. No CVE is claimed for these. Blocking them is a policy choice, and each row says what it breaks |
+| `historic` | `dccp`, `rds`, `rds_tcp`, `tipc`, `n_hdlc`, `bluetooth`, `vsock`, `vmw_vsock_virtio_transport`, `esp6` | Modules behind older, well-known local root or remote flaws. `list` shows the CVE ids |
+| `hardening` | The rare filesystems `cramfs`, `freevxfs`, `jffs2`, `hfs`, `hfsplus`, `udf`, `squashfs`; `usb_storage` and `uas`; the DMA buses `firewire_core`, `firewire_ohci`, `firewire_sbp2`, and `thunderbolt`; the rare protocols `ax25`, `netrom`, `rose`, `appletalk`, `x25`, `atm`, `can`, `nfc`, and `ieee802154`; `parport_pc`, `ppdev`, `floppy`, and `mptcp_diag`* | Attack surface that almost no system needs, in the style of the CIS benchmarks. No CVE is claimed for these. Blocking them is a policy choice, and each row says what it breaks |
 
-Blocking `sctp` also removes the surface of CVE-2026-64564, a newer SCTP use-after-free in ASCONF handling (present since 4.15) that Xint chained with nginx2root to reach host root out of a Docker container. Its fix merged into mainline on 19 November 2026 and was in no stable kernel release as of 22 November; Docker's default seccomp profile does not block SCTP sockets. See the [nginx2root](../../servers/nginx/README.md#nginx2root) section.
+Blocking `sctp` also removes the surface of CVE-2026-64564, a newer SCTP use-after-free in ASCONF handling (present since 4.15) that Xint chained with nginx2root to reach host root out of a Docker container. Its fix merged into mainline on Nov. 19, 2026 and was in no stable kernel release as of Nov. 22; Docker's default seccomp profile does not block SCTP sockets. See the [nginx2root](../../servers/nginx/README.md#nginx2root) section.
 
 A module marked * is one that detection depends on. `mptcp_diag` is the module `ss -M` reads to list MPTCP sockets, and this collection's own checks use it. The flawed code of CVE-2026-98432 is in IPv4 TCP, not in `mptcp_diag`, so blocking it removes no known exposure and hides the MPTCP listeners you would look for. `block --group` and `block --cve` therefore skip it and say so, and it is blocked only when you name it and add `--force`. A row you add with `--list-file` can carry the same flag as a seventh field, `keep`.
 
@@ -402,10 +402,10 @@ The list is a table in the script and is updated with each release; `--list-file
 | Loaded now | It stays loaded until it is unloaded or the host reboots. The script refuses unless you pass `--force`, which writes the rule anyway; `--unload` then tries `modprobe -r`, which fails while something uses the module. `status` says a block is not effective yet while the module is loaded |
 | In the initramfs | A module can load from the initramfs before `modprobe.d` is read. After a block the script prints the command that rebuilds it for this system, and `--initramfs` runs it. It is off by default because a rebuild is slow and can fail on a full `/boot` |
 | A module others depend on | Blocking a module also stops the modules that depend on it: `modprobe` runs the `install` rule of the blocked dependency, which fails, so the dependent cannot load. Blocking only the dependent leaves the base module loadable. The list names both modules for a CVE (`sctp` and `sctp_diag`), and `--cve` blocks both |
-| Needed to boot or log in | A short protected list is refused: the root filesystems, storage and `nvme`, USB host and input drivers, `virtio`, device mapper and a few more. Only `--force --allow-protected` overrides it. Keep a console or rescue medium at hand |
+| Needed to boot or log in | A short protected list is refused: the root filesystems, storage and `nvme`, USB host and input drivers, `virtio`, device mapper, and a few more. Only `--force --allow-protected` overrides it. Keep a console or rescue medium at hand |
 | Not present | Nothing to block, so nothing is written. `--even-if-absent` writes the rule anyway, so it is there if the module is installed later |
 
-The rebuild command by system: `update-initramfs -u -k all` on Debian, Ubuntu, Trisquel and derivatives, which copies everything in `/etc/modprobe.d` into the image; `dracut -f --regenerate-all -I "/etc/modprobe.d/psf-block-*.conf"` on RHEL, Alma, Rocky, Fedora, Amazon Linux and SUSE, where `-I` is needed because dracut reads `/etc/modprobe.d` only for a host-only image (the usual kind for the running system, but not the generic one) and does not mind when nothing matches, as after a rollback; `mkinitcpio -P` on Arch; `mkinitfs` on Alpine. The same applies after a `rollback`. A new kernel's image is built by your distribution's own hook: a host-only image carries the files, a generic one does not unless dracut is told to include them. A kernel command line option, `module_blacklist=NAME`, is the alternative for a module you cannot get a file in place for; the script does not touch the boot loader.
+The rebuild command by system: `update-initramfs -u -k all` on Debian, Ubuntu, Trisquel, and derivatives, which copies everything in `/etc/modprobe.d` into the image; `dracut -f --regenerate-all -I "/etc/modprobe.d/psf-block-*.conf"` on RHEL, Alma, Rocky, Fedora, Amazon Linux, and SUSE, where `-I` is needed because dracut reads `/etc/modprobe.d` only for a host-only image (the usual kind for the running system, but not the generic one) and does not mind when nothing matches, as after a rollback; `mkinitcpio -P` on Arch; `mkinitfs` on Alpine. The same applies after a `rollback`. A new kernel's image is built by your distribution's own hook: a host-only image carries the files, a generic one does not unless dracut is told to include them. A kernel command line option, `module_blacklist=NAME`, is the alternative for a module you cannot get a file in place for; the script does not touch the boot loader.
 
 ### Why a block helps
 
@@ -419,13 +419,13 @@ The rebuild command by system: `update-initramfs -u -k all` on Debian, Ubuntu, T
 
 **Script:** [`system/linux-kernel/linux-kernel-kvm-escape-check.sh`](linux-kernel-kvm-escape-check.sh)
 
-Terra Security (Oren Yomtov) disclosed CVE-2026-99312 on 18 November 2026: a guest VM on an AMD KVM host with nested virtualization on can read and write the host's physical memory, which on a shared host means every other tenant's memory too. Terra demonstrated the read on an ordinary DigitalOcean droplet (the host's own kernel version banner came back first, then about 127 GB of host RAM) and the write on their own server, so as not to disrupt other customers.
+Terra Security (Oren Yomtov) disclosed CVE-2026-99312 on Nov. 18, 2026: a guest VM on an AMD KVM host with nested virtualization on can read and write the host's physical memory, which on a shared host means every other tenant's memory too. Terra demonstrated the read on an ordinary DigitalOcean droplet (the host's own kernel version banner came back first, then about 127 GB of host RAM) and the write on their own server, so as not to disrupt other customers.
 
 The official record (the kernel's own CNA entry, mirrored by NVD and Red Hat) describes the underlying bug as an unconditional MMU-context reset missing when KVM emulates an INIT while a nested guest's paging is off, and scores it as a local denial-of-service: the CVSS vector ends `C:N/I:N/A:H`, no confidentiality or integrity impact, only availability. Terra's own research, independently corroborated, found the same bug chains with a use-after-free in KVM's nested SVM handling (a stale `nCR3` pointer left referencing a recycled page-table page) and an Accessed-bit timing oracle, into the full guest-to-host read and write demonstrated above. Treat the official score as a description of the kernel's own accounting of the bug class, not of what was actually shown against it.
 
 This is a fix landing on top of an older one. In 2022, a different, already-fixed KVM reset flaw was fixed by switching a reset back to the control block of the VM that runs the nested one before anything is freed. CVE-2026-99312 is a flaw that fix itself opened. It is unrelated to three other 2026 KVM guest-to-host escapes found by a different researcher under the names ITScape (arm64), Januscape and Zapscape (x86, both reaching Intel and AMD); this script covers only CVE-2026-99312, and its one AMD-only mitigation should not be confused with those.
 
-**Affected:** nested virtualization on AMD (`kvm_amd`), on any kernel from 6.1 up to, but not including, the fixed releases below. INIT is an unconditional intercept on Intel VMX, so Intel nested virtualization (`kvm_intel`) cannot reach this specific bug. First fixed stable release of each currently maintained branch: `6.12.118`, `6.18.64`, `7.3.5`; first mainline release with the fix: `7.4-rc2` (9 November 2026). The precondition for this flaw came from a November 2022 commit that was itself widely backported at the time, confirmed at least as far back as the (now unsupported) stable branches 5.15.81 and 6.0.11. Nothing confirms that *other* branches below 6.1 that were also receiving backports in November 2022 (5.10 and 5.4, for instance) escaped it; `check` reports those as unknown rather than clear, and says to check that branch's own changelog, rather than assume its age puts it out of scope.
+**Affected:** nested virtualization on AMD (`kvm_amd`), on any kernel from 6.1 up to, but not including, the fixed releases below. INIT is an unconditional intercept on Intel VMX, so Intel nested virtualization (`kvm_intel`) cannot reach this specific bug. First fixed stable release of each currently maintained branch: `6.12.118`, `6.18.64`, `7.3.5`; first mainline release with the fix: `7.4-rc2` (Nov. 9, 2026). The precondition for this flaw came from a November 2022 commit that was itself widely backported at the time, confirmed at least as far back as the (now unsupported) stable branches 5.15.81 and 6.0.11. Nothing confirms that *other* branches below 6.1 that were also receiving backports in November 2022 (5.10 and 5.4, for instance) escaped it; `check` reports those as unknown rather than clear, and says to check that branch's own changelog, rather than assume its age puts it out of scope.
 
 ### Quick start
 
@@ -458,9 +458,9 @@ The `nested` module parameter is read only when `kvm_amd` loads, so there is no 
 
 ### Sources
 
-- [Terra Security, "CVE-2026-99312: KVM Guest-to-Host Escape", 18 November 2026](https://www.terra.security/blog/kvm-guest-to-host-escape): the disclosure, the DigitalOcean demonstration, the fixed releases and the `kvm_amd nested=0` mitigation.
+- [Terra Security, "CVE-2026-99312: KVM Guest-to-Host Escape", Nov. 18, 2026](https://www.terra.security/blog/kvm-guest-to-host-escape): the disclosure, the DigitalOcean demonstration, the fixed releases, and the `kvm_amd nested=0` mitigation.
 - The kernel's own CNA record for CVE-2026-99312 (mirrored by NVD and Red Hat): the official description and CVSS vector.
-- ITScape, Januscape and Zapscape are separate KVM guest-to-host escapes found by a different researcher; their own write-ups and this script's header note how they differ from CVE-2026-99312.
+- ITScape, Januscape, and Zapscape are separate KVM guest-to-host escapes found by a different researcher; their own write-ups and this script's header note how they differ from CVE-2026-99312.
 
 ## Before you run it
 
@@ -478,13 +478,13 @@ The `nested` module parameter is read only when `kvm_amd` loads, so there is no 
 
 **Script:** [`system/linux-kernel/linux-kernel-lpe-check.sh`](linux-kernel-lpe-check.sh)
 
-Four local privilege escalation flaws in the Linux kernel were disclosed on the oss-security list on 18 September 2026, after an embargo agreed with the linux-distros list (they were reported to the kernel security team in mid-July). Public proof-of-concept exploits exist for all four. Each takes an unprivileged local user to root on the systems it targets, each can corrupt the host kernel from a container, and the bugs are 10 to 21 years old.
+Four local privilege escalation flaws in the Linux kernel were disclosed on the oss-security list on Sept. 18, 2026, after an embargo agreed with the linux-distros list (they were reported to the kernel security team in mid-July). Public proof-of-concept exploits exist for all four. Each takes an unprivileged local user to root on the systems it targets, each can corrupt the host kernel from a container, and the bugs are 10 to 21 years old.
 
 | Name | CVE | Kernel area | Needs | Introduced |
 |---|---|---|---|---|
 | DirtyAH6 | CVE-2026-80844 | IPsec AH over IPv6 (`ah6`): an out-of-bounds access in `ipv6_rearrange_rthdr()` | Unprivileged user and network namespaces, or `CAP_NET_ADMIN` and `CAP_NET_RAW` over an attacker-controlled network namespace | 2.6.12 |
 | TUNderflow | CVE-2026-81000 | TUN/TAP: oversized receive headroom underflows a length and leaves `skb->data` beyond its allocation | Unprivileged user and network namespaces, or `CAP_NET_ADMIN` over one | 4.6 |
-| PPPoEject | CVE-2026-68121 | PPPoE: a use after free of the socket-buffer head in `pppoe_sendmsg()` | Unprivileged user and network namespaces, or `CAP_NET_ADMIN` over one | 2.6.12 |
+| PPPoEject | CVE-2026-68121 | PPPoE: a use-after-free of the socket-buffer head in `pppoe_sendmsg()` | Unprivileged user and network namespaces, or `CAP_NET_ADMIN` over one | 2.6.12 |
 | DiagSpill | CVE-2026-74469 | SCTP: a 16-bit peer transport count wraps to zero and `sctp_diag` copies about 8 MiB past its reply | SCTP and `sctp_diag`; **no user namespace and no capability** | 4.7 |
 
 Two of them can be turned into a remote crash under narrow conditions: DirtyAH6 if the host routes IPv6 and adds an Authentication Header in transport mode, and DiagSpill only with non-default SCTP options (ASCONF with SCTP-AUTH, or `net.sctp.addip_noauth_enable=1`). The researcher showed remote root for DirtyAH6 only in a lab with on-target memory grooming, and sees no path to remote root for DiagSpill.
@@ -506,7 +506,7 @@ The first stable release of each branch that carries each fix. A branch not in t
 | 7.1 | 7.1.13 | 7.1.14 | 7.1.6 | 7.1.8 |
 | 7.2 | 7.2.3 | 7.2.4 | not affected | not affected |
 
-The first stable releases with **all four** fixes are 5.10.270, 5.15.221, 6.1.188, 6.6.157, 6.12.109, 6.18.50 and 7.2.4. Releases of 7.3 and later carry every fix. The table is why a single "newer than X" rule is wrong here: on 6.12, release 6.12.105 has the PPPoEject and DiagSpill fixes but still lacks the other two.
+The first stable releases with **all four** fixes are 5.10.270, 5.15.221, 6.1.188, 6.6.157, 6.12.109, 6.18.50, and 7.2.4. Releases of 7.3 and later carry every fix. The table is why a single "newer than X" rule is wrong here: on 6.12, release 6.12.105 has the PPPoEject and DiagSpill fixes but still lacks the other two.
 
 ### How the script judges the kernel
 
@@ -528,13 +528,13 @@ chmod +x linux-kernel-lpe-check.sh
 | `check` (default) | Judges the running kernel against each of the four flaws. Exit `0` the kernel has all four fixes (or vendor backports), `1` it is affected by at least one or a vendor backport could not be confirmed |
 | `version` | Prints the script version |
 
-Env: `KERNEL_CHANGELOG` (a vendor changelog file to read, plain or `.gz`), `KERNEL_RELEASE` and `KERNEL_VERSION_STRING` (override `uname -r` and `uname -v`), `KERNEL_MODULES_FILE`, `KERNEL_PROC_SYS` and `KERNEL_BUILTIN_FILE` (override `/proc/modules`, `/proc/sys` and the module list of the release).
+Env: `KERNEL_CHANGELOG` (a vendor changelog file to read, plain or `.gz`), `KERNEL_RELEASE` and `KERNEL_VERSION_STRING` (override `uname -r` and `uname -v`), `KERNEL_MODULES_FILE`, `KERNEL_PROC_SYS` and `KERNEL_BUILTIN_FILE` (override `/proc/modules`, `/proc/sys`, and the module list of the release).
 
 A container shows the host's kernel, so run the script on the host.
 
 ### Exposure information
 
-For the flaws still open, the script reports whether the module each one needs is loaded, built in or loadable, and whether unprivileged user namespaces are allowed (`user.max_user_namespaces`, `kernel.unprivileged_userns_clone` and `kernel.apparmor_restrict_unprivileged_userns` are read). That is information for you to weigh, not a verdict: a kernel below its fixed release is affected whatever these show, and a process with the right capabilities, such as a container, does not need a user namespace for the first three. That reading is the project's. AppArmor and SELinux did not block the exploits in the researcher's testing, except for Ubuntu's block on unprivileged user namespaces themselves.
+For the flaws still open, the script reports whether the module each one needs is loaded, built in or loadable, and whether unprivileged user namespaces are allowed (`user.max_user_namespaces`, `kernel.unprivileged_userns_clone`, and `kernel.apparmor_restrict_unprivileged_userns` are read). That is information for you to weigh, not a verdict: a kernel below its fixed release is affected whatever these show, and a process with the right capabilities, such as a container, does not need a user namespace for the first three. That reading is the project's. AppArmor and SELinux did not block the exploits in the researcher's testing, except for Ubuntu's block on unprivileged user namespaces themselves.
 
 ### Mitigation: `mitigate`
 
@@ -545,7 +545,7 @@ For the flaws still open, the script reports whether the module each one needs i
 | `--userns` | Stops unprivileged user namespaces with the mildest switch this kernel has: `kernel.unprivileged_userns_clone=0`, else `kernel.apparmor_restrict_unprivileged_userns=1` (restricts, does not fully block). Applied live and written to a `sysctl.d` file. Only with `--force` does it fall back to `user.max_user_namespaces=0` | Rootless containers (podman, rootless docker), flatpak and browser sandboxes. Does **not** stop DiagSpill, which needs no namespace |
 | `--modules LIST` | Blocks later loading of the listed modules (`ah6 tun pppoe sctp sctp_diag ebt_snat`, or `all`) with `blacklist` and `install NAME /bin/false` lines in a `modprobe.d` file. A module that is loaded now is left alone unless `--force` (which still only blocks later loads) | `tun`: OpenVPN, Tailscale, QEMU networking. `sctp`: telecom software. `pppoe`: DSL dial-up. `ah6`: IPsec AH. `ebt_snat`: bridge firewalls |
 
-`rollback` restores the saved sysctl values and removes the files. `STATE_DIR`, `SYSCTL_D` and `MODPROBE_D` can be overridden. To block modules that are not listed here, or several at once, see the [kernel module blocker](#linux-kernel-module-block). These are the researcher's measures, applied by PrivacySafe. A patched kernel and a reboot are the permanent fix. The script has been run against simulated `/proc/sys` and module files and in dry-run mode on a kernel.
+`rollback` restores the saved sysctl values and removes the files. `STATE_DIR`, `SYSCTL_D`, and `MODPROBE_D` can be overridden. To block modules that are not listed here, or several at once, see the [kernel module blocker](#linux-kernel-module-block). These are the researcher's measures, applied by PrivacySafe. A patched kernel and a reboot are the permanent fix. The script has been run against simulated `/proc/sys` and module files and in dry-run mode on a kernel.
 
 ### There is no hunt
 
@@ -557,7 +557,7 @@ Move to your vendor's kernel that names these CVEs, or to a stable release from 
 
 ### Sources
 
-- [oss-security: A quartet of Linux local root vulns (18 September 2026)](https://www.openwall.com/lists/oss-security/2026/09/18/3)
+- [oss-security: A quartet of Linux local root vulns (Sept. 18, 2026)](https://www.openwall.com/lists/oss-security/2026/09/18/3)
 - [The researcher's write-up](https://heyitsas.im/posts/lpe-quartet/)
 - [The Hacker News: public exploits released for the four kernel flaws](https://thehackernews.com/2026/09/public-exploits-released-for-four-linux.html)
 - Proof-of-concept repositories: [DirtyAH6](https://github.com/manizada/DirtyAH6), [TUNderflow](https://github.com/manizada/TUNderflow), [PPPoEject](https://github.com/manizada/PPPoEject), [DiagSpill](https://github.com/manizada/DiagSpill)
@@ -568,53 +568,77 @@ Move to your vendor's kernel that names these CVEs, or to a stable release from 
 
 **Script:** [`system/linux-kernel/linux-kernel-nfs2root-check.sh`](linux-kernel-nfs2root-check.sh)
 
-CVE-2026-99362, published 20 November 2026 with fixes. A heap overflow in the kernel's own NFS server (`nfsd`): an NFSv4.1 client shrinks its session reply cache to zero, then makes the server copy an 80-byte reply into it, 61 bytes past the end of a kernel heap object and 40 of them chosen by the client. OpenSec chained it to a root shell from one unauthenticated TCP connection to port 2049 and keeps its exploit private; no attacks are reported, and it is not on CISA's KEV list. The kernel CNA rates it 9.8, Red Hat Critical (9.4). The bug dates from Linux 3.16 (2014).
+CVE-2026-99362, published Nov. 20, 2026 with fixes. A heap overflow in the kernel's own NFS server (`nfsd`): an NFSv4.1 client shrinks its session reply cache to zero, then makes the server copy an 80-byte reply into it, 61 bytes past the end of a kernel heap object and 40 of them chosen by the client. OpenSec chained it to a root shell from one unauthenticated TCP connection to port 2049 and keeps its exploit private; no attacks are reported, and it is not on CISA's KEV list. The kernel CNA rates it 9.8, Red Hat Critical (9.4). The bug dates from Linux 3.16 (2014).
 
 | | |
 |---|---|
 | Exposed only if all four hold | An unfixed kernel; `nfsd` running; NFSv4.1 or 4.2 enabled (the default); port 2049 reachable from hosts that are not trusted |
 | Fixed upstream | 5.10.275, 5.15.226, 6.1.193, 6.6.163, 6.12.117, 6.18.61, 7.3.2, 7.4-rc1 |
-| Fixed distribution builds (28 November) | Debian 13 6.12.117-1; Debian 12 6.1.192-3 (and linux-6.12 6.12.117-1~deb12u1); RHEL 8 4.18.0-553.190.1.el8_10; RHEL 10.2 6.12.0-211.78.1.el10_2 |
-| Not fixed yet | Red Hat lists RHEL 6, 7 and 9 as affected; Ubuntu lists its kernels as vulnerable, fixes in progress |
+| Fixed distribution builds | Debian 13 6.12.117-1; Debian 12 6.1.192-3 (and linux-6.12 6.12.117-1~deb12u1) |
+| Red Hat, first fixed build per stream (Nov. 26 to Dec. 2) | RHEL 7 `3.10.0-1160.172.1`; 8.4 `4.18.0-305.222.1`; 8.6 `4.18.0-372.230.1`; 8.8 `4.18.0-477.182.1`; 8.10 `4.18.0-553.190.1`; 9.2 `5.14.0-284.206.1`; 9.4 `5.14.0-427.166.1`; 9.6 `5.14.0-570.161.1`; 9.8 `5.14.0-687.69.2`; 9.9 `5.14.0-741.29.1`; 10.0 `6.12.0-55.121.1`; 10.2 `6.12.0-211.78.1`; 10.3 `6.12.0-264.22.1` |
+| Red Hat live patch, RHEL 9.9 | `kpatch-patch-5_14_0-741_27_1` `1-1.el9_9` ([RHSA-2026:110569](https://access.redhat.com/errata/RHSA-2026:110569), Dec. 8) fixes kernel `5.14.0-741.27.1` without a reboot. The check counts that kernel as fixed when the patch is installed, its changelog names the CVE and its module is loaded, and says so if it is installed but not loaded |
+| Not fixed yet | RHEL 6; Ubuntu lists its kernels as vulnerable, fixes in progress |
 
 ```bash
 sudo ./linux-kernel-nfs2root-check.sh check    # read-only: kernel, nfsd, NFS versions, port 2049
 sudo ./linux-kernel-nfs2root-check.sh hunt     # read-only: kernel log signs of attempts
 ```
 
-`check` exits 1 when the kernel is not fixed: critical when the host also serves NFSv4.1 or later on a non-loopback address, a warning to update otherwise. Any distribution kernel counts as fixed when its changelog names CVE-2026-99362; Red Hat backports `nfsd` into older kernels, so RHEL 6, 7 and 9 count as affected whatever their version number. `hunt` reads the kernel logs for the `nfsd4_check_resp_size` warning every attempt leaves, and for crashes in `nfsd4_`, `svc_` or `call_usermodehelper` functions; the attack is valid NFS, so the network shows no signature.
+`check` exits 1 when the kernel is not fixed: critical when the host also serves NFSv4.1 or later on a non-loopback address, a warning to update otherwise. Any distribution kernel counts as fixed when its changelog names CVE-2026-99362; a RHEL kernel is judged against the first fixed build of its update stream, since Red Hat backports `nfsd` into older version numbers, and RHEL 6 counts as affected. `hunt` reads the kernel logs for the `nfsd4_check_resp_size` warning every attempt leaves, and for crashes in `nfsd4_`, `svc_` or `call_usermodehelper` functions; the attack is valid NFS, so the network shows no signature.
 
 Until you can update and reboot: firewall TCP 2049 so only trusted hosts reach it (IPv4 and IPv6); or set `vers4.1=n` and `vers4.2=n` under `[nfsd]` in `/etc/nfs.conf` and restart `nfs-server` (this turns off pNFS and some 4.2 features); or, if the machine does not share files, stop and disable `nfs-server`.
 
 Sources: [OpenSec write-up](https://opensec.in/blog/nfs2root-cve-2026-99362); [CVE record](https://www.cve.org/CVERecord?id=CVE-2026-99362); [Red Hat](https://access.redhat.com/security/cve/CVE-2026-99362); [Debian security tracker](https://security-tracker.debian.org/tracker/CVE-2026-99362); [Ubuntu](https://ubuntu.com/security/CVE-2026-99362).
 
+<a name="linux-kernel-conntrack-ipv6-check"></a>
+
+## Netfilter IPv6 fragment firewall bypass (CVE-2026-139281)
+
+**Script:** [`system/linux-kernel/linux-kernel-conntrack-ipv6-check.sh`](linux-kernel-conntrack-ipv6-check.sh)
+
+Published Nov. 30, 2026. When Netfilter connection tracking reassembles IPv6 fragments, it keeps the offset of the Next Header field before the Fragment header in a single byte, so an extension header chain that puts that field past byte 255 makes it wrap. Reassembly then overwrites the wrong byte, and conntrack records a different transport tuple from the one IPv6 delivers: a two-fragment packet can be recorded as UDP port 53 while it reaches UDP port 9999. A remote attacker with no account can get traffic past a host's stateful IPv6 firewall rules. CVSS 9.1 from both the kernel CNA and Red Hat, which rates it Critical. No public exploit or attacks are reported. The bug dates from Linux 2.6.15.
+
+| | |
+|---|---|
+| Exposed only if all three hold | An unfixed kernel; IPv6 in use; IPv6 connection tracking active (`nf_defrag_ipv6`, which any stateful IPv6 rule in iptables, nftables or firewalld loads) |
+| Fixed upstream | 5.10.275, 5.15.226, 6.1.193, 6.6.163, 6.12.119, 6.18.65, 7.3.6, 7.4-rc1 |
+| Red Hat | Fixed from Dec. 3 to 8, 2026 for RHEL 6 and 7; RHEL 8.4, 8.6, 8.8, and 8.10; RHEL 9.2, 9.4, 9.6, 9.8, and 9.9; and RHEL 10.0, 10.2, and 10.3. Real-time kernels and RHEL 10 for NVIDIA have their own advisories. Each stream's advisory is in the table under [Red Hat advisories](#red-hat-advisories), and `check` knows each first fixed build |
+
+```bash
+sudo ./linux-kernel-conntrack-ipv6-check.sh check    # read-only: kernel, IPv6, IPv6 conntrack
+```
+
+`check` exits 1 when the kernel is not fixed: critical when the host also uses IPv6 with connection tracking, a warning to update otherwise. Any distribution kernel counts as fixed when its changelog names CVE-2026-139281; a RHEL kernel is judged against Red Hat's first fixed build for its stream, and an unlisted stream by its changelog. Until you can update and reboot, Red Hat's mitigation is to disable IPv6 on hosts that do not need it, which turns off all IPv6 connectivity; where IPv6 is needed, filter it at a firewall in front of the host.
+
+Red Hat tracks the flaw as [Bugzilla 2587230](https://bugzilla.redhat.com/show_bug.cgi?id=2587230) ("Firewall bypass via IPv6 fragment header offset truncation", CWE-681) and explains how to disable IPv6 on RHEL in [solution 8709](https://access.redhat.com/solutions/8709). The upstream fixes are the stable commits [150100520016](https://git.kernel.org/stable/c/150100520016209a46a0419edc41d1c94ebc7f66), [2004d3829426](https://git.kernel.org/stable/c/2004d38294264f89495e09337cba1b1f5bd1db43), [3468d5cb0cbf](https://git.kernel.org/stable/c/3468d5cb0cbfdc4b1bfa3d5e7ed8ed50c7ac9f5a), [48d522b65fb0](https://git.kernel.org/stable/c/48d522b65fb0ce2bd54f8f5838d77b48afcf1f3e), [55cd1d227de0](https://git.kernel.org/stable/c/55cd1d227de0caa8ab5e0440c2701d3b438d3fb6), [6448b59ff3c8](https://git.kernel.org/stable/c/6448b59ff3c83d9f4edc73c082eab7989ebe8e57), [c540c1de02e9](https://git.kernel.org/stable/c/c540c1de02e9bc08a9880cee39a4757ef23365c9), and [c6168a32eb25](https://git.kernel.org/stable/c/c6168a32eb25ec8f35e894c3851b87a013fd5b42), one for each stable branch.
+
+Sources: [CVE record](https://www.cve.org/CVERecord?id=CVE-2026-139281); [Red Hat](https://access.redhat.com/security/cve/CVE-2026-139281); [RHSA-2026:107608](https://access.redhat.com/errata/RHSA-2026:107608); [RHSA-2026:107921](https://access.redhat.com/errata/RHSA-2026:107921); [RHSA-2026:108700](https://access.redhat.com/errata/RHSA-2026:108700); [RHSA-2026:109165](https://access.redhat.com/errata/RHSA-2026:109165).
+
 <!-- rhsa:begin (generated by packaging/rhsa/rhsa.py from Red Hat's advisory list: edit placement.json or the data, not this block) -->
 ## Red Hat advisories
 
-Red Hat's advisory list (security advisories released 2026-04-01 to 2026-11-29) names the CVEs below. A Red Hat build is judged by its RPM release, not by the upstream version number, because Red Hat backports fixes: the advisory names the release that fixes it. A CVE with no advisory in the list has none for that period, which is not the same as not affected. The current state is on [Red Hat's CVE database](https://access.redhat.com/security/security-updates/#/cve).
+Red Hat's advisory list (security advisories released 2025-12-01 to 2026-12-12) names the CVEs below. A Red Hat build is judged by its RPM release, not by the upstream version number, because Red Hat backports fixes: the advisory names the release that fixes it. A CVE with no advisory in the list has none for that period, which is not the same as not affected. The current state is on [Red Hat's CVE database](https://access.redhat.com/security/security-updates/#/cve).
 
 The columns are CVE-2026-NNNNN. The table shows, for each stream, the advisories that name each CVE (the number is the part of RHSA-2026:NNNNN after the colon; `rt` is `kernel-rt`, `kp` is a `kpatch-patch` live patch). A blank cell means no advisory in the list, not that the stream is unaffected. Each advisory is at `https://access.redhat.com/errata/RHSA-2026:NNNNN`.
 
-| Stream | 53266 | 64564 | 68121 | 74469 | 80844 | 81000 | 98432 | 99288 | 99362 |
-|---|---|---|---|---|---|---|---|---|---|
-| RHEL 6 | 73732 |  | 71649 |  | 71649 |  |  |  |  |
-| RHEL 7 | 71657 rt, 71687 | 70290, 70308 rt | 71657 rt, 71687 | 71657 rt, 71687 | 71657 rt, 71687 | 71657 rt, 71687 |  |  |  |
-| RHEL 8 |  |  |  |  |  |  | 95754 |  |  |
-| RHEL 8.4 | 71565 | 69874 | 71565 | 71565 | 71565 | 71565 | 94623 |  |  |
-| RHEL 8.6 | 70797 | 69906 | 71592 | 71592 | 71592 | 71592 | 94996 | 104030 | 104030 |
-| RHEL 8.8 | 71325, 92063 kp | 69837 | 71594, 92063 kp | 71594 | 71594, 92063 kp | 71594, 95601 kp | 100524 kp, 94303 | 102709 |  |
-| RHEL 8.10 | 39082 rt, 39083, 92062 kp | 71016 rt, 71213 | 71329, 71330 rt, 92062 kp | 71213 | 71016 rt, 71213, 92062 kp | 71016 rt, 71213, 95587 kp | 100525 kp, 93414, 93415 rt | 102218, 102219 rt | 103817, 103838 rt |
-| RHEL 9 |  |  |  |  |  |  | 95754 |  |  |
-| RHEL 9.2 | 71601, 71606 rt, 92629 kp | 70482, 70483 rt | 71601, 71606 rt, 92629 kp | 71601, 71606 rt | 71601, 71606 rt, 92629 kp | 71601, 71606 rt, 95600 kp | 100521 kp, 94477, 94558 rt |  |  |
-| RHEL 9.4 | 71569, 91639 kp | 69908 | 71569, 91639 kp | 71569 | 71569, 91639 kp | 71569, 96090 kp | 100523 kp, 94109 |  |  |
-| RHEL 9.6 | 71327, 91638 kp | 70484 | 71631, 91638 kp | 71631 | 71631, 91638 kp | 71631, 96091 kp | 100693 kp, 94438 |  |  |
-| RHEL 9.8 | 36645, 91650 kp | 71232 | 71700, 91650 kp | 71232 | 71232, 91650 kp | 71232, 96093 kp | 100522 kp, 93412 |  |  |
-| RHEL 9.9 |  |  |  |  |  |  |  | 102167 |  |
-| RHEL 10.0 | 71326 | 69089 | 71599 | 71599 | 71599 | 71599 | 94508 | 104032 | 104032 |
-| RHEL 10.2 | 71233, 92061 kp | 71233 | 71602, 92061 kp | 71233 | 71233, 92061 kp | 71233, 99722 kp | 100694 kp, 93413 |  | 104044 |
-| RHEL 10.3 |  |  |  |  |  | 98608 | 98608 | 102168 |  |
-| OpenShift (RHCOS) |  | 11 advisories | 11 advisories | 10 advisories | 12 advisories | 11 advisories | 12 advisories |  |  |
-| RHEL 10 (el10nv) | 72059 |  | 73788 | 73788 | 74974 | 73788 | 93775 |  |  |
+| Stream | 53266 | 64564 | 68121 | 74469 | 80844 | 81000 | 98432 | 99288 | 99362 | 139281 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| RHEL 6 | 73732 |  | 71649 |  | 71649 |  |  |  |  | 107921 |
+| RHEL 7 | 71657 rt, 71687 | 70290, 70308 rt | 71657 rt, 71687 | 71657 rt, 71687 | 71657 rt, 71687 | 71657 rt, 71687 |  |  | 107000, 107001 rt | 108700, 109148 rt |
+| RHEL 8.4 | 71565 | 69874 | 71565 | 71565 | 71565 | 71565 | 94623 | 104853 | 104853 | 108721 |
+| RHEL 8.6 | 70797 | 69906 | 71592 | 71592 | 71592 | 71592 | 94996 | 104030 | 104030 | 108619 |
+| RHEL 8.8 | 71325, 92063 kp | 69837 | 71594, 92063 kp | 71594 | 71594, 92063 kp | 71594, 95601 kp | 100524 kp, 94303 | 102709 | 104958 | 109150 |
+| RHEL 8.10 | 39082 rt, 39083, 92062 kp | 71016 rt, 71213 | 71329, 71330 rt, 92062 kp | 71213 | 71016 rt, 71213, 92062 kp | 71016 rt, 71213, 95587 kp | 100525 kp, 93414, 93415 rt | 102218, 102219 rt | 103817, 103838 rt | 107608 |
+| RHEL 9.2 | 71601, 71606 rt, 92629 kp | 70482, 70483 rt | 71601, 71606 rt, 92629 kp | 71601, 71606 rt | 71601, 71606 rt, 92629 kp | 71601, 71606 rt, 95600 kp | 100521 kp, 94477, 94558 rt | 104737 rt, 104738 | 104737 rt, 104738 | 109178 rt, 109179 |
+| RHEL 9.4 | 71569, 91639 kp | 69908 | 71569, 91639 kp | 71569 | 71569, 91639 kp | 71569, 96090 kp | 100523 kp, 94109 | 104677 | 104677 | 109149 |
+| RHEL 9.6 | 71327, 91638 kp | 70484 | 71631, 91638 kp | 71631 | 71631, 91638 kp | 71631, 96091 kp | 100693 kp, 94438 | 104959 | 104959 | 109177 |
+| RHEL 9.8 | 36645, 91650 kp | 71232 | 71700, 91650 kp | 71232 | 71232, 91650 kp | 71232, 96093 kp | 100522 kp, 93412 | 109234 | 104951 | 109234 |
+| RHEL 9.9 |  |  |  |  |  |  |  | 102167 | 105696, 110569 kp | 109533 |
+| RHEL 10.0 | 71326 | 69089 | 71599 | 71599 | 71599 | 71599 | 94508 | 104032 | 104032 | 109167 |
+| RHEL 10.2 | 71233, 92061 kp | 71233 | 71602, 92061 kp | 71233 | 71233, 92061 kp | 71233, 99722 kp | 100694 kp, 93413 | 109165 | 104044 | 109165 |
+| RHEL 10.3 |  |  |  |  |  | 98608 | 98608 | 102168 | 105695 | 109164 |
+| OpenShift (RHCOS) |  | 11 advisories | 11 advisories | 12 advisories | 12 advisories | 11 advisories | 12 advisories | 103513 |  |  |
+| RHEL 10 (el10nv) | 72059 |  | 73788 | 73788 | 74974 | 73788 | 93775 |  |  | 109343 |
 
 The fixed kernels for CVE-2026-98432 (IPv4 TCP use-after-free), newest first. A kernel is fixed if its release is this one or a later one in the same stream:
 
@@ -639,24 +663,24 @@ The fixed kernels for CVE-2026-98432 (IPv4 TCP use-after-free), newest first. A 
 
 ## ⚠️ Important notice
 
-These scripts are used on our production systems and undergo testing, but they may require adaptation for other environments. Review the source code before running any script, test changes in a non-production environment where possible, and maintain current backups. This software is provided without warranty.
+We test these scripts and use them on our production systems, but they may require adaptation for other environments. Review the source code before running a script, test changes outside production where possible, and maintain current backups. This software is provided without warranty.
 
 ## 🏛️ Support PrivacySafe Foundation
 
 [PrivacySafe Foundation](https://privacysafe.foundation) is a 501(c)(3) nonprofit public charity supporting Free/Libre and Open Source Software (FLOSS), cybersecurity education, decentralized technology, documentation, standards work, and public-interest privacy and security research.
 
-Security work doesn't stop when a disclosure drops at midnight. If this repository helped you protect your users, please help us keep doing it:
+Security work continues long after a vulnerability is disclosed. If this repository has helped you protect your users, please support our work:
 
 * **[Donate directly to the Foundation](https://privacysafe.foundation)**
 * [Open Collective](https://opencollective.com/privacysafe)
 * [Ko-fi](https://ko-fi.com/R6R1194HN7)
 * [Liberapay](https://liberapay.com/PrivacySafe/donate)
 
-The Foundation website provides options for card donations, PayPal/Venmo, cryptocurrency, checks, and other forms of support. Donations are often tax-deductible in the USA. Federal EIN: 41-5237617.
+The Foundation website accepts donations by card, PayPal, Venmo, cryptocurrency, check, and other methods. Donations may be tax-deductible in the U.S. Federal EIN: 41-5237617.
 
 ## 🤝 Contributing
 
-Found a bug in a script, or have a mitigation that belongs here? Please fork and submit a focused pull request.
+If you find a bug or have a mitigation to contribute, please fork the repository and submit a focused pull request.
 
 ⚠️ **Do not report unpatched vulnerabilities in a public issue.** Follow our [security policy](../../SECURITY.md) instead. Never send sensitive information through ordinary direct messages or unencrypted email.
 

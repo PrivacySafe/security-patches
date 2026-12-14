@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: CC0-1.0
 # =============================================================================
-# wp2shell, WordPress core pre-authentication RCE: checker, hunter and mitigation  (v1)
+# wp2shell, WordPress core pre-authentication RCE: checker, hunter, and mitigation  (v1)
 # CVE-2026-63030 (REST batch route confusion)
 # CVE-2026-60137 (SQL injection in WP_Query author__not_in)
 #
@@ -9,8 +9,8 @@
 # https://privacysafe.foundation
 # Help and documentation: https://privacysafe.app/docs/security-patches/web-apps/wordpress/
 #
-# Disclosed and fixed on 17 July 2026, exploited in the wild from 20 July, and added to
-# CISA's Known Exploited Vulnerabilities catalog on 21 July. Chained, the two flaws give an
+# Disclosed and fixed on July 17, 2026, exploited in the wild from July 20, and added to
+# CISA's Known Exploited Vulnerabilities catalog on July 21. Chained, the two flaws give an
 # unauthenticated attacker remote code execution on a default WordPress install, with no
 # plugins and no login. Observed attacks create rogue administrator accounts and install
 # webshells.
@@ -97,8 +97,8 @@
 set -uo pipefail
 
 SCRIPT_NAME="wordpress-wp2shell-check.sh"
-SCRIPT_VERSION="1.1.1"
-SCRIPT_DATE="2026-11-29"
+SCRIPT_VERSION="1.1.2"
+SCRIPT_DATE="2026-12-12"
 SELF="$0"
 STATE_DIR="${STATE_DIR:-/var/lib/psf-security-patches/wp2shell}"
 
@@ -136,7 +136,7 @@ while (($#)); do
     esac
 done
 set -- "${_psf_a[@]+"${_psf_a[@]}"}"; unset _psf_a
-case "$_PSF_FMT" in text|jsonl) ;; *) echo "--output: unknown format '$_PSF_FMT' (text or jsonl; psf-report renders Markdown, HTML and PDF)" >&2; exit 2 ;; esac
+case "$_PSF_FMT" in text|jsonl) ;; *) echo "--output: unknown format '$_PSF_FMT' (text or jsonl; psf-report renders Markdown, HTML, and PDF)" >&2; exit 2 ;; esac
 _PSF_CMD=""; for _psf_x in "$@"; do [[ "$_psf_x" == -* ]] || { _PSF_CMD="$_psf_x"; break; }; done; unset _psf_x
 
 # A command that changes the host is refused in read-only mode, whatever else it is asked to do.
@@ -166,7 +166,7 @@ if [[ "$_PSF_FMT" == jsonl ]]; then
            esac ;;
     esac; unset _psf_d _psf_c _psf_g
 
-    _psf_s() {   # a JSON string: escapes, newlines kept, color codes and other control characters dropped
+    _psf_s() {   # a JSON string: escapes, newlines kept, color codes, and other control characters dropped
         local s="$1"
         while [[ "$s" =~ $'\e'\[[0-9\;]*[A-Za-z] ]]; do s="${s/"${BASH_REMATCH[0]}"/}"; done
         s="${s//\\/\\\\}"; s="${s//\"/\\\"}"; s="${s//$'\n'/\\n}"; s="${s//$'\r'/}"; s="${s//$'\t'/\\t}"
@@ -399,7 +399,7 @@ cmd_check() {
         sqli="$(sqli_fix_in_source "$root")"; batch="$(batch_fix_in_source "$root")"
         case "$st" in
             notaffected) ok "${ver} is older than 6.8.0: not affected"; continue ;;
-            unknown)     caution "cannot parse version '${ver}': check it against 6.8.6, 6.9.5 and 7.0.2"; rc=1; continue ;;
+            unknown)     caution "cannot parse version '${ver}': check it against 6.8.6, 6.9.5, and 7.0.2"; rc=1; continue ;;
         esac
         # decide from the source first: a backport changes the files, not always the version
         if [[ "$st" == fixed ]]; then
@@ -450,7 +450,7 @@ cmd_check() {
         info "No exposed WordPress found (${found} checked)."
     else
         warn "Exposed WordPress found. Update core: wp core update (6.8.6, 6.9.5, 7.0.2 or newer on your branch)."
-        inf "Because this was exploited at scale, if an affected install was reachable from the internet after 17 July 2026, run: $0 hunt"
+        inf "Because this was exploited at scale, if an affected install was reachable from the internet after July 17, 2026, run: $0 hunt"
         inf "Advisories: https://wordpress.org/news/ and https://www.cve.org/CVERecord?id=CVE-2026-63030"
     fi
     return "$rc"
@@ -780,7 +780,7 @@ main() {
     case "$CMD" in -V|--version|version) echo "${SCRIPT_NAME} ${SCRIPT_VERSION} (${SCRIPT_DATE})"; exit 0 ;; esac
     case "$CMD" in -h|--help|help) print_help; exit 0 ;; esac
     echo "${SCRIPT_NAME} ${SCRIPT_VERSION} (${SCRIPT_DATE}) - ${CMD} on $(hostname 2>/dev/null || echo '?') at $(date -u +%FT%TZ)"
-    echo "CVE-2026-63030 and CVE-2026-60137 (wp2shell); fixed in WordPress 6.8.6, 6.9.5 and 7.0.2"
+    echo "CVE-2026-63030 and CVE-2026-60137 (wp2shell); fixed in WordPress 6.8.6, 6.9.5, and 7.0.2"
     case "$CMD" in
         check) cmd_check "$@" ;;
         hunt)  cmd_hunt "$@" ;;
@@ -811,6 +811,10 @@ lock_for_change() {
     command -v flock >/dev/null 2>&1 || return 0
     lk_dir="${STATE_DIR:-/var/lib/psf-security-patches/${SCRIPT_NAME%.sh}}"
     { mkdir -p "$lk_dir" && [[ -w "$lk_dir" ]]; } 2>/dev/null || return 0
+    if [[ "${_PSF_FMT:-}" == jsonl ]]; then   # --output jsonl: take the lock in this run, so its records are kept
+        { exec {lk_rc}>>"$lk_dir/.lock" && flock -w "${PSF_LOCK_WAIT:-30}" "$lk_rc"; } 2>/dev/null || die "another run of ${SCRIPT_NAME} that changes this host is still in progress after ${PSF_LOCK_WAIT:-30} seconds (lock: $lk_dir/.lock): wait for it to finish, then run it again"
+        PSF_LOCK_HELD=1; return 0
+    fi
     lk_rc=0; PSF_LOCK_HELD=1 flock -o -E 99 -w "${PSF_LOCK_WAIT:-30}" "$lk_dir/.lock" "${BASH:-bash}" "$0" "$@" || lk_rc=$?   # || keeps set -e from stopping here
     [[ $lk_rc -eq 99 ]] && die "another run of ${SCRIPT_NAME} that changes this host is still in progress after ${PSF_LOCK_WAIT:-30} seconds (lock: $lk_dir/.lock): wait for it to finish, then run it again"
     exit "$lk_rc"

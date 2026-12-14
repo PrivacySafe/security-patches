@@ -1,5 +1,5 @@
 Example security check report: Signs of compromise
-4 run(s) on 2 host(s) (db1.example, web1.example); generated 2026-11-25 06:01 UTC
+4 runs on 2 hosts (db1.example, web1.example); generated 2026-11-25 06:01 UTC
   web1.example magento-check 4.1.0        check  findings   crit 2  warn 5
   web1.example nginx-oct2026-check 1.1.0  check  clean      crit 0  warn 0  (nothing to check here)
   db1.example  expat-check 1.2.0          check  findings   crit 3  warn 1

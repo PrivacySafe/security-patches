@@ -8,20 +8,20 @@ Part of the [PrivacySafe Security Patches](../../README.md) collection.
 
 **Script:** [`servers/vmware/vcenter-dirsvc-check.sh`](vcenter-dirsvc-check.sh)
 
-Anyone who can reach vCenter's directory service, the single sign-on port 2012, can get an administrator session without a password. A suspected China-nexus group, ARMORY CASTLE (formerly UNC5221), used it from early September with a tool Mandiant calls BONESAW: it created an SSO administrator account and copied vCenter's directory database, which holds the key that signs login tokens, so the attackers could forge a login for any user. CISA added it to its Known Exploited Vulnerabilities catalog on 20 November 2026.
+Anyone who can reach vCenter's directory service, the single sign-on port 2012, can get an administrator session without a password. A suspected China-nexus group, ARMORY CASTLE (formerly UNC5221), used it from early September with a tool Mandiant calls BONESAW: it created an SSO administrator account and copied vCenter's directory database, which holds the key that signs login tokens, so the attackers could forge a login for any user. CISA added it to its Known Exploited Vulnerabilities catalog on Nov. 20, 2026.
 
 vCenter is an appliance on Photon OS. This tool asks each vCenter for its version over its web API, the way the vSphere client does before logging in, from any GNU/Linux machine; or runs on the appliance itself.
 
 | | |
 |---|---|
-| CVE | CVE-2026-123890 (VMSA-2026-0009, 19 November 2026) |
+| CVE | CVE-2026-123890 (VMSA-2026-0009, Nov. 19, 2026) |
 | Severity | 9.8 Critical (CVSS 3.1) |
-| Affected | vCenter 8.0, 9.0 and 9.1 before the fixed builds, the vCenter inside VMware Cloud Foundation 5.x, vSphere Foundation and Telco Cloud, and 7.0; Broadcom says to presume 6.5 and 6.7 affected. ESX is not affected |
+| Affected | vCenter 8.0, 9.0, and 9.1 before the fixed builds, the vCenter inside VMware Cloud Foundation 5.x, vSphere Foundation and Telco Cloud, and 7.0; Broadcom says to presume 6.5 and 6.7 affected. ESX is not affected |
 | Fixed | 9.1.1.0200 (build 25901347), 9.0.2.0200 (build 25901331), 8.0 Update 3m (8.0.3.01200, build 25934264); VCF 5.x through 5.2.5; Telco Cloud per Broadcom KB 463116. No public fix for 7.0 (extended-support customers ask Broadcom) |
 | Workaround | None from Broadcom. Mandiant recommends a default-deny firewall that lets only trusted hosts reach ports 2012 and 443 |
-| Exploited | Yes, since early September 2026 (Mandiant); CISA due date for US agencies 23 November 2026 |
+| Exploited | Yes, since early September 2026 (Mandiant); CISA due date for U.S. agencies Nov. 23, 2026 |
 
-The same advisory fixes four lesser bugs that need an account or local access, in SDDC Manager (CVE-2026-123891, CVE-2026-123892, CVE-2026-123893; fixed in 9.1.1.0200, 9.0.2.0100 and 5.2.5) and VMware Tools for Windows (CVE-2026-123894; fixed in 13.1.5 and 12.5.5).
+The same advisory fixes four lesser bugs that need an account or local access, in SDDC Manager (CVE-2026-123891, CVE-2026-123892, CVE-2026-123893; fixed in 9.1.1.0200, 9.0.2.0100, and 5.2.5) and VMware Tools for Windows (CVE-2026-123894; fixed in 13.1.5 and 12.5.5).
 
 ## Quick start
 
@@ -81,30 +81,30 @@ A patch does not remove an attacker who is already in. Look for single sign-on a
 - Broadcom's patches are cumulative, so a later build also fixes it. Heads-up from Broadcom: 8.0 U3m and 9.0.2.0200 block upgrades to VCF 9.1.1, so patch now and wait for 9.1.2 before that upgrade.
 - `mitigate` changes only the appliance's own firewall. A network firewall in front of vCenter is the lasting form of the same protection.
 
-Sources: Broadcom [VMSA-2026-0009](https://support.broadcom.com/web/ecx/support-content-notification/-/external/content/SecurityAdvisories/0/39495) and its [FAQ](https://github.com/vmware/vcf-security-and-compliance-guidelines/blob/main/security-advisories/vmsa-2026-0009/README.md), Broadcom [KB 326316](https://knowledge.broadcom.com/external/article/326316/build-numbers-and-versions-of-vmware-vce.html) (build numbers), [KB 463116](https://knowledge.broadcom.com/external/article/463116) (Telco Cloud), Mandiant's [ARMORY CASTLE report](https://cloud.google.com/blog/topics/threat-intelligence/armory-castle-exploits-vsphere), and the [CISA KEV entry](https://www.cisa.gov/known-exploited-vulnerabilities-catalog?field_cve=CVE-2026-123890). Status current on 23 November 2026.
+Sources: Broadcom [VMSA-2026-0009](https://support.broadcom.com/web/ecx/support-content-notification/-/external/content/SecurityAdvisories/0/39495) and its [FAQ](https://github.com/vmware/vcf-security-and-compliance-guidelines/blob/main/security-advisories/vmsa-2026-0009/README.md), Broadcom [KB 326316](https://knowledge.broadcom.com/external/article/326316/build-numbers-and-versions-of-vmware-vce.html) (build numbers), [KB 463116](https://knowledge.broadcom.com/external/article/463116) (Telco Cloud), Mandiant's [ARMORY CASTLE report](https://cloud.google.com/blog/topics/threat-intelligence/armory-castle-exploits-vsphere), and the [CISA KEV entry](https://www.cisa.gov/known-exploited-vulnerabilities-catalog?field_cve=CVE-2026-123890). Status current on Nov. 23, 2026.
 
 ---
 
 ## ⚠️ Important notice
 
-These scripts are used on our production systems and undergo testing, but they may require adaptation for other environments. Review the source code before running any script, test changes in a non-production environment where possible, and maintain current backups. This software is provided without warranty.
+We test these scripts and use them on our production systems, but they may require adaptation for other environments. Review the source code before running a script, test changes outside production where possible, and maintain current backups. This software is provided without warranty.
 
 ## 🏛️ Support PrivacySafe Foundation
 
 [PrivacySafe Foundation](https://privacysafe.foundation) is a 501(c)(3) nonprofit public charity supporting Free/Libre and Open Source Software (FLOSS), cybersecurity education, decentralized technology, documentation, standards work, and public-interest privacy and security research.
 
-Security work doesn't stop when a disclosure drops at midnight. If this repository helped you protect your users, please help us keep doing it:
+Security work continues long after a vulnerability is disclosed. If this repository has helped you protect your users, please support our work:
 
 * **[Donate directly to the Foundation](https://privacysafe.foundation)**
 * [Open Collective](https://opencollective.com/privacysafe)
 * [Ko-fi](https://ko-fi.com/R6R1194HN7)
 * [Liberapay](https://liberapay.com/PrivacySafe/donate)
 
-The Foundation website provides options for card donations, PayPal/Venmo, cryptocurrency, checks, and other forms of support. Donations are often tax-deductible in the USA. Federal EIN: 41-5237617.
+The Foundation website accepts donations by card, PayPal, Venmo, cryptocurrency, check, and other methods. Donations may be tax-deductible in the U.S. Federal EIN: 41-5237617.
 
 ## 🤝 Contributing
 
-Found a bug in a script, or have a mitigation that belongs here? Please fork and submit a focused pull request.
+If you find a bug or have a mitigation to contribute, please fork the repository and submit a focused pull request.
 
 ⚠️ **Do not report unpatched vulnerabilities in a public issue.** Follow our [security policy](../../SECURITY.md) instead. Never send sensitive information through ordinary direct messages or unencrypted email.
 

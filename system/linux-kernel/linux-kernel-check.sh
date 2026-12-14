@@ -14,7 +14,7 @@
 # first making that range writable. A local user with CAP_NET_ADMIN who can reach that
 # path can cause memory corruption, a crash, or privilege escalation to root.
 #
-# CISA added it to the Known Exploited Vulnerabilities catalog on 18 September 2026 with
+# CISA added it to the Known Exploited Vulnerabilities catalog on Sept. 18, 2026 with
 # a three-day federal deadline. CVSS 8.8 (NVD, CVSS 3.1); Red Hat scores it 7.5. CWE-787.
 #
 #   Fixed in the stable kernels:
@@ -24,22 +24,23 @@
 #
 # Why this script reads the kernel's origin first. The upstream patch level is in the
 # release string only on kernels that follow the stable series (vanilla, Arch, Alpine,
-# most custom builds). Debian puts it in `uname -v`. Ubuntu, RHEL and its derivatives,
+# most custom builds). Debian puts it in `uname -v`. Ubuntu, RHEL, and its derivatives,
 # SUSE and Amazon Linux backport fixes under release strings that do not say which
 # fixes they carry (for example 6.8.0-45-generic, 5.14.0-503.el9), so a number from
 # them cannot be compared with the table above. For those the vendor changelog is the
 # evidence: the script looks in it for CVE-2026-53266, and points you to the vendor's tracker when
 # it is absent.
 #
-# What the exposure lines mean. The CVE needs an ebtables SNAT rule that rewrites the
-# ARP sender hardware address (the --snat-arp option). Seeing no such rule on the host
-# does NOT make a kernel safe: a local user with CAP_NET_ADMIN inside a user namespace
-# may be able to create one in their own network namespace. The script therefore
-# reports the rules, whether the ebt_snat module is loaded or loadable, and whether
-# unprivileged user namespaces are allowed, as information for you to weigh. That
-# reading is the project's.
+# What the exposure lines mean. The CVE needs an ebtables SNAT rule that
+# rewrites the ARP sender hardware address (the --snat-arp option). Seeing no
+# such rule on the host does not make a kernel safe: a local user with
+# CAP_NET_ADMIN inside a user namespace may be able to create one in their own
+# network namespace. The script therefore reports the rules, whether the
+# ebt_snat module is loaded or loadable, and whether unprivileged user
+# namespaces are allowed, as information for you to weigh. That reading is the
+# project's.
 #
-# This script is read-only.
+# The script makes no changes to the host.
 #
 # Usage:
 #   ./linux-kernel-check.sh [check]
@@ -57,8 +58,8 @@
 set -uo pipefail
 
 SCRIPT_NAME="linux-kernel-check.sh"
-SCRIPT_VERSION="2.1.1"
-SCRIPT_DATE="2026-11-29"
+SCRIPT_VERSION="2.1.3"
+SCRIPT_DATE="2026-12-12"
 SELF="$0"
 
 # ---------- common helpers (the same block is used in every check script) ----
@@ -92,7 +93,7 @@ while (($#)); do
     esac
 done
 set -- "${_psf_a[@]+"${_psf_a[@]}"}"; unset _psf_a
-case "$_PSF_FMT" in text|jsonl) ;; *) echo "--output: unknown format '$_PSF_FMT' (text or jsonl; psf-report renders Markdown, HTML and PDF)" >&2; exit 2 ;; esac
+case "$_PSF_FMT" in text|jsonl) ;; *) echo "--output: unknown format '$_PSF_FMT' (text or jsonl; psf-report renders Markdown, HTML, and PDF)" >&2; exit 2 ;; esac
 _PSF_CMD=""; for _psf_x in "$@"; do [[ "$_psf_x" == -* ]] || { _PSF_CMD="$_psf_x"; break; }; done; unset _psf_x
 
 # A command that changes the host is refused in read-only mode, whatever else it is asked to do.
@@ -122,7 +123,7 @@ if [[ "$_PSF_FMT" == jsonl ]]; then
            esac ;;
     esac; unset _psf_d _psf_c _psf_g
 
-    _psf_s() {   # a JSON string: escapes, newlines kept, color codes and other control characters dropped
+    _psf_s() {   # a JSON string: escapes, newlines kept, color codes, and other control characters dropped
         local s="$1"
         while [[ "$s" =~ $'\e'\[[0-9\;]*[A-Za-z] ]]; do s="${s/"${BASH_REMATCH[0]}"/}"; done
         s="${s//\\/\\\\}"; s="${s//\"/\\\"}"; s="${s//$'\n'/\\n}"; s="${s//$'\r'/}"; s="${s//$'\t'/\\t}"

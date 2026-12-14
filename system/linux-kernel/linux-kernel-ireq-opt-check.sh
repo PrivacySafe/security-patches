@@ -20,10 +20,10 @@
 # Hat scores it lower (5.9, Moderate, draft). AWS reports that researchers have demonstrated
 # unauthenticated remote code execution against a host with a Multipath TCP (MPTCP) listener, and
 # that a crash, a leak of kernel memory or memory corruption are the other outcomes. At the time of
-# AWS's bulletin of 2 November there was no evidence of exploitation in the wild.
+# AWS's bulletin of Nov. 2 there was no evidence of exploitation in the wild.
 #
 # Two things independent, public testing has since added, neither of them from a primary source
-# (CVE record, vendor advisory or the upstream patch) and neither changing whether a kernel below
+# (CVE record, vendor advisory, or the upstream patch) and neither changing whether a kernel below
 # its fixed release is affected:
 #   - The duplicate SYN and the ACK that races it share one 4-tuple, so normal flow affinity
 #     (RSS, RPS, sk_incoming_cpu) puts both on the same CPU, where softirqs run one at a time: no
@@ -44,7 +44,7 @@
 #     5.10.272   5.15.223   6.1.190   6.6.159   6.12.113   6.18.56   7.2.10   7.3
 #   Every release of a branch not in that list (4.4 to 5.9 other than 5.10, 5.11 to 5.14,
 #   5.16 to 6.0, 6.2 to 6.5, 6.7 to 6.11, 6.13 to 6.17, 6.19 to 7.1, and older ones such as
-#   4.14, 4.19 and 5.4) has no upstream fix. Vendors that maintain such a branch backport it.
+#   4.14, 4.19, and 5.4) has no upstream fix. Vendors that maintain such a branch backport it.
 #
 # Why this script reads the kernel's origin first. The upstream patch level is in the release
 # string only on kernels that follow the stable series (vanilla, Arch, Alpine, most custom
@@ -63,10 +63,10 @@
 # or later listen with MPTCP by default when the kernel allows it; GODEBUG=multipathtcp=0 turns
 # that off for one program. The only complete remedy is a patched kernel and a reboot.
 #
-# Distributions. Debian, Ubuntu, Trisquel and their derivatives come first: the exact update
+# Distributions. Debian, Ubuntu, Trisquel, and their derivatives come first: the exact update
 # command, the apt evidence and the vendor tracker. RHEL, Alma, Rocky, Fedora, CloudLinux, Oracle
 # Linux and Amazon Linux come next, ready to use: the dnf (or yum) advisory check, `needs-restarting`,
-# the right kernel package on Amazon Linux 2023 (kernel, kernel6.12 or kernel6.18), and nftables rather
+# the right kernel package on Amazon Linux 2023 (kernel, kernel6.12, or kernel6.18), and nftables rather
 # than the iptables front end that has no u32 match. SUSE, Arch and Alpine get the command and the
 # tracker, nothing more. A fixed kernel that is already installed but not running is reported as such.
 #
@@ -135,7 +135,7 @@
 #      KERNEL_MODULES_FILE, KERNEL_PROC_SYS    override /proc/modules and /proc/sys
 #      KERNEL_PROTOCOLS_FILE   override /proc/net/protocols (the MPTCP socket count)
 #      KERNEL_BUILTIN_FILE   override /lib/modules/<release>/modules.builtin
-#      KERNEL_LOG_FILES   kernel log files for hunt, instead of dmesg, journalctl -k and the
+#      KERNEL_LOG_FILES   kernel log files for hunt, instead of dmesg, journalctl -k, and the
 #                         usual /var/log files
 #      KERNEL_INSTALLED_RELEASES   the kernel releases installed, instead of /lib/modules/*
 #      OS_RELEASE_FILE   instead of /etc/os-release
@@ -146,8 +146,8 @@
 set -uo pipefail
 
 SCRIPT_NAME="linux-kernel-ireq-opt-check.sh"
-SCRIPT_VERSION="1.1.1"
-SCRIPT_DATE="2026-11-29"
+SCRIPT_VERSION="1.1.2"
+SCRIPT_DATE="2026-12-12"
 SELF="$0"
 STATE_DIR="${STATE_DIR:-/var/lib/psf-security-patches/linux-kernel-ireq-opt}"
 CVE="CVE-2026-98432"
@@ -183,7 +183,7 @@ while (($#)); do
     esac
 done
 set -- "${_psf_a[@]+"${_psf_a[@]}"}"; unset _psf_a
-case "$_PSF_FMT" in text|jsonl) ;; *) echo "--output: unknown format '$_PSF_FMT' (text or jsonl; psf-report renders Markdown, HTML and PDF)" >&2; exit 2 ;; esac
+case "$_PSF_FMT" in text|jsonl) ;; *) echo "--output: unknown format '$_PSF_FMT' (text or jsonl; psf-report renders Markdown, HTML, and PDF)" >&2; exit 2 ;; esac
 _PSF_CMD=""; for _psf_x in "$@"; do [[ "$_psf_x" == -* ]] || { _PSF_CMD="$_psf_x"; break; }; done; unset _psf_x
 
 # A command that changes the host is refused in read-only mode, whatever else it is asked to do.
@@ -213,7 +213,7 @@ if [[ "$_PSF_FMT" == jsonl ]]; then
            esac ;;
     esac; unset _psf_d _psf_c _psf_g
 
-    _psf_s() {   # a JSON string: escapes, newlines kept, color codes and other control characters dropped
+    _psf_s() {   # a JSON string: escapes, newlines kept, color codes, and other control characters dropped
         local s="$1"
         while [[ "$s" =~ $'\e'\[[0-9\;]*[A-Za-z] ]]; do s="${s/"${BASH_REMATCH[0]}"/}"; done
         s="${s//\\/\\\\}"; s="${s//\"/\\\"}"; s="${s//$'\n'/\\n}"; s="${s//$'\r'/}"; s="${s//$'\t'/\\t}"
@@ -793,7 +793,7 @@ cmd_check() {
     else
         warn "The running kernel is affected by ${CVE}, or a fix could not be confirmed. Update to your vendor's fixed kernel and reboot: that is the only complete remedy."
         update_advice "$fam" "$fid" "$fvid" "$rel"
-        inf "Upstream first fixed releases: 5.10.272, 5.15.223, 6.1.190, 6.6.159, 6.12.113, 6.18.56, 7.2.10 and 7.3"
+        inf "Upstream first fixed releases: 5.10.272, 5.15.223, 6.1.190, 6.6.159, 6.12.113, 6.18.56, 7.2.10, and 7.3"
         inf "Until then, reductions only: mitigate --mptcp (net.mptcp.enabled=0), mitigate --ip-options (drop TCP packets that carry IP options), and no MPTCP listeners (GODEBUG=multipathtcp=0 for Go programs)"
     fi
     return "$rc"

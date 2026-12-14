@@ -11,7 +11,7 @@
 # nginx-ui is a web interface for managing nginx. It has a security control,
 # ValidateConfigFile, that refuses configuration containing directives that can run
 # code or raise privileges (load_module of the njs or Perl modules, js_import,
-# js_content, perl_*, user root). Four advisories published 12 October 2026 describe
+# js_content, perl_*, user root). Four advisories published Oct. 12, 2026 describe
 # ways around that control for a logged-in user. Where nginx loads the njs, Perl or
 # Lua module (the official Docker image does), the injected configuration runs code
 # in the nginx worker.
@@ -44,7 +44,7 @@
 #      consistent with 2.4.1 or later; it is a string match, so confirm the version
 #      shown in the web interface.
 #
-# This script is read-only.
+# The script makes no changes to the host.
 #
 # Usage:
 #   ./nginx-ui-check.sh [command]
@@ -72,8 +72,8 @@
 set -uo pipefail
 
 SCRIPT_NAME="nginx-ui-check.sh"
-SCRIPT_VERSION="2.1.1"
-SCRIPT_DATE="2026-11-29"
+SCRIPT_VERSION="2.1.3"
+SCRIPT_DATE="2026-12-12"
 SELF="$0"
 
 # ---------- common helpers (the same block is used in every check script) ----
@@ -107,7 +107,7 @@ while (($#)); do
     esac
 done
 set -- "${_psf_a[@]+"${_psf_a[@]}"}"; unset _psf_a
-case "$_PSF_FMT" in text|jsonl) ;; *) echo "--output: unknown format '$_PSF_FMT' (text or jsonl; psf-report renders Markdown, HTML and PDF)" >&2; exit 2 ;; esac
+case "$_PSF_FMT" in text|jsonl) ;; *) echo "--output: unknown format '$_PSF_FMT' (text or jsonl; psf-report renders Markdown, HTML, and PDF)" >&2; exit 2 ;; esac
 _PSF_CMD=""; for _psf_x in "$@"; do [[ "$_psf_x" == -* ]] || { _PSF_CMD="$_psf_x"; break; }; done; unset _psf_x
 
 # A command that changes the host is refused in read-only mode, whatever else it is asked to do.
@@ -137,7 +137,7 @@ if [[ "$_PSF_FMT" == jsonl ]]; then
            esac ;;
     esac; unset _psf_d _psf_c _psf_g
 
-    _psf_s() {   # a JSON string: escapes, newlines kept, color codes and other control characters dropped
+    _psf_s() {   # a JSON string: escapes, newlines kept, color codes, and other control characters dropped
         local s="$1"
         while [[ "$s" =~ $'\e'\[[0-9\;]*[A-Za-z] ]]; do s="${s/"${BASH_REMATCH[0]}"/}"; done
         s="${s//\\/\\\\}"; s="${s//\"/\\\"}"; s="${s//$'\n'/\\n}"; s="${s//$'\r'/}"; s="${s//$'\t'/\\t}"
@@ -531,7 +531,7 @@ main() {
     case "$CMD" in -V|--version|version) echo "${SCRIPT_NAME} ${SCRIPT_VERSION} (${SCRIPT_DATE})"; exit 0 ;; esac
     case "$CMD" in -h|--help|help) print_help; exit 0 ;; esac
     echo "${SCRIPT_NAME} ${SCRIPT_VERSION} (${SCRIPT_DATE}) - ${CMD} on $(hostname 2>/dev/null || echo '?') at $(date -u +%FT%TZ)"
-    echo "CVE-2026-84316, CVE-2026-84317, CVE-2026-84318 and CVE-2026-84319 (nginx-ui restricted-directive bypass); fixed in 2.4.1"
+    echo "CVE-2026-84316, CVE-2026-84317, CVE-2026-84318, and CVE-2026-84319 (nginx-ui restricted-directive bypass); fixed in 2.4.1"
     case "$CMD" in
         check) cmd_check "$@" ;;
         hunt)  cmd_hunt "$@" ;;

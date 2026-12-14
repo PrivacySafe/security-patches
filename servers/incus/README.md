@@ -15,8 +15,8 @@ Incus is a system container and virtual machine manager. All three flaws let a c
 | Advisory | GHSA-hpjh-q53p-f27r | GHSA-579w-c4rw-c8q3 | GHSA-4cph-ccqv-hm3c |
 | Severity | Critical, CVSS 4.0 9.4 | Critical, CVSS 4.0 9.4 | High, 8.5 |
 | Affected | 7.0.0 before 7.0.2, and 7.1.0 before 7.5.0 (6.x is not affected) | before 6.0.7, 6.1.0 before 7.0.2, and 7.1.0 before 7.5.0 | 7.3.0 before 7.5.0 |
-| Fixed | 7.0.2 and 7.5.0 | 6.0.7, 7.0.2 and 7.5.0 | 7.5.0 |
-| What | Importing an instance backup validates the instance and snapshot names but not the names of the dependent custom volumes in the backup's `index.yaml`, which become path segments on the host. Any client allowed to create instances in a project can make the daemon create root-owned directories with attacker-controlled content at arbitrary host paths | When receiving an instance or volume by migration (copy, move, refresh, push or pull) through rsync or an optimized btrfs transfer, a malicious source can plant a symlink (`rootfs` pointing at `/`) and write through it as root. Optimized **ZFS** transfers are **not** affected | A user of a restricted project can set `block.create_options` through volume update, copy and move operations and inject arguments into `mkfs`, which runs as root |
+| Fixed | 7.0.2 and 7.5.0 | 6.0.7, 7.0.2, and 7.5.0 | 7.5.0 |
+| What | Importing an instance backup validates the instance and snapshot names but not the names of the dependent custom volumes in the backup's `index.yaml`, which become path segments on the host. Any client allowed to create instances in a project can make the daemon create root-owned directories with attacker-controlled content at arbitrary host paths | When receiving an instance or volume by migration (copy, move, refresh, push, or pull) through rsync or an optimized btrfs transfer, a malicious source can plant a symlink (`rootfs` pointing at `/`) and write through it as root. Optimized **ZFS** transfers are **not** affected | A user of a restricted project can set `block.create_options` through volume update, copy and move operations and inject arguments into `mkfs`, which runs as root |
 | Needs | A client allowed to create instances | A client allowed to create an instance or custom volume, **or** any server a target is told to copy or move from | A restricted project |
 
 The project's own release notes list many other critical project-escape advisories fixed in earlier releases this year (in 7.3 and before), so moving to a current release fixes those too. Treat a restricted project as a security boundary only on a release that has these fixes.
@@ -86,24 +86,24 @@ Upgrade to 7.5.0, or to 7.0.2 (the 7.0 LTS) or 6.0.7 (the 6.0 LTS) at the least.
 
 ## ⚠️ Important notice
 
-These scripts are used on our production systems and undergo testing, but they may require adaptation for other environments. Review the source code before running any script, test changes in a non-production environment where possible, and maintain current backups. This software is provided without warranty.
+We test these scripts and use them on our production systems, but they may require adaptation for other environments. Review the source code before running a script, test changes outside production where possible, and maintain current backups. This software is provided without warranty.
 
 ## 🏛️ Support PrivacySafe Foundation
 
 [PrivacySafe Foundation](https://privacysafe.foundation) is a 501(c)(3) nonprofit public charity supporting Free/Libre and Open Source Software (FLOSS), cybersecurity education, decentralized technology, documentation, standards work, and public-interest privacy and security research.
 
-Security work doesn't stop when a disclosure drops at midnight. If this repository helped you protect your users, please help us keep doing it:
+Security work continues long after a vulnerability is disclosed. If this repository has helped you protect your users, please support our work:
 
 * **[Donate directly to the Foundation](https://privacysafe.foundation)**
 * [Open Collective](https://opencollective.com/privacysafe)
 * [Ko-fi](https://ko-fi.com/R6R1194HN7)
 * [Liberapay](https://liberapay.com/PrivacySafe/donate)
 
-The Foundation website provides options for card donations, PayPal/Venmo, cryptocurrency, checks, and other forms of support. Donations are often tax-deductible in the USA. Federal EIN: 41-5237617.
+The Foundation website accepts donations by card, PayPal, Venmo, cryptocurrency, check, and other methods. Donations may be tax-deductible in the U.S. Federal EIN: 41-5237617.
 
 ## 🤝 Contributing
 
-Found a bug in a script, or have a mitigation that belongs here? Please fork and submit a focused pull request.
+If you find a bug or have a mitigation to contribute, please fork the repository and submit a focused pull request.
 
 ⚠️ **Do not report unpatched vulnerabilities in a public issue.** Follow our [security policy](../../SECURITY.md) instead. Never send sensitive information through ordinary direct messages or unencrypted email.
 

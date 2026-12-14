@@ -8,11 +8,11 @@ Part of the [PrivacySafe Security Patches](../../README.md) collection.
 
 **Script:** [`web-apps/apache-roller/apache-roller-xmlrpc-check.sh`](apache-roller-xmlrpc-check.sh)
 
-CVE-2026-129448, published 17 November 2026 by the Apache Software Foundation, found by n0mi1k and reported by Matt Raible: critical (CVSS 3.1 9.8, CWE-502 Deserialization of Untrusted Data), unauthenticated remote code execution in Apache Roller through the `/roller-services/xmlrpc` endpoint. It is the same underlying flaw as CVE-2026-82384 (published September 2026), which named only Roller 6.1.5 as affected; the November advisory widens the affected range back to 4.0.0 and reports active exploitation. CISA added it to the Known Exploited Vulnerabilities catalog on 20 November 2026.
+CVE-2026-129448, published Nov. 17, 2026 by the Apache Software Foundation, found by n0mi1k and reported by Matt Raible: critical (CVSS 3.1 9.8, CWE-502 Deserialization of Untrusted Data), unauthenticated remote code execution in Apache Roller through the `/roller-services/xmlrpc` endpoint. It is the same underlying flaw as CVE-2026-82384 (published September 2026), which named only Roller 6.1.5 as affected; the November advisory widens the affected range back to 4.0.0 and reports active exploitation. CISA added it to the Known Exploited Vulnerabilities catalog on Nov. 20, 2026.
 
 Roller's XML-RPC servlet, which serves the legacy Blogger and MetaWeblog APIs, ships with the underlying XML-RPC library's `enabledForExtensions` option set to `true`, so it accepts a non-standard vendor value type carrying a base64-encoded Java-serialized object, and deserializes it before any authentication check runs. A suitable class on the server's classpath turns one unauthenticated `POST /roller-services/xmlrpc` into code execution. The servlet mapping for that path ships in every affected release regardless of application settings, and critically, Roller's own admin-UI toggle for XML-RPC (`webservices.enableXmlRpc`) does **not** gate this servlet on an unpatched install: the deserialization happens before that setting is ever read, so an administrator who believed they'd turned XML-RPC off was not protected.
 
-Fixed in Apache Roller 6.1.6 (11 November 2026), which disables the vendor extension types outright and adds a new servlet filter, `XmlRpcEnabledFilter`, that finally makes the admin-UI toggle work as expected. Roller 6.1.7, the current release, also fixes CVE-2026-123374 (an unrelated deserialization bug in weblog update ping responses) and 15 further, lower-severity issues this script does not audit for; upgrading past 6.1.6 to 6.1.7 is worth doing for those alone.
+Fixed in Apache Roller 6.1.6 (Nov. 11, 2026), which disables the vendor extension types outright and adds a new servlet filter, `XmlRpcEnabledFilter`, that finally makes the admin-UI toggle work as expected. Roller 6.1.7, the current release, also fixes CVE-2026-123374 (an unrelated deserialization bug in weblog update ping responses) and 15 further, lower-severity issues this script does not audit for; upgrading past 6.1.6 to 6.1.7 is worth doing for those alone.
 
 `check` and `hunt` change nothing and need no privilege. `mitigate` and `rollback` change the host and require root (or whatever account owns the deployed webapp directory), stopping with a clear message otherwise. `check` finds every Tomcat instance this host has, the same discovery this collection's `tomcat-oct2026-check.sh` uses: explicit `CATALINA_HOME`/`CATALINA_BASE`, every running Java process's `-Dcatalina.home=`/`-Dcatalina.base=` (which also catches an install at a non-default path, and a `CATALINA_BASE` whose `webapps/` does not live under its `CATALINA_HOME` in a multi-instance setup), then the usual filesystem locations as a fallback for an install that is not currently running. It walks each instance's `webapps/*/WEB-INF/web.xml` (plus `ROLLER_WEBXML` for an explicit path) for any `web.xml` carrying the `/roller-services/xmlrpc` servlet mapping, and reports, per install: whether `enabledForExtensions` is on, whether the mapping is still live, and whether the post-fix `XmlRpcEnabledFilter` is present. That filter's presence is this script's one reliable signal for "patched 6.1.6 or later": a deployed WAR does not reliably carry its own version number anywhere on disk, so rather than guess at a version string, `check` treats the fix's own code as the signal. `hunt` greps readable Tomcat/web-server access logs for `POST` requests to the endpoint; a match only shows something used the route, not that it carried the malicious payload, since a legitimate Blogger/MetaWeblog client logs the same way.
 
@@ -54,24 +54,24 @@ What this script cannot do: upgrade Roller, or tell you whether a deserializatio
 
 ## ⚠️ Important notice
 
-These scripts are used on our production systems and undergo testing, but they may require adaptation for other environments. Review the source code before running any script, test changes in a non-production environment where possible, and maintain current backups. This software is provided without warranty.
+We test these scripts and use them on our production systems, but they may require adaptation for other environments. Review the source code before running a script, test changes outside production where possible, and maintain current backups. This software is provided without warranty.
 
 ## 🏛️ Support PrivacySafe Foundation
 
 [PrivacySafe Foundation](https://privacysafe.foundation) is a 501(c)(3) nonprofit public charity supporting Free/Libre and Open Source Software (FLOSS), cybersecurity education, decentralized technology, documentation, standards work, and public-interest privacy and security research.
 
-Security work doesn't stop when a disclosure drops at midnight. If this repository helped you protect your users, please help us keep doing it:
+Security work continues long after a vulnerability is disclosed. If this repository has helped you protect your users, please support our work:
 
 * **[Donate directly to the Foundation](https://privacysafe.foundation)**
 * [Open Collective](https://opencollective.com/privacysafe)
 * [Ko-fi](https://ko-fi.com/R6R1194HN7)
 * [Liberapay](https://liberapay.com/PrivacySafe/donate)
 
-The Foundation website provides options for card donations, PayPal/Venmo, cryptocurrency, checks, and other forms of support. Donations are often tax-deductible in the USA. Federal EIN: 41-5237617.
+The Foundation website accepts donations by card, PayPal, Venmo, cryptocurrency, check, and other methods. Donations may be tax-deductible in the U.S. Federal EIN: 41-5237617.
 
 ## 🤝 Contributing
 
-Found a bug in a script, or have a mitigation that belongs here? Please fork and submit a focused pull request.
+If you find a bug or have a mitigation to contribute, please fork the repository and submit a focused pull request.
 
 ⚠️ **Do not report unpatched vulnerabilities in a public issue.** Follow our [security policy](../../SECURITY.md) instead. Never send sensitive information through ordinary direct messages or unencrypted email.
 

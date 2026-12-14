@@ -10,14 +10,14 @@
 #
 # Read-only. Changes nothing; root is optional but sees more.
 #
-# On 23 Oct 2026 PHP announced CVE-2026-115560: remote code execution through
+# On Oct. 23, 2026 PHP announced CVE-2026-115560: remote code execution through
 # session upload progress when three things line up:
 #
 #   1. session.serialize_handler is php_binary or php_serialize in config,
 #   2. application code switches it to "php" at runtime before session_start(),
 #   3. session.upload_progress.enabled is still on.
 #
-# PHP shipped the fix on 19 November 2026, in 8.2.36, 8.3.37, 8.4.28 and
+# PHP shipped the fix on Nov. 19, 2026, in 8.2.36, 8.3.37, 8.4.28 and
 # 8.5.13 (part of a broader 18-CVE release; see runtimes/php/README.md and
 # php2shell-mitigate.sh for the rest, including CVE-2026-129289, a critical
 # PHP-FPM request-smuggling RCE this script does not cover). Until every
@@ -49,8 +49,8 @@
 # =============================================================================
 set -euo pipefail
 
-SCRIPT_VERSION="1.4.1"
-SCRIPT_DATE="2026-11-29"
+SCRIPT_VERSION="1.4.2"
+SCRIPT_DATE="2026-12-12"
 case "${1:-}" in
   -V|--version|version) echo "php-session-audit.sh ${SCRIPT_VERSION} (${SCRIPT_DATE})"; exit 0 ;;
   -h|--help) awk 'f && /^# =+$/ {exit} f {sub(/^# ?/, ""); print} /^# =+$/ {f=1}' "$0"; exit 0 ;;
@@ -63,11 +63,11 @@ SCAN_DEPTH="${SCAN_DEPTH:-10}"
 CVE="CVE-2026-115560"
 declare -A PATCHED_115560_DEFAULT=([8.2]=8.2.36 [8.3]=8.3.37 [8.4]=8.4.28 [8.5]=8.5.13)
 patched_115560_ver() { local n="PATCHED_115560_${1/./_}"; echo "${!n:-${PATCHED_115560_DEFAULT[$1]:-}}"; }
-# CVE-2026-126714 ("phpAfterShell", depthfirst, 19 Nov 2026): the same
+# CVE-2026-126714 ("phpAfterShell", depthfirst, Nov. 19, 2026): the same
 # upload-progress callback writes the Session file non-atomically; killing
 # the worker mid-write can splice two Sessions into one the next request
 # trusts. CVE-2026-115560's fix did not close this per depthfirst's own
-# affected-version table (dated 19 Nov 2026), which lists every current PHP
+# affected-version table (dated Nov. 19, 2026), which lists every current PHP
 # branch as vulnerable, the builds below included; no release is known to
 # fix it. The array is intentionally empty; fill in PATCHED_126714_X_Y
 # yourself only once you've confirmed a real fix, not from a changelog CVE
@@ -103,7 +103,7 @@ while (($#)); do
     esac
 done
 set -- "${_psf_a[@]+"${_psf_a[@]}"}"; unset _psf_a
-case "$_PSF_FMT" in text|jsonl) ;; *) echo "--output: unknown format '$_PSF_FMT' (text or jsonl; psf-report renders Markdown, HTML and PDF)" >&2; exit 2 ;; esac
+case "$_PSF_FMT" in text|jsonl) ;; *) echo "--output: unknown format '$_PSF_FMT' (text or jsonl; psf-report renders Markdown, HTML, and PDF)" >&2; exit 2 ;; esac
 _PSF_CMD=""; for _psf_x in "$@"; do [[ "$_psf_x" == -* ]] || { _PSF_CMD="$_psf_x"; break; }; done; unset _psf_x
 
 # A command that changes the host is refused in read-only mode, whatever else it is asked to do.
@@ -133,7 +133,7 @@ if [[ "$_PSF_FMT" == jsonl ]]; then
            esac ;;
     esac; unset _psf_d _psf_c _psf_g
 
-    _psf_s() {   # a JSON string: escapes, newlines kept, color codes and other control characters dropped
+    _psf_s() {   # a JSON string: escapes, newlines kept, color codes, and other control characters dropped
         local s="$1"
         while [[ "$s" =~ $'\e'\[[0-9\;]*[A-Za-z] ]]; do s="${s/"${BASH_REMATCH[0]}"/}"; done
         s="${s//\\/\\\\}"; s="${s//\"/\\\"}"; s="${s//$'\n'/\\n}"; s="${s//$'\r'/}"; s="${s//$'\t'/\\t}"
@@ -403,12 +403,12 @@ shopt -u nullglob
 [[ $RECORDS -gt 0 ]] || inf "no PHP-FPM pools or mod_php found under /etc/php"
 
 step "FPM pools with catch_workers_output on (CVE-2026-129291)"
-# A different CVE from the same 19 November PHP release, unrelated to
+# A different CVE from the same Nov. 19 PHP release, unrelated to
 # sessions: someone who can already run PHP code in an FPM worker can run
 # commands with the FPM master's privileges, commonly root, when a pool has
 # catch_workers_output on. The fix is the same PHP upgrade as CVE-2026-115560
 # above; this step exists because the setting itself is simple to check and
-# worth flagging even for someone who hasn't read PHP's full 19 November
+# worth flagging even for someone who hasn't read PHP's full Nov. 19
 # advisory. This does not mean the host is already compromised: it means the
 # setting removes one more layer if something else lets an attacker run code
 # in a worker first.

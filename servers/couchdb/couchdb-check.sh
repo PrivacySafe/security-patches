@@ -23,12 +23,12 @@
 # gzip decompression bomb on POST /_session. That one needs no credentials, which
 # is why it matters whether the node listens beyond localhost.
 #
-# This script is read-only. It reads the CouchDB version from the release files
-# (releases/start_erl.data), the installed package, and, if you give it URLs, from
-# a single unauthenticated GET of the server's root document. It reads the ini
-# files for the bind address, require_valid_user and how many admin entries
-# exist. It NEVER prints a value from the [admins] section (they are password
-# hashes or passwords).
+# The script makes no changes to the host. It reads the CouchDB version from
+# the release files (releases/start_erl.data), the installed package, and, if
+# you give it URLs, from a single unauthenticated GET of the server's root
+# document. It reads the ini files for the bind address, require_valid_user and
+# how many admin entries exist. It NEVER prints a value from the [admins]
+# section (they are password hashes or passwords).
 #
 # Usage:
 #   ./couchdb-check.sh [command] [URL ...]
@@ -54,8 +54,8 @@
 set -uo pipefail
 
 SCRIPT_NAME="couchdb-check.sh"
-SCRIPT_VERSION="1.1.1"
-SCRIPT_DATE="2026-11-29"
+SCRIPT_VERSION="1.1.3"
+SCRIPT_DATE="2026-12-12"
 SELF="$0"
 
 # ---------- common helpers (the same block is used in every check script) ----
@@ -89,7 +89,7 @@ while (($#)); do
     esac
 done
 set -- "${_psf_a[@]+"${_psf_a[@]}"}"; unset _psf_a
-case "$_PSF_FMT" in text|jsonl) ;; *) echo "--output: unknown format '$_PSF_FMT' (text or jsonl; psf-report renders Markdown, HTML and PDF)" >&2; exit 2 ;; esac
+case "$_PSF_FMT" in text|jsonl) ;; *) echo "--output: unknown format '$_PSF_FMT' (text or jsonl; psf-report renders Markdown, HTML, and PDF)" >&2; exit 2 ;; esac
 _PSF_CMD=""; for _psf_x in "$@"; do [[ "$_psf_x" == -* ]] || { _PSF_CMD="$_psf_x"; break; }; done; unset _psf_x
 
 # A command that changes the host is refused in read-only mode, whatever else it is asked to do.
@@ -119,7 +119,7 @@ if [[ "$_PSF_FMT" == jsonl ]]; then
            esac ;;
     esac; unset _psf_d _psf_c _psf_g
 
-    _psf_s() {   # a JSON string: escapes, newlines kept, color codes and other control characters dropped
+    _psf_s() {   # a JSON string: escapes, newlines kept, color codes, and other control characters dropped
         local s="$1"
         while [[ "$s" =~ $'\e'\[[0-9\;]*[A-Za-z] ]]; do s="${s/"${BASH_REMATCH[0]}"/}"; done
         s="${s//\\/\\\\}"; s="${s//\"/\\\"}"; s="${s//$'\n'/\\n}"; s="${s//$'\r'/}"; s="${s//$'\t'/\\t}"

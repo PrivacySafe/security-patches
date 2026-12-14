@@ -3,21 +3,22 @@
 # =============================================================================
 # PHP2Shell mitigation for PHP-FPM 7.0 through 8.5  (v5)
 # CVE-2026-109618 / CVE-2026-109619, CVE-2026-115560 (session upload
-# progress, fixed 19 Nov 2026), and CVE-2026-126714 ("phpAfterShell",
-# depthfirst, 19 Nov 2026): killing the FPM worker mid-write during the same
+# progress, fixed Nov. 19, 2026), and CVE-2026-126714 ("phpAfterShell",
+# depthfirst, Nov. 19, 2026): killing the FPM worker mid-write during the same
 # upload-progress callback can splice two Session files into one the next
-# request decodes as trusted state. CVE-2026-115560's fix changed which
-# syscall ordering is used but, per depthfirst's own affected-version table,
-# did not close the underlying race; no release is known to fix it as of
-# this script's writing. The mitigation is the same for all three: keep
-# session.upload_progress off. See the UPLOAD_CVE2/PATCHED_126714 section
-# below and php/README.md.
+# request decodes as trusted state. CVE-2026-115560's fix changed which syscall
+# ordering is used but, per depthfirst's own affected-version table, did not
+# close the underlying race; no release is known to fix it when this manual was
+# published. The mitigation is the same for all three: keep
+# session.upload_progress off. See the UPLOAD_CVE2/PATCHED_126714 section below
+# and php/README.md.
 #
 # If this software is helpful, consider a donation to our 501c3 nonprofit:
 # https://privacysafe.foundation
 # Help and documentation: https://privacysafe.app/docs/security-patches/runtimes/php/
 #
-# This script was released ahead of patches for two 0day vulns in php.
+# This script was released before patches were available for two zero-day
+# vulnerabilities in PHP.
 #
 # Usage (as root):
 #   ./php2shell-mitigate.sh [command] [--php X.Y] [--force] [--ignore-env]
@@ -31,8 +32,8 @@
 #   status           mitigation state and recent AppArmor events
 #   hunt             read-only: scan logs for signs of exploitation or the
 #                    memory-corruption crashes these bugs cause, plus the
-#                    request, source-address, proof-file and live process
-#                    indicators from the 24 October 2026 phpot honeypot
+#                    request, source-address, proof-file, and live process
+#                    indicators from the Oct. 24, 2026 phpot honeypot
 #                    report (https://github.com/0x4D31/honeypot-data/blob/main/reports/php2shell/2026-10-24-confirmed-rce.md):
 #                    both request fingerprint forms, leak-sized
 #                    responses, TCP peers of flagged processes, auditd events
@@ -74,13 +75,13 @@
 #   FIXED_BUILDS="7.4.33-1+deb11u9"    extra fixed distro builds (backports)
 #   PATCHED_X_Y=<version>              first fixed upstream release for branch
 #                                      X.Y, e.g. PATCHED_8_4=8.4.27. Defaults:
-#                                      8.2.35 8.3.36 8.4.27 8.5.12 (21 Oct 2026).
+#                                      8.2.35 8.3.36 8.4.27 8.5.12 (Oct. 21, 2026).
 #                                      7.0-8.1 get no upstream fix: only a
 #                                      distro/PPA changelog listing both CVEs
 #                                      counts as patched.
 #   PATCHED_115560_X_Y=<version>       first release fixing CVE-2026-115560 for
 #                                      branch X.Y, e.g. PATCHED_115560_8_4=8.4.28.
-#                                      Defaults: 8.2.36 8.3.37 8.4.28 8.5.13 (19 Nov
+#                                      Defaults: 8.2.36 8.3.37 8.4.28 8.5.13 (Nov. 19
 #                                      2026). 7.0-8.1 get no upstream fix: only a
 #                                      distro/PPA changelog listing the CVE counts.
 #   PATCHED_126714_X_Y=<version>       first release fixing CVE-2026-126714 for
@@ -122,7 +123,7 @@
 #   WRITABLE_PATHS="..."               rwk paths (uploads, cache)
 #
 # Debian/Ubuntu/Trisquel layout (distro packages, ondrej/sury PPA). Each version gets
-# its own drop-in, profile, local override and backups; a failure on one
+# its own drop-in, profile, local override, and backups; a failure on one
 # version doesn't stop the others.
 #      PSF_LOCK_WAIT    seconds a run that changes the host waits for another one that is already
 #                       changing it (default 30), then stops with exit 2; the lock is STATE_DIR/.lock
@@ -136,11 +137,11 @@ set -euo pipefail
 # Printed at the top of every run and written into everything the script
 # installs, so any pasted output or file says which version produced it.
 SCRIPT_NAME="php2shell-mitigate.sh"
-SCRIPT_VERSION="5.5.1"
-SCRIPT_DATE="2026-11-29"
+SCRIPT_VERSION="5.5.3"
+SCRIPT_DATE="2026-12-12"
 SUPPORTED_VERS="${SUPPORTED_VERS:-7.0 7.1 7.2 7.3 7.4 8.0 8.1 8.2 8.3 8.4 8.5}"
 CVES=(CVE-2026-109618 CVE-2026-109619)
-# Upstream fixed releases, 21 Oct 2026. Override per branch with PATCHED_X_Y.
+# Upstream fixed releases, Oct. 21, 2026. Override per branch with PATCHED_X_Y.
 # CAUTION (observed 2026-10-22): an ASan double-free in the Zend allocator
 # (free -> __zend_free -> _efree, zend_alloc.c) was reproduced on 8.5.12 (the
 # release listed below as fixed) via the built-in CLI server (php -S), with a
@@ -152,14 +153,14 @@ CVES=(CVE-2026-109618 CVE-2026-109619)
 # mitigations stay applied and `check` won't report an all-clear.
 declare -A PATCHED_DEFAULT=([8.2]=8.2.35 [8.3]=8.3.36 [8.4]=8.4.27 [8.5]=8.5.12)
 patched_ver() { local n="PATCHED_${1/./_}"; echo "${!n:-${PATCHED_DEFAULT[$1]:-}}"; }
-# CVE-2026-115560 (23 Oct 2026): RCE through session upload progress when an
+# CVE-2026-115560 (Oct. 23, 2026): RCE through session upload progress when an
 # app configured with serialize_handler php_binary/php_serialize switches to
 # "php" at runtime before session_start(). PHP fixes it in the next regular
 # release; until then upload progress must stay off even on a build patched for
 # the two CVEs above. Fill these in as fixed releases ship, or set
 # PATCHED_115560_X_Y. Empty means "not known fixed".
 UPLOAD_CVE="CVE-2026-115560"
-# Fixed on 19 November 2026, as part of a broader security release (18 CVEs
+# Fixed on Nov. 19, 2026, as part of a broader security release (18 CVEs
 # total; see php-session-audit.sh and runtimes/php/README.md for the rest, notably
 # CVE-2026-129289, a critical PHP-FPM request-smuggling RCE this script does
 # not cover). Once a build is >= its branch's fixed release here, the
@@ -168,7 +169,7 @@ UPLOAD_CVE="CVE-2026-115560"
 # is given, since other PHP2Shell state may still depend on it.
 declare -A PATCHED_115560_DEFAULT=([8.2]=8.2.36 [8.3]=8.3.37 [8.4]=8.4.28 [8.5]=8.5.13)
 patched_115560_ver() { local n="PATCHED_115560_${1/./_}"; echo "${!n:-${PATCHED_115560_DEFAULT[$1]:-}}"; }
-# CVE-2026-126714 ("phpAfterShell", depthfirst, 19 Nov 2026): the RFC1867
+# CVE-2026-126714 ("phpAfterShell", depthfirst, Nov. 19, 2026): the RFC1867
 # upload-progress callback still writes the Session file with pwrite()+
 # ftruncate() that aren't atomic; killing the worker mid-update (OOM, or a
 # timeout landing between the two syscalls depending on write ordering) can
@@ -178,7 +179,7 @@ patched_115560_ver() { local n="PATCHED_115560_${1/./_}"; echo "${!n:-${PATCHED_
 # this: it only changed which of the two syscalls runs first (pre-write vs
 # post-write truncate), which changes which interruption window is
 # exploitable, not whether one exists. depthfirst's own affected-version
-# table, dated 19 Nov 2026, lists every current PHP branch as vulnerable,
+# table, dated Nov. 19, 2026, lists every current PHP branch as vulnerable,
 # 8.4.28/8.5.13 (the builds PATCHED_115560 above calls "fixed") included,
 # via the post-write-truncate ordering; the only branches it calls safe are
 # the dedicated 7.4/8.0/8.1 EOL mitigation builds where the upload-progress
@@ -211,7 +212,7 @@ patch_126714() {
 # Branches PHP no longer fixes; only a distro or PPA backport can patch them
 EOL_VERS="7.0 7.1 7.2 7.3 7.4 8.0 8.1"
 # Distro builds that carry the fix without changing the upstream version.
-# Ubuntu USN-8948-1/-2 (21 Oct 2026). Debian (DSA-6574-1) and sury ship the new
+# Ubuntu USN-8948-1/-2 (Oct. 21, 2026). Debian (DSA-6574-1) and sury ship the new
 # upstream release instead, which the PATCHED_DEFAULT check already covers.
 declare -A BACKPORT_FIXED=(
     [7.0]="7.0.33-0ubuntu0.16.04.16+esm22"
@@ -274,7 +275,7 @@ while (($#)); do
     esac
 done
 set -- "${_psf_a[@]+"${_psf_a[@]}"}"; unset _psf_a
-case "$_PSF_FMT" in text|jsonl) ;; *) echo "--output: unknown format '$_PSF_FMT' (text or jsonl; psf-report renders Markdown, HTML and PDF)" >&2; exit 2 ;; esac
+case "$_PSF_FMT" in text|jsonl) ;; *) echo "--output: unknown format '$_PSF_FMT' (text or jsonl; psf-report renders Markdown, HTML, and PDF)" >&2; exit 2 ;; esac
 _PSF_CMD=""; for _psf_x in "$@"; do [[ "$_psf_x" == -* ]] || { _PSF_CMD="$_psf_x"; break; }; done; unset _psf_x
 
 # A command that changes the host is refused in read-only mode, whatever else it is asked to do.
@@ -304,7 +305,7 @@ if [[ "$_PSF_FMT" == jsonl ]]; then
            esac ;;
     esac; unset _psf_d _psf_c _psf_g
 
-    _psf_s() {   # a JSON string: escapes, newlines kept, color codes and other control characters dropped
+    _psf_s() {   # a JSON string: escapes, newlines kept, color codes, and other control characters dropped
         local s="$1"
         while [[ "$s" =~ $'\e'\[[0-9\;]*[A-Za-z] ]]; do s="${s/"${BASH_REMATCH[0]}"/}"; done
         s="${s//\\/\\\\}"; s="${s//\"/\\\"}"; s="${s//$'\n'/\\n}"; s="${s//$'\r'/}"; s="${s//$'\t'/\\t}"
@@ -453,8 +454,8 @@ root_note() {
 
 # ---------- service manager --------------------------------------------------
 # systemd when it's PID 1; otherwise service(8) + init scripts (sysvinit or
-# OpenRC, as on Devuan, MX and antiX). Debian's php-fpm init scripts support
-# status, restart and reload.
+# OpenRC, as on Devuan, MX, and antiX). Debian's php-fpm init scripts support
+# status, restart, and reload.
 have_systemd() { [[ -d /run/systemd/system ]]; }
 svc_active() {
     if have_systemd; then systemctl is-active --quiet "$1" 2>/dev/null
@@ -1075,8 +1076,8 @@ cmd_status() {
 # visible. A finding is a lead to investigate, never proof on its own: buggy
 # extensions crash workers too, and the upload-progress field is in legitimate
 # forms. The signatures were confirmed against real php-fpm 8.4 output.
-# 21 October is the patch date. Amazon Threat Intelligence reported an
-# exploitation attempt in its honeypot telemetry from 17 October, four days
+# Oct. 21 is the patch date. Amazon Threat Intelligence reported an
+# exploitation attempt in its honeypot telemetry from Oct. 17, four days
 # earlier. It is the only source we know of for that date, so treat it as the
 # likely start, not a settled fact. Use it as the default baseline so a "quiet
 # before" period is more likely to be quiet; override with HUNT_SINCE if your
@@ -1110,7 +1111,7 @@ hunt_logs() {
     done | sort -u
 }
 
-# grep a set of files, print match count and the last few, with context label.
+# grep a set of files, print match count, and the last few, with context label.
 # $1 = label, $2 = extended regex, rest = files
 hunt_grep() {
     local label="$1" re="$2"; shift 2
@@ -1330,7 +1331,7 @@ cmd_hunt() {
 
     mapfile -t LOGS < <(hunt_logs)
     if [[ ${#LOGS[@]} -eq 0 ]]; then
-        warn "No readable PHP or web-server logs found. Looked for FPM error_logs, /var/log/php*, Apache and nginx logs."
+        warn "No readable PHP or web-server logs found. Looked for FPM error_logs, /var/log/php*, Apache, and nginx logs."
         echo "  If your logs live elsewhere, point hunt at them: WEB_ROOTS is unrelated; pass paths via the FPM config's error_log, or grep them by hand with the patterns in this function."
         return 0
     fi
@@ -1472,7 +1473,7 @@ cmd_hunt() {
     fi
     warn "${HUNT_FINDINGS} signature group(s) matched. None is proof of compromise on its own."
     echo "  Next steps:"
-    echo "    - Compare counts against a quiet period before ${DISCLOSURE_DATE}; a spike is the real signal. Amazon reported an exploitation attempt from 17 October, four days before the 21 October patch, so a quiet period needs to predate that."
+    echo "    - Compare counts against a quiet period before ${DISCLOSURE_DATE}; a spike is the real signal. Amazon reported an exploitation attempt from Oct. 17, four days before the Oct. 21 patch, so a quiet period needs to predate that."
     echo "    - Correlate crashes with memory_limit fatals and multipart POSTs from the same client IP."
     echo "    - Check the web root for new/modified files, and for new cron jobs, scheduled tasks and accounts."
     echo "    - Preserve web-server and PHP logs before they rotate."
@@ -1615,8 +1616,8 @@ check_os() {
     elif [[ -r /etc/debian_version ]]; then
         ok "$pretty (Debian-based: /etc/debian_version present, ID=$id)"
     else
-        hard "$pretty is not Debian, Ubuntu, Trisquel or a derivative (ID=$id)" \
-             "This script assumes dpkg, /etc/php/X.Y and AppArmor. RHEL/Fedora/SUSE/Arch/Alpine need a different approach. On a cPanel server with EasyApache 4 PHP, use php2shell-cpanel-mitigate.sh instead."
+        hard "$pretty is not Debian, Ubuntu, Trisquel, or a derivative (ID=$id)" \
+             "This script assumes dpkg, /etc/php/X.Y, and AppArmor. RHEL/Fedora/SUSE/Arch/Alpine need a different approach. On a cPanel server with EasyApache 4 PHP, use php2shell-cpanel-mitigate.sh instead."
         return 1
     fi
 
@@ -1994,6 +1995,10 @@ lock_for_change() {
     command -v flock >/dev/null 2>&1 || return 0
     lk_dir="${STATE_DIR:-/var/lib/psf-security-patches/${SCRIPT_NAME%.sh}}"
     { mkdir -p "$lk_dir" && [[ -w "$lk_dir" ]]; } 2>/dev/null || return 0
+    if [[ "${_PSF_FMT:-}" == jsonl ]]; then   # --output jsonl: take the lock in this run, so its records are kept
+        { exec {lk_rc}>>"$lk_dir/.lock" && flock -w "${PSF_LOCK_WAIT:-30}" "$lk_rc"; } 2>/dev/null || die "another run of ${SCRIPT_NAME} that changes this host is still in progress after ${PSF_LOCK_WAIT:-30} seconds (lock: $lk_dir/.lock): wait for it to finish, then run it again"
+        PSF_LOCK_HELD=1; return 0
+    fi
     lk_rc=0; PSF_LOCK_HELD=1 flock -o -E 99 -w "${PSF_LOCK_WAIT:-30}" "$lk_dir/.lock" "${BASH:-bash}" "$0" "$@" || lk_rc=$?   # || keeps set -e from stopping here
     [[ $lk_rc -eq 99 ]] && die "another run of ${SCRIPT_NAME} that changes this host is still in progress after ${PSF_LOCK_WAIT:-30} seconds (lock: $lk_dir/.lock): wait for it to finish, then run it again"
     exit "$lk_rc"

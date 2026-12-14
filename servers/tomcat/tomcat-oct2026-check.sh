@@ -9,7 +9,7 @@
 # https://privacysafe.foundation
 # Help and documentation: https://privacysafe.app/docs/security-patches/servers/tomcat/
 #
-# Two Apache Tomcat bugs disclosed on 20 October 2026 can hand one user's
+# Two Apache Tomcat bugs disclosed on Oct. 20, 2026 can hand one user's
 # response, or part of it, to another user.
 #
 #   CVE-2026-103119  A buffer under-read means a large non-blocking write over
@@ -77,8 +77,8 @@
 set -uo pipefail
 
 SCRIPT_NAME="tomcat-oct2026-check.sh"
-SCRIPT_VERSION="1.1.1"
-SCRIPT_DATE="2026-11-29"
+SCRIPT_VERSION="1.1.2"
+SCRIPT_DATE="2026-12-12"
 SELF="$0"
 STATE_DIR="${STATE_DIR:-/var/lib/psf-security-patches/tomcat}"
 
@@ -113,7 +113,7 @@ while (($#)); do
     esac
 done
 set -- "${_psf_a[@]+"${_psf_a[@]}"}"; unset _psf_a
-case "$_PSF_FMT" in text|jsonl) ;; *) echo "--output: unknown format '$_PSF_FMT' (text or jsonl; psf-report renders Markdown, HTML and PDF)" >&2; exit 2 ;; esac
+case "$_PSF_FMT" in text|jsonl) ;; *) echo "--output: unknown format '$_PSF_FMT' (text or jsonl; psf-report renders Markdown, HTML, and PDF)" >&2; exit 2 ;; esac
 _PSF_CMD=""; for _psf_x in "$@"; do [[ "$_psf_x" == -* ]] || { _PSF_CMD="$_psf_x"; break; }; done; unset _psf_x
 
 # A command that changes the host is refused in read-only mode, whatever else it is asked to do.
@@ -143,7 +143,7 @@ if [[ "$_PSF_FMT" == jsonl ]]; then
            esac ;;
     esac; unset _psf_d _psf_c _psf_g
 
-    _psf_s() {   # a JSON string: escapes, newlines kept, color codes and other control characters dropped
+    _psf_s() {   # a JSON string: escapes, newlines kept, color codes, and other control characters dropped
         local s="$1"
         while [[ "$s" =~ $'\e'\[[0-9\;]*[A-Za-z] ]]; do s="${s/"${BASH_REMATCH[0]}"/}"; done
         s="${s//\\/\\\\}"; s="${s//\"/\\\"}"; s="${s//$'\n'/\\n}"; s="${s//$'\r'/}"; s="${s//$'\t'/\\t}"
@@ -557,7 +557,7 @@ cmd_check_host() {
             continue
         fi
         [[ $ajp_v -eq 1 ]] && bad "CVE-2026-103119 (AJP response mix-up): ${ver} is affected, fixed in 11.0.27"
-        [[ $h2_v -eq 1 ]]  && bad "CVE-2026-101356 (HTTP/2 mix-up): ${ver} is affected, fixed in 11.0.27, 10.1.61 or 9.0.123"
+        [[ $h2_v -eq 1 ]]  && bad "CVE-2026-101356 (HTTP/2 mix-up): ${ver} is affected, fixed in 11.0.27, 10.1.61, or 9.0.123"
 
         local jar="${root}/lib/catalina.jar"
         if distro_mentions "$jar" CVE-2026-103119 CVE-2026-101356; then
@@ -603,8 +603,8 @@ cmd_check_host() {
         info "No exposed Tomcat found (${found} install(s) checked)"
     else
         warn "Exposed or unverifiable Tomcat found. Upgrade to 11.0.27, 10.1.61 or 9.0.123 and restart."
-        inf "PrivacySafe recommendation: for AJP, disable the AJP connector and proxy over HTTP instead."
-        inf "PrivacySafe recommendation: for HTTP/2, remove the UpgradeProtocol element and let the front proxy speak HTTP/1.1 to Tomcat."
+        inf "PrivacySafe recommendation: for AJP, disable the AJP connector, and proxy over HTTP instead."
+        inf "PrivacySafe recommendation: for HTTP/2, remove the UpgradeProtocol element, and let the front proxy speak HTTP/1.1 to Tomcat."
         inf "Advisories: https://www.openwall.com/lists/oss-security/2026/10/20/28 and .../27"
     fi
     return "$rc"
@@ -761,7 +761,7 @@ cmd_mitigate() {
         [[ $TM_RESTART -eq 1 ]] || inf "restart Tomcat for it to take effect (or re-run with --restart)"
     else info "Nothing needed changing"; fi
     [[ $skipped -eq 0 ]] || rc=1
-    inf "These are PrivacySafe's measures; the permanent fix is to upgrade to 11.0.27, 10.1.61 or 9.0.123."
+    inf "These are PrivacySafe's measures; the permanent fix is to upgrade to 11.0.27, 10.1.61, or 9.0.123."
     return "$rc"
 }
 
@@ -825,6 +825,10 @@ lock_for_change() {
     command -v flock >/dev/null 2>&1 || return 0
     lk_dir="${STATE_DIR:-/var/lib/psf-security-patches/${SCRIPT_NAME%.sh}}"
     { mkdir -p "$lk_dir" && [[ -w "$lk_dir" ]]; } 2>/dev/null || return 0
+    if [[ "${_PSF_FMT:-}" == jsonl ]]; then   # --output jsonl: take the lock in this run, so its records are kept
+        { exec {lk_rc}>>"$lk_dir/.lock" && flock -w "${PSF_LOCK_WAIT:-30}" "$lk_rc"; } 2>/dev/null || die "another run of ${SCRIPT_NAME} that changes this host is still in progress after ${PSF_LOCK_WAIT:-30} seconds (lock: $lk_dir/.lock): wait for it to finish, then run it again"
+        PSF_LOCK_HELD=1; return 0
+    fi
     lk_rc=0; PSF_LOCK_HELD=1 flock -o -E 99 -w "${PSF_LOCK_WAIT:-30}" "$lk_dir/.lock" "${BASH:-bash}" "$0" "$@" || lk_rc=$?   # || keeps set -e from stopping here
     [[ $lk_rc -eq 99 ]] && die "another run of ${SCRIPT_NAME} that changes this host is still in progress after ${PSF_LOCK_WAIT:-30} seconds (lock: $lk_dir/.lock): wait for it to finish, then run it again"
     exit "$lk_rc"

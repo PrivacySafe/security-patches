@@ -4,7 +4,7 @@ Part of the [PHP docs](../README.md) in the [PrivacySafe Security Patches](../..
 
 ## Why this exists
 
-A honeypot report from 24 October 2026 (phpot: 35 confirmed shell executions on single-worker Apache `mod_php`) shows what counts as real evidence of PHP2Shell. The deciding observation was a process: an Apache worker starting `/bin/sh` as uid 33, matched to a complete HTTP request. Three things matter if you watch a real server:
+A honeypot report from Oct. 24, 2026 (phpot: 35 confirmed shell executions on single-worker Apache `mod_php`) shows what counts as real evidence of PHP2Shell. The deciding observation was a process: an Apache worker starting `/bin/sh` as uid 33, matched to a complete HTTP request. Three things matter if you watch a real server:
 
 - The stages of the chain answered HTTP 200, and the final request, the one that starts the shell, could fail to reach the access log because the worker died (about 0.7 seconds after the shell started in the first confirmed case). A missing access-log line is not a sign the request failed.
 - A crash, an out-of-memory error or an oversized cookie alone is not proof of execution. Only an unexpected child process shows that something ran.
@@ -30,7 +30,7 @@ sudo auditctl -l | grep php2shell_web_exec
 sudo ausearch -k php2shell_web_exec -ts today -i
 ```
 
-The rule matches every `execve` by an account whose effective uid is 33 (`www-data` on Debian, Ubuntu and Trisquel) and that is not in a login session. Edit the uid for your web account, and add a line for any PHP-FPM pool that runs as another user (each pool's `user =` setting). In the output, the useful fields are `ppid` (the parent), `comm` and `exe` (what ran), and the arguments: a `sh`, `curl`, `wget` or PHP CLI whose parent is a web worker is the signature in the phpot report (a [24 October 2026 honeypot report](https://github.com/0x4D31/honeypot-data/blob/main/reports/php2shell/2026-10-24-confirmed-rce.md)). `hunt` reads this key when `ausearch` is present, and prints the parent, command and executable of the most recent starts.
+The rule matches every `execve` by an account whose effective uid is 33 (`www-data` on Debian, Ubuntu, and Trisquel) and that is not in a login session. Edit the uid for your web account, and add a line for any PHP-FPM pool that runs as another user (each pool's `user =` setting). In the output, the useful fields are `ppid` (the parent), `comm` and `exe` (what ran), and the arguments: a `sh`, `curl`, `wget`, or PHP CLI whose parent is a web worker is the signature in the phpot report (a [Oct. 24, 2026 honeypot report](https://github.com/0x4D31/honeypot-data/blob/main/reports/php2shell/2026-10-24-confirmed-rce.md)). `hunt` reads this key when `ausearch` is present, and prints the parent, command and executable of the most recent starts.
 
 Expect noise where the application legitimately runs programs (ImageMagick, sendmail, git). Review a week of events before trusting it, and silence a known harmless program with a `never` rule placed before the main one (an example is in the file). The 32-bit rule is commented out because some kernels reject `b32` rules.
 
@@ -52,11 +52,11 @@ sudo tetra getevents -o json | jq -c '
 
 Run the same filter over your Tetragon JSON export file if you keep one. Verified with jq 1.7 against sample events in this shape: it returns an Apache-to-`sh` and an nginx-to-`curl` event, and ignores an `sshd` shell, an Apache-to-`convert` start, a `process_exec` event with no parent, and non-exec events without erroring. Field names can differ between Tetragon versions, so check them against one real event first.
 
-Two limits. The filter sees direct children only, so a `curl` started by that `sh` shows up as a child of `sh`, not of the web server. The first shell is the signal. And the arguments can carry secrets on hosts whose applications legitimately shell out, so drop the `args` field if you ship these events elsewhere. Network events (`tcp_connect`) come from a Tetragon `TracingPolicy` rather than this process filter. The [outbound-connection rule](#outbound-connections) below covers that side. The phpot report used a `TracingPolicy` to see a shell's `curl` reach `TCP_SYN_SENT` towards an attacker address.
+Two limits. The filter sees direct children only, so a `curl` started by that `sh` shows up as a child of `sh`, not of the web server. The first shell is the signal. And the arguments can carry secrets on hosts whose applications legitimately shell out, so drop the `args` field if you ship these events elsewhere. Network events (`tcp_connect`) come from a Tetragon `TracingPolicy` rather than this process filter. The [outbound-connection rule](#outbound-connections) below covers that side. The phpot report used a `TracingPolicy` to see a shell's `curl` reach `TCP_SYN_SENT` toward an attacker address.
 
 ## Outbound connections
 
-In the phpot report the shells tried to call out: PHP CLI, `curl` and `wget` towards attacker hosts on ports 8080 and 8081, with one connection seen in `TCP_SYN_SENT`. Whether a call-out succeeded was not established by the telemetry, which is itself a reason to watch for the attempt.
+In the phpot report the shells tried to call out: PHP CLI, `curl`, and `wget` toward attacker hosts on ports 8080 and 8081, with one connection seen in `TCP_SYN_SENT`. Whether a call-out succeeded was not established by the telemetry, which is itself a reason to watch for the attempt.
 
 Two things help without changing any traffic. First, `php2shell-watch.sh` and `hunt` now print the TCP peers of any shell or tool they flag under a web worker, for example `[tcp: SYN-SENT->203.0.113.9:8080]`, so the destination is in the alert. Second, a log-only rule records new outbound connections from the web account, so you can see what normal looks like before deciding anything:
 
@@ -96,24 +96,24 @@ Treat it as a compromise of everything the web account could read, not as a cras
 
 ## ⚠️ Important notice
 
-These scripts are used on our production systems and undergo testing, but they may require adaptation for other environments. Review the source code before running any script, test changes in a non-production environment where possible, and maintain current backups. This software is provided without warranty.
+We test these scripts and use them on our production systems, but they may require adaptation for other environments. Review the source code before running a script, test changes outside production where possible, and maintain current backups. This software is provided without warranty.
 
 ## 🏛️ Support PrivacySafe Foundation
 
 [PrivacySafe Foundation](https://privacysafe.foundation) is a 501(c)(3) nonprofit public charity supporting Free/Libre and Open Source Software (FLOSS), cybersecurity education, decentralized technology, documentation, standards work, and public-interest privacy and security research.
 
-Security work doesn't stop when a disclosure drops at midnight. If this repository helped you protect your users, please help us keep doing it:
+Security work continues long after a vulnerability is disclosed. If this repository has helped you protect your users, please support our work:
 
 * **[Donate directly to the Foundation](https://privacysafe.foundation)**
 * [Open Collective](https://opencollective.com/privacysafe)
 * [Ko-fi](https://ko-fi.com/R6R1194HN7)
 * [Liberapay](https://liberapay.com/PrivacySafe/donate)
 
-The Foundation website provides options for card donations, PayPal/Venmo, cryptocurrency, checks, and other forms of support. Donations are often tax-deductible in the USA. Federal EIN: 41-5237617.
+The Foundation website accepts donations by card, PayPal, Venmo, cryptocurrency, check, and other methods. Donations may be tax-deductible in the U.S. Federal EIN: 41-5237617.
 
 ## 🤝 Contributing
 
-Found a bug in a script, or have a mitigation that belongs here? Please fork and submit a focused pull request.
+If you find a bug or have a mitigation to contribute, please fork the repository and submit a focused pull request.
 
 ⚠️ **Do not report unpatched vulnerabilities in a public issue.** Follow our [security policy](../../../SECURITY.md) instead. Never send sensitive information through ordinary direct messages or unencrypted email.
 

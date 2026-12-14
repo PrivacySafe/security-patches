@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: CC0-1.0
 # =============================================================================
-# GhostAction stage-2 developer-machine stealer: scan, hunt and contain  (v1)
+# GhostAction stage-2 developer-machine stealer: scan, hunt, and contain  (v1)
 # No CVE (supply-chain campaign targeting GitHub repositories and developers)
 #
 # If this software is helpful, consider a donation to our 501c3 nonprofit:
@@ -74,7 +74,7 @@
 set -euo pipefail
 
 # ---------- config -----------------------------------------------------------
-SCAN_PATHS="${SCAN_PATHS:-$PWD $HOME}"
+SCAN_PATHS="${SCAN_PATHS:-$PWD ${HOME:-}}"   # HOME can be unset under cron or a service manager
 SCAN_DEPTH="${SCAN_DEPTH:-12}"
 BACKUP_ROOT="${BACKUP_ROOT:-/var/backups/ghostaction-oct2026}"
 HUNT_LOGS="${HUNT_LOGS:-}"
@@ -82,8 +82,8 @@ GA_NET='my-github\.com|my-gitlab\.com|193\.32\.204\.199'
 # Prune these heavy/irrelevant directories from the scan.
 PRUNE=(node_modules .git .cache .venv venv site-packages .mypy_cache dist build .next)
 SCRIPT_NAME="ghostaction-oct2026-check.sh"
-SCRIPT_VERSION="1.1.1"
-SCRIPT_DATE="2026-11-29"
+SCRIPT_VERSION="1.1.3"
+SCRIPT_DATE="2026-12-12"
 SELF="$0"
 REF="https://opensourcemalware.com/blog/ghostaction-attack-escalates"
 
@@ -118,7 +118,7 @@ while (($#)); do
     esac
 done
 set -- "${_psf_a[@]+"${_psf_a[@]}"}"; unset _psf_a
-case "$_PSF_FMT" in text|jsonl) ;; *) echo "--output: unknown format '$_PSF_FMT' (text or jsonl; psf-report renders Markdown, HTML and PDF)" >&2; exit 2 ;; esac
+case "$_PSF_FMT" in text|jsonl) ;; *) echo "--output: unknown format '$_PSF_FMT' (text or jsonl; psf-report renders Markdown, HTML, and PDF)" >&2; exit 2 ;; esac
 _PSF_CMD=""; for _psf_x in "$@"; do [[ "$_psf_x" == -* ]] || { _PSF_CMD="$_psf_x"; break; }; done; unset _psf_x
 
 # A command that changes the host is refused in read-only mode, whatever else it is asked to do.
@@ -148,7 +148,7 @@ if [[ "$_PSF_FMT" == jsonl ]]; then
            esac ;;
     esac; unset _psf_d _psf_c _psf_g
 
-    _psf_s() {   # a JSON string: escapes, newlines kept, color codes and other control characters dropped
+    _psf_s() {   # a JSON string: escapes, newlines kept, color codes, and other control characters dropped
         local s="$1"
         while [[ "$s" =~ $'\e'\[[0-9\;]*[A-Za-z] ]]; do s="${s/"${BASH_REMATCH[0]}"/}"; done
         s="${s//\\/\\\\}"; s="${s//\"/\\\"}"; s="${s//$'\n'/\\n}"; s="${s//$'\r'/}"; s="${s//$'\t'/\\t}"
@@ -399,11 +399,11 @@ cmd_hunt() {
     else inf "no readable crontabs (try as root, or check your user crontab)"; fi
     rm -f "$cronf" 2>/dev/null || true
 
-    step "Campaign domains / IP in shell history, git config and logs"
+    step "Campaign domains / IP in shell history, git config, and logs"
     local -a files=()
     shopt -s nullglob
-    for g in "$HOME"/.bash_history "$HOME"/.zsh_history /home/*/.bash_history /home/*/.zsh_history \
-             "$HOME"/.gitconfig /home/*/.gitconfig /var/log/syslog /var/log/messages $HUNT_LOGS; do
+    for g in "${HOME:-/nonexistent}"/.bash_history "${HOME:-/nonexistent}"/.zsh_history /home/*/.bash_history /home/*/.zsh_history \
+             "${HOME:-/nonexistent}"/.gitconfig /home/*/.gitconfig /var/log/syslog /var/log/messages $HUNT_LOGS; do
         for f in $g; do [[ -r "$f" && -f "$f" ]] && files+=("$f"); done
     done
     shopt -u nullglob
@@ -502,6 +502,10 @@ lock_for_change() {
     command -v flock >/dev/null 2>&1 || return 0
     lk_dir="${STATE_DIR:-/var/lib/psf-security-patches/${SCRIPT_NAME%.sh}}"
     { mkdir -p "$lk_dir" && [[ -w "$lk_dir" ]]; } 2>/dev/null || return 0
+    if [[ "${_PSF_FMT:-}" == jsonl ]]; then   # --output jsonl: take the lock in this run, so its records are kept
+        { exec {lk_rc}>>"$lk_dir/.lock" && flock -w "${PSF_LOCK_WAIT:-30}" "$lk_rc"; } 2>/dev/null || die "another run of ${SCRIPT_NAME} that changes this host is still in progress after ${PSF_LOCK_WAIT:-30} seconds (lock: $lk_dir/.lock): wait for it to finish, then run it again"
+        PSF_LOCK_HELD=1; return 0
+    fi
     lk_rc=0; PSF_LOCK_HELD=1 flock -o -E 99 -w "${PSF_LOCK_WAIT:-30}" "$lk_dir/.lock" "${BASH:-bash}" "$0" "$@" || lk_rc=$?   # || keeps set -e from stopping here
     [[ $lk_rc -eq 99 ]] && die "another run of ${SCRIPT_NAME} that changes this host is still in progress after ${PSF_LOCK_WAIT:-30} seconds (lock: $lk_dir/.lock): wait for it to finish, then run it again"
     exit "$lk_rc"

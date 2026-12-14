@@ -10,13 +10,13 @@
 #
 # On x86-64 processors with AVX-512 VBMI (Intel Ice Lake or newer, AMD Zen 4 or newer), the JIT's
 # fast path for java.util.Base64 decoding can write past the end of its buffer when it decodes
-# input an attacker chose. Tokens, authorization headers, SAML and uploads all go through Base64,
-# and researchers showed it against Jira, Confluence, Artifactory and Jenkins. ARM servers and
+# input an attacker chose. Tokens, authorization headers, SAML, and uploads all go through Base64,
+# and researchers showed it against Jira, Confluence, Artifactory, and Jenkins. ARM servers and
 # older x86 processors never take that path.
 #
-# Affected: Java 17.0.6 and later, 21, 25 and 27 from any vendor without the November 2026 fix,
+# Affected: Java 17.0.6 and later, 21, 25, and 27 from any vendor without the November 2026 fix,
 # and Oracle's Java 8 Performance Pack. Standard Java 8 and 11 are not affected. Fixed (Oracle):
-# 17.0.21.1, 21.0.13.1, 25.0.5.1 and 27.0.1.1, 17 November 2026; Corretto, Temurin, Red Hat,
+# 17.0.21.1, 21.0.13.1, 25.0.5.1 and 27.0.1.1, Nov. 17, 2026; Corretto, Temurin, Red Hat,
 # Ubuntu and Debian builds followed, and a distribution package is judged by its changelog.
 #
 # Usage:
@@ -24,8 +24,8 @@
 #
 #   check (default)  Read-only. Reads this CPU's flags, then every Java runtime:
 #                    the ones under /usr/lib/jvm and ROOTS (including the copies
-#                    Jira, Confluence, Jenkins and others bundle), and the ones
-#                    running now, whose command line and environment also show
+#                    Jira, Confluence, Jenkins, and others bundle), and the ones
+#                    running now, whose command line, and environment also show
 #                    whether the workaround flag is in effect. A runtime is
 #                    judged by its release file and is never run; a
 #                    distribution package also by its changelog. Exit 0 = not
@@ -58,8 +58,8 @@
 set -uo pipefail
 
 SCRIPT_NAME="java4shell-check.sh"
-SCRIPT_VERSION="1.1.1"
-SCRIPT_DATE="2026-11-29"
+SCRIPT_VERSION="1.1.2"
+SCRIPT_DATE="2026-12-12"
 SELF="$0"
 CVE="CVE-2026-114938"
 ROOTS="${ROOTS:-/usr/lib/jvm /opt /srv /usr/local /var/lib /home}"
@@ -99,7 +99,7 @@ while (($#)); do
     esac
 done
 set -- "${_psf_a[@]+"${_psf_a[@]}"}"; unset _psf_a
-case "$_PSF_FMT" in text|jsonl) ;; *) echo "--output: unknown format '$_PSF_FMT' (text or jsonl; psf-report renders Markdown, HTML and PDF)" >&2; exit 2 ;; esac
+case "$_PSF_FMT" in text|jsonl) ;; *) echo "--output: unknown format '$_PSF_FMT' (text or jsonl; psf-report renders Markdown, HTML, and PDF)" >&2; exit 2 ;; esac
 _PSF_CMD=""; for _psf_x in "$@"; do [[ "$_psf_x" == -* ]] || { _PSF_CMD="$_psf_x"; break; }; done; unset _psf_x
 
 # A command that changes the host is refused in read-only mode, whatever else it is asked to do.
@@ -129,7 +129,7 @@ if [[ "$_PSF_FMT" == jsonl ]]; then
            esac ;;
     esac; unset _psf_d _psf_c _psf_g
 
-    _psf_s() {   # a JSON string: escapes, newlines kept, color codes and other control characters dropped
+    _psf_s() {   # a JSON string: escapes, newlines kept, color codes, and other control characters dropped
         local s="$1"
         while [[ "$s" =~ $'\e'\[[0-9\;]*[A-Za-z] ]]; do s="${s/"${BASH_REMATCH[0]}"/}"; done
         s="${s//\\/\\\\}"; s="${s//\"/\\\"}"; s="${s//$'\n'/\\n}"; s="${s//$'\r'/}"; s="${s//$'\t'/\\t}"
@@ -307,7 +307,7 @@ judge() {
         25) if ver_lt "$v" 25.0.5.1; then echo "1|before 25.0.5.1"; else echo "0|25.0.5.1 or later"; fi ;;
         27) if ver_lt "$v" 27.0.1.1; then echo "1|before 27.0.1.1"; else echo "0|27.0.1.1 or later"; fi ;;
         12|13|14|15|16) echo "0|Java ${major} predates the vulnerable code (and is out of support: move to a supported line)" ;;
-        18|19|20|22|23|24|26) echo "1|Java ${major} is out of support and has no fix: move to 21, 25 or 27" ;;
+        18|19|20|22|23|24|26) echo "1|Java ${major} is out of support and has no fix: move to 21, 25, or 27" ;;
         *) if [[ "$major" -gt 27 ]]; then echo "0|newer than the affected lines"; else echo "2|Java ${major} is not a line the advisory covers"; fi ;;
     esac
 }
@@ -415,7 +415,7 @@ cmd_check() {
 
     step "Verdict"
     if [[ $N_AFF -gt 0 && "$VBMI" != no ]]; then
-        warn "${N_AFF} affected runtime(s) on a CPU that takes the vulnerable path (${CVE}). Update Java (Oracle 17.0.21.1, 21.0.13.1, 25.0.5.1, 27.0.1.1, or your vendor's November build); for a product that bundles its own Java (Jira, Confluence, Jenkins and others), update the product or its bundled runtime. Restart each JVM after updating. Until then: 'sudo ${SELF} mitigate --restart' sets ${FLAG} for running services."
+        warn "${N_AFF} affected runtime(s) on a CPU that takes the vulnerable path (${CVE}). Update Java (Oracle 17.0.21.1, 21.0.13.1, 25.0.5.1, 27.0.1.1, or your vendor's November build); for a product that bundles its own Java (Jira, Confluence, Jenkins, and others), update the product or its bundled runtime. Restart each JVM after updating. Until then: 'sudo ${SELF} mitigate --restart' sets ${FLAG} for running services."
         return 1
     fi
     if [[ $N_AFF -gt 0 ]]; then warn "${N_AFF} affected runtime(s), not exposed on this CPU. Update anyway: a migration, a cluster node or a new instance type can have AVX-512 VBMI."; return 0; fi
@@ -508,6 +508,10 @@ lock_for_change() {
     command -v flock >/dev/null 2>&1 || return 0
     lk_dir="${STATE_DIR:-/var/lib/psf-security-patches/${SCRIPT_NAME%.sh}}"
     { mkdir -p "$lk_dir" && [[ -w "$lk_dir" ]]; } 2>/dev/null || return 0
+    if [[ "${_PSF_FMT:-}" == jsonl ]]; then   # --output jsonl: take the lock in this run, so its records are kept
+        { exec {lk_rc}>>"$lk_dir/.lock" && flock -w "${PSF_LOCK_WAIT:-30}" "$lk_rc"; } 2>/dev/null || die "another run of ${SCRIPT_NAME} that changes this host is still in progress after ${PSF_LOCK_WAIT:-30} seconds (lock: $lk_dir/.lock): wait for it to finish, then run it again"
+        PSF_LOCK_HELD=1; return 0
+    fi
     lk_rc=0; PSF_LOCK_HELD=1 flock -o -E 99 -w "${PSF_LOCK_WAIT:-30}" "$lk_dir/.lock" "${BASH:-bash}" "$0" "$@" || lk_rc=$?   # || keeps set -e from stopping here
     [[ $lk_rc -eq 99 ]] && die "another run of ${SCRIPT_NAME} that changes this host is still in progress after ${PSF_LOCK_WAIT:-30} seconds (lock: $lk_dir/.lock): wait for it to finish, then run it again"
     exit "$lk_rc"
@@ -519,7 +523,7 @@ main() {
     case "$CMD" in -h|--help|help) awk 'f && /^# =+$/ {exit} f {sub(/^# ?/,""); print} /^# =+$/ {f=1}' "$SELF"; exit 0 ;; esac
     lock_for_change "mitigate rollback" "$CMD" "$@"
     echo "${SCRIPT_NAME} ${SCRIPT_VERSION} (${SCRIPT_DATE}) - ${CMD} on $(hostname 2>/dev/null || echo '?') at $(date -u +%FT%TZ)"
-    echo "${CVE} (Java4Shell): Java 17.0.6+, 21, 25 and 27 on CPUs with AVX-512 VBMI"
+    echo "${CVE} (Java4Shell): Java 17.0.6+, 21, 25, and 27 on CPUs with AVX-512 VBMI"
     case "$CMD" in
         check) cmd_check "$@" ;;
         mitigate) cmd_mitigate "$@" ;;

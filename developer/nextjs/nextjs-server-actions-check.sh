@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: CC0-1.0
 # =============================================================================
-# Next.js Server Actions denial of service, the August, October and November 2026
+# Next.js Server Actions denial of service, the August, October, and November 2026
 # security releases, and the image libraries sharp bundles: read-only checker  (v1)
 # CVE-2026-94482; CVE-2026-119346, CVE-2026-119347, CVE-2026-119348, CVE-2026-119349,
 # CVE-2026-119350, CVE-2026-119351, CVE-2026-119790; CVE-2026-96889, CVE-2026-75604;
@@ -23,7 +23,7 @@
 #
 # Next.js 13.x and 14.x apps move to 15.5.28 or later.
 #
-# The November 2026 security release (3 November: 15.5.29 and 16.4.5) fixes seven
+# The November 2026 security release (Nov. 3: 15.5.29 and 16.4.5) fixes seven
 # more flaws, and an app needs it whether or not it has a Server Action:
 #   CVE-2026-119790  cache disclosure across root params, use cache + unstable_cache (16.3.0+)
 #   CVE-2026-119351  cache disclosure across root params, nested use cache (16.2.0+)
@@ -41,16 +41,16 @@
 # release. 13.x and 14.x get no November fix: move to 15.5.29 or 16.4.5.
 #
 # Earlier releases, named for every version that still carries them:
-#   GHSA-673q-mjm6-r5xr (no CVE; React upstream CVE-2026-126187), 14 October, critical:
+#   GHSA-673q-mjm6-r5xr (no CVE; React upstream CVE-2026-126187), Oct. 14, critical:
 #                    unauthenticated code execution when a use cache function returns
 #                    multiple typed arrays (16.0.0 to 16.4.0; fixed 16.4.1; no workaround)
-#   CVE-2026-96889   14 October, critical: code execution in image optimization through SVG
+#   CVE-2026-96889   Oct. 14, critical: code execution in image optimization through SVG
 #                    (librsvg inside sharp) on glibc GNU/Linux (10.0.0 to 15.5.27, 16.0.0 to
 #                    16.4.0; fixed 15.5.28 and 16.4.1; workaround sharp 0.35.5 or later)
-#   CVE-2026-75604   25 August, critical: path traversal to code execution on servers using
+#   CVE-2026-75604   Aug. 25, critical: path traversal to code execution on servers using
 #                    a Windows filesystem (13.4.0 to 15.5.23, 16.0.0 to 16.3.2; fixed 15.5.24
 #                    and 16.3.3); GNU/Linux and macOS are not affected
-#   GHSA-2xp9-vwfh-vxw4  25 August, critical: code execution through AVIF images (libheif
+#   GHSA-2xp9-vwfh-vxw4  Aug. 25, critical: code execution through AVIF images (libheif
 #                    inside sharp); 15.5.24 and 16.3.3 turn AVIF optimization off
 #
 # sharp: an upgraded Next.js still runs whatever sharp the lockfile or an override pins, and
@@ -58,12 +58,12 @@
 # script reads the sharp versions in its lockfiles and node_modules and reports:
 #   before 0.35.5  CVE-2026-114111  librsvg (SVG)
 #   before 0.35.4  CVE-2026-114112  libheif (AVIF and HEIF)
-#   before 0.35.0  CVE-2026-114113  libvips (GIF, TIFF and VIPS decoders)
+#   before 0.35.0  CVE-2026-114113  libvips (GIF, TIFF, and VIPS decoders)
 #
-# This script is read-only. It reads the Next.js version from package-lock.json,
-# npm-shrinkwrap.json, yarn.lock, pnpm-lock.yaml and from installed
-# node_modules/next copies, then checks the project for the App Router and for
-# Server Actions ("use server" directives, or a populated
+# The script makes no changes to the host. It reads the Next.js version from
+# package-lock.json, npm-shrinkwrap.json, yarn.lock, pnpm-lock.yaml, and from
+# installed node_modules/next copies, then checks the project for the App
+# Router and for Server Actions ("use server" directives, or a populated
 # .next/server/server-reference-manifest.json for built-only deployments).
 #
 # Usage:
@@ -87,8 +87,8 @@
 set -uo pipefail
 
 SCRIPT_NAME="nextjs-server-actions-check.sh"
-SCRIPT_VERSION="1.4.1"
-SCRIPT_DATE="2026-11-29"
+SCRIPT_VERSION="1.4.3"
+SCRIPT_DATE="2026-12-12"
 SELF="$0"
 
 # ---------- common helpers (the same block is used in every check script) ----
@@ -122,7 +122,7 @@ while (($#)); do
     esac
 done
 set -- "${_psf_a[@]+"${_psf_a[@]}"}"; unset _psf_a
-case "$_PSF_FMT" in text|jsonl) ;; *) echo "--output: unknown format '$_PSF_FMT' (text or jsonl; psf-report renders Markdown, HTML and PDF)" >&2; exit 2 ;; esac
+case "$_PSF_FMT" in text|jsonl) ;; *) echo "--output: unknown format '$_PSF_FMT' (text or jsonl; psf-report renders Markdown, HTML, and PDF)" >&2; exit 2 ;; esac
 _PSF_CMD=""; for _psf_x in "$@"; do [[ "$_psf_x" == -* ]] || { _PSF_CMD="$_psf_x"; break; }; done; unset _psf_x
 
 # A command that changes the host is refused in read-only mode, whatever else it is asked to do.
@@ -152,7 +152,7 @@ if [[ "$_PSF_FMT" == jsonl ]]; then
            esac ;;
     esac; unset _psf_d _psf_c _psf_g
 
-    _psf_s() {   # a JSON string: escapes, newlines kept, color codes and other control characters dropped
+    _psf_s() {   # a JSON string: escapes, newlines kept, color codes, and other control characters dropped
         local s="$1"
         while [[ "$s" =~ $'\e'\[[0-9\;]*[A-Za-z] ]]; do s="${s/"${BASH_REMATCH[0]}"/}"; done
         s="${s//\\/\\\\}"; s="${s//\"/\\\"}"; s="${s//$'\n'/\\n}"; s="${s//$'\r'/}"; s="${s//$'\t'/\\t}"
@@ -358,7 +358,7 @@ earlier_flaws() {
     return 0
 }
 
-# sharp, the image library Next.js uses for optimization, bundles libvips, librsvg and libheif.
+# sharp, the image library Next.js uses for optimization, bundles libvips, librsvg, and libheif.
 # Versions come from the project's own lockfiles and from regular package.json files under its
 # node_modules; links are not followed.
 SHARP_FIXED="0.35.5"

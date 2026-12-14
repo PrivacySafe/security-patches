@@ -12,9 +12,9 @@ Four flaws hit Magento Open Source, Adobe Commerce and Mage-OS in 2026, and thre
 
 | Flaw | What it does | Exploited | Fixed in |
 |---|---|---|---|
-| **CVE-2026-48356**, PolyShell | Unauthenticated file upload through the guest-cart REST API (`/V1/guest-carts/:cartId/items`). A polyglot, a valid GIF or PNG with PHP inside, lands in `pub/media/custom_options/quote/`; where the web server runs PHP from there, it is remote code execution. CVSS 9.3 | Since March 2026; CISA KEV 27 October 2026 | July 2026 releases (APSB26-73, `-2026-jul`); Mage-OS 2.2.1 and every 3.x |
-| **CVE-2026-71362** | Customer account takeover without authentication (incorrect authorization). CVSS 9.1 | Shortly after disclosure; CISA KEV 24 September 2026 | August 2026 releases (APSB26-92, `-2026-aug`); Mage-OS 3.4.0 |
-| **CVE-2026-75650**, StyleSmuggler | Unauthenticated remote code execution through template `styles` parameters, in two stages: PHP stored in a report or log file, then included through a GraphQL gadget chain. CVSS 10.0 | From 4 September 2026, three days before the fix; CISA KEV 8 September 2026 | **Only** Adobe's hotfix VULN-39341 (APSB26-146, 7 September 2026); Mage-OS 3.5.0 |
+| **CVE-2026-48356**, PolyShell | Unauthenticated file upload through the guest-cart REST API (`/V1/guest-carts/:cartId/items`). A polyglot, a valid GIF or PNG with PHP inside, lands in `pub/media/custom_options/quote/`; where the web server runs PHP from there, it is remote code execution. CVSS 9.3 | Since March 2026; CISA KEV Oct. 27, 2026 | July 2026 releases (APSB26-73, `-2026-jul`); Mage-OS 2.2.1 and every 3.x |
+| **CVE-2026-71362** | Customer account takeover without authentication (incorrect authorization). CVSS 9.1 | Shortly after disclosure; CISA KEV Sept. 24, 2026 | August 2026 releases (APSB26-92, `-2026-aug`); Mage-OS 3.4.0 |
+| **CVE-2026-75650**, StyleSmuggler | Unauthenticated remote code execution through template `styles` parameters, in two stages: PHP stored in a report or log file, then included through a GraphQL gadget chain. CVSS 10.0 | From Sept. 4, 2026, three days before the fix; CISA KEV Sept. 8, 2026 | **Only** Adobe's hotfix VULN-39341 (APSB26-146, Sept. 7, 2026); Mage-OS 3.5.0 |
 | **CVE-2026-103849**, BlockStrap | A bypass of the StyleSmuggler fix through a second-pass directive in email templates. CVSS 10.0 | Not confirmed in the sources used here | October 2026 releases (APSB26-153, `-2026-oct`); Mage-OS 3.6.0 |
 
 **The October release does not include the StyleSmuggler hotfix.** Sansec states that the October patch does not carry VULN-39341 and that Adobe's patch registry does not list it as a prerequisite; Adobe recommends applying both. A store on `2.4.8-2026-oct` without the hotfix is still open to StyleSmuggler.
@@ -47,7 +47,7 @@ The `ceymox/module-style-smuggler-shield` module and a CLI-only guard in the DI 
 
 PolyShell writes into `pub/media/custom_options/` whether or not the server ever runs the file. Whether the upload becomes code execution depends on the web server: on nginx a `location ~ \.php$` that comes first, or a plain prefix rule it overrides, sends `/media/custom_options/.../index.php` to PHP-FPM. The check reads:
 
-- **nginx** (when nginx runs, or `WEB_SERVERS=nginx`): every configuration file under the usual folders and every absolute file they include (the store's `nginx.conf.sample` included), for a `location` naming `custom_options` that denies (`deny all`, `return 403`, `404` or `444`). A `^~` prefix wins wherever it is; a regex location must come before the first PHP regex location in its file; a plain prefix is overridden by a PHP regex location and is reported as not closing the folder. An `include` of the guard snippet counts; the snippet file on its own does not. Files that are links are not read.
+- **nginx** (when nginx runs, or `WEB_SERVERS=nginx`): every configuration file under the usual folders and every absolute file they include (the store's `nginx.conf.sample` included), for a `location` naming `custom_options` that denies (`deny all`, `return 403`, `404`, or `444`). A `^~` prefix wins wherever it is; a regex location must come before the first PHP regex location in its file; a plain prefix is overridden by a PHP regex location and is reported as not closing the folder. An `include` of the guard snippet counts; the snippet file on its own does not. Files that are links are not read.
 - **Apache and LiteSpeed** (when they run, or with no server seen): `pub/media/custom_options/.htaccess` must deny all access (`Require all denied`, or `Deny from all`), comments aside. An `.htaccess` that only turns the PHP engine off still serves the file. A link is reported, not read.
 - **The folder itself:** files already in it are counted, and any PHP file or file carrying PHP code is reported as a compromise.
 
@@ -74,7 +74,7 @@ By default it looks for `bin/magento` under `/var/www /srv /home /opt`. Pass dir
 | `rollback [--dry-run]` | Root. Puts back every file `mitigate` changed and removes the files it created |
 | `version` | Prints the script version |
 
-Settings: `HUNT_DAYS` (30), `SCAN_CONTAINERS` (1), `WEB_SERVERS` (the servers to judge, `nginx`, `apache` or both; default: the running ones), `NGINX_DIRS`, `NGINX_SNIPPET_DIR` (`/etc/nginx/snippets`), `LOG_DIRS`, `STATE_DIR` (`/var/lib/psf-security-patches/magento-check`), `PSF_LOCK_WAIT` (30).
+Settings: `HUNT_DAYS` (30), `SCAN_CONTAINERS` (1), `WEB_SERVERS` (the servers to judge, `nginx`, `apache`, or both; default: the running ones), `NGINX_DIRS`, `NGINX_SNIPPET_DIR` (`/etc/nginx/snippets`), `LOG_DIRS`, `STATE_DIR` (`/var/lib/psf-security-patches/magento-check`), `PSF_LOCK_WAIT` (30).
 
 ## Hunt
 
@@ -93,7 +93,7 @@ Indicators come from Sansec's PolyShell and StyleSmuggler research and the disre
 **On the host:**
 
 - A process whose name is a bracketed kernel-thread name but which runs a real program: kernel threads have no command line and belong to root, so `[kworker/u:8:0]` on a site account is the StyleSmuggler implant.
-- A process with a system name (`fc-cache`, `chronyd`, `gvfsd-user`, `kworker`, `sshd`, `bash`) running a binary from `/tmp`, `/var/tmp`, `/dev/shm`, `~/.local/share/.gvfsd/` or `~/.cache/fontconfig/`; a `chronyd` that does not run from a system folder; an `sshd: <user>@notty` whose parent is PID 1 (the WraithC2 disguise).
+- A process with a system name (`fc-cache`, `chronyd`, `gvfsd-user`, `kworker`, `sshd`, `bash`) running a binary from `/tmp`, `/var/tmp`, `/dev/shm`, `~/.local/share/.gvfsd/`, or `~/.cache/fontconfig/`; a `chronyd` that does not run from a system folder; an `sshd: <user>@notty` whose parent is PID 1 (the WraithC2 disguise).
 - The published drop paths (`/tmp/.kw_*`, `/tmp/.fc-<hex>/fc-cache`, `/tmp/.fc_<hex>.lock`, `/tmp/.chrony-<hex>/chronyd`, `~/.local/share/.gvfsd/gvfsd-user`, `~/.cache/fontconfig/fc-cache`) and the php-fpm private `/tmp` drops (`.dbus-session-*`, `.pipewire-session-*`, `.dbus/.c2`, `.gsusr-*/defunct`, `adminer.version`).
 - Cron entries for those binaries, read from the spool files themselves, because the implant writes the spool directly and leaves no syslog line.
 - SHA-256 of every file and running binary it flags, against the published hashes.
@@ -147,11 +147,11 @@ RewriteRule ^ - [F]
 
 ## Sources
 
-- [Sansec: PolyShell](https://sansec.io/research/magento-polyshell): the upload path, affected web server setups, payloads, filenames, `accesson.php`, loader domains and scanner addresses
-- [Sansec: StyleSmuggler](https://sansec.io/research/stylesmuggler-0day): the two stages, the implants, persistence, the second crew and the indicators
+- [Sansec: PolyShell](https://sansec.io/research/magento-polyshell): the upload path, affected web server setups, payloads, filenames, `accesson.php`, loader domains, and scanner addresses
+- [Sansec: StyleSmuggler](https://sansec.io/research/stylesmuggler-0day): the two stages, the implants, persistence, the second crew, and the indicators
 - [Sansec: BlockStrap](https://sansec.io/research/blockstrap-magento-rce): including that the October patch does not carry VULN-39341
 - [disrex: StyleSmuggler mitigation notes](https://github.com/disrex-group/stylesmuggler-mitigation): the process check, the query-string patterns and further indicators
-- [Adobe APSB26-153](https://www.adobe.com/trust/security/products/commerce/apsb26-153.html); Adobe APSB26-146, APSB26-92 and APSB26-73
+- [Adobe APSB26-153](https://www.adobe.com/trust/security/products/commerce/apsb26-153.html); Adobe APSB26-146, APSB26-92, and APSB26-73
 - [Experience League: APSB26-146 hotfix](https://experienceleague.adobe.com/en/docs/commerce-knowledge-base/kb/announcements/commerce-apsb26-146)
 - [Mage-OS 3.4.0](https://github.com/mage-os/mageos-magento2/releases/tag/3.4.0), [3.5.0](https://github.com/mage-os/mageos-magento2/releases/tag/3.5.0) and [2.2.1](https://mage-os.org/releases/2026-03-18-mage-os-2-2-1-release/) release notes
 - [Scandiweb: Magento security news](https://scandiweb.com/blog/magento-security-news/): the CISA listing dates
@@ -168,30 +168,30 @@ RewriteRule ^ - [F]
 
 ## Output for automation
 
-`--output jsonl` (or `PSF_OUTPUT=jsonl`) makes `check`, `hunt`, `mitigate` and `rollback` write JSON Lines for monitoring and language models. Each finding of `check` carries a `kind` (`vulnerability`, `exposure` or `compromise`), a stable `code` such as `MAGENTO_UPLOAD_PHP` and the install's `path`; a host with no install says so (`applicable: false`). `psf-report` turns the records into a summary, Markdown, HTML or PDF. `PSF_READ_ONLY=1` refuses `mitigate` and `rollback` before they start, so a scheduled run can only read. The format and the reports: [Output for automation](../../automation/README.md).
+`--output jsonl` (or `PSF_OUTPUT=jsonl`) makes `check`, `hunt`, `mitigate`, and `rollback` write JSON Lines for monitoring and language models. Each finding of `check` carries a `kind` (`vulnerability`, `exposure`, or `compromise`), a stable `code` such as `MAGENTO_UPLOAD_PHP` and the install's `path`; a host with no install says so (`applicable: false`). `psf-report` turns the records into a summary, Markdown, HTML, or PDF. `PSF_READ_ONLY=1` refuses `mitigate` and `rollback` before they start, so a scheduled run can only read. The format and the reports: [Output for automation](../../automation/README.md).
 
 ---
 
 ## ⚠️ Important notice
 
-These scripts are used on our production systems and undergo testing, but they may require adaptation for other environments. Review the source code before running any script, test changes in a non-production environment where possible, and maintain current backups. This software is provided without warranty.
+We test these scripts and use them on our production systems, but they may require adaptation for other environments. Review the source code before running a script, test changes outside production where possible, and maintain current backups. This software is provided without warranty.
 
 ## 🏛️ Support PrivacySafe Foundation
 
 [PrivacySafe Foundation](https://privacysafe.foundation) is a 501(c)(3) nonprofit public charity supporting Free/Libre and Open Source Software (FLOSS), cybersecurity education, decentralized technology, documentation, standards work, and public-interest privacy and security research.
 
-Security work doesn't stop when a disclosure drops at midnight. If this repository helped you protect your users, please help us keep doing it:
+Security work continues long after a vulnerability is disclosed. If this repository has helped you protect your users, please support our work:
 
 * **[Donate directly to the Foundation](https://privacysafe.foundation)**
 * [Open Collective](https://opencollective.com/privacysafe)
 * [Ko-fi](https://ko-fi.com/R6R1194HN7)
 * [Liberapay](https://liberapay.com/PrivacySafe/donate)
 
-The Foundation website provides options for card donations, PayPal/Venmo, cryptocurrency, checks, and other forms of support. Donations are often tax-deductible in the USA. Federal EIN: 41-5237617.
+The Foundation website accepts donations by card, PayPal, Venmo, cryptocurrency, check, and other methods. Donations may be tax-deductible in the U.S. Federal EIN: 41-5237617.
 
 ## 🤝 Contributing
 
-Found a bug in a script, or have a mitigation that belongs here? Please fork and submit a focused pull request.
+If you find a bug or have a mitigation to contribute, please fork the repository and submit a focused pull request.
 
 ⚠️ **Do not report unpatched vulnerabilities in a public issue.** Follow our [security policy](../../SECURITY.md) instead. Never send sensitive information through ordinary direct messages or unencrypted email.
 

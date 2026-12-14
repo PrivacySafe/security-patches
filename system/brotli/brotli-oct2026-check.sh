@@ -17,24 +17,24 @@
 # memory disclosure, or remote code execution (CWE-252 and CWE-787). The flaw
 # is in the upstream C library, and the same CVE has advisories across
 # everything that bundles it: Node.js, Bun, Envoy, Istio, the Python brotli and
-# brotlicffi bindings, the Ruby and PHP extensions, and OS packages. Some
-# people are calling the broadened picture "HTTP2Shell", since any HTTP path
-# that decodes untrusted Brotli can be a route to it.
+# brotlicffi bindings, the Ruby and PHP extensions, and OS packages. The
+# broader issue has also been called "HTTP2Shell", since any HTTP path that
+# decodes untrusted Brotli can be a route to it.
 #
-# Fixed upstream in Brotli 1.0.10, 1.1.1 and 1.2.1 (the decoder now returns
+# Fixed upstream in Brotli 1.0.10, 1.1.1, and 1.2.1 (the decoder now returns
 # BROTLI_DECODER_ERROR_FORMAT_BLOCK_SWITCH, -17). Distributions backport the
 # fix into their own libbrotli builds, sometimes under an older version number.
 # A copy older than 1.0.3 is outside the advisory's affected range, but this
 # script still reports it as not fixed: it is unsupported, so it moves to 1.0.10,
 # 1.1.1 or 1.2.1.
 #
-# This is read-only: it finds what needs updating and judges each against the
-# fixes. It does NOT change anything. The fix is to update the library or the
-# runtime. There is no host-wide switch to turn Brotli off; disabling Brotli
-# decoding is application-specific (reject
-# Content-Encoding: br before it is decompressed, turn off automatic Brotli in
-# HTTP clients, disable the Brotli decompressor filter in Envoy/Istio). See
-# the repository README and https://patchtheplanet.org/brotli
+# This check identifies software that needs updating and compares installed
+# versions with the documented fixes. It makes no changes. The fix is to update
+# the library or the runtime. There is no host-wide switch to turn Brotli off;
+# disabling Brotli decoding is application-specific (reject Content-Encoding:
+# br before it is decompressed, turn off automatic Brotli in HTTP clients,
+# disable the Brotli decompressor filter in Envoy/Istio). See the repository
+# README and https://patchtheplanet.org/brotli
 #
 # For the Node.js guard (loading a require-hook that refuses to decode),
 # use runtimes/node/node-oct2026-mitigate.sh and runtimes/node/brotli-guard.cjs instead. This
@@ -46,7 +46,7 @@
 #   check (default)  every libbrotli on the host, the running processes that
 #                    have libbrotlidec loaded (and any still running a library
 #                    that was replaced on disk), the runtimes that bundle their
-#                    own Brotli (Node.js, Bun, Python's brotli and brotlicffi,
+#                    own Brotli (Node.js, Bun, Python's brotli, and brotlicffi,
 #                    the Ruby brotli gem, the PHP brotli extension, Envoy,
 #                    Istio, cdxgen), and libbrotli inside running containers,
 #                    with whether each carries the fix. It also lists other
@@ -97,7 +97,7 @@ declare -A BRANCH_FIXED_DEFAULT=([1.0]=1.0.10 [1.1]=1.1.1 [1.2]=1.2.1)
 FIXED_BUILDS="${FIXED_BUILDS:-}"
 # Distro builds known to carry the fix under an older-looking upstream number.
 # Checked alongside any user-supplied FIXED_BUILDS, so a user override does not
-# drop these. Debian 13 (trixie): brotli 1.1.0-2+deb13u1, 23 Oct 2026.
+# drop these. Debian 13 (trixie): brotli 1.1.0-2+deb13u1, Oct. 23, 2026.
 FIXED_BUILDS_KNOWN="1.1.0-2+deb13u1"
 CHANGELOG_MARKERS=(CVE-2026-111497)
 SCAN_CONTAINERS="${SCAN_CONTAINERS:-1}"
@@ -115,8 +115,8 @@ PHP_BROTLI_FIXED="${PHP_BROTLI_FIXED:-0.21.1}"
 # Date the list of unfixed bundlers in cmd_check was last reviewed.
 BUNDLED_REVIEWED="2026-10-25"
 SCRIPT_NAME="brotli-oct2026-check.sh"
-SCRIPT_VERSION="1.4.1"
-SCRIPT_DATE="2026-11-29"
+SCRIPT_VERSION="1.4.3"
+SCRIPT_DATE="2026-12-12"
 SELF="$0"
 UPSTREAM="https://github.com/google/brotli"
 
@@ -181,7 +181,7 @@ while (($#)); do
     esac
 done
 set -- "${_psf_a[@]+"${_psf_a[@]}"}"; unset _psf_a
-case "$_PSF_FMT" in text|jsonl) ;; *) echo "--output: unknown format '$_PSF_FMT' (text or jsonl; psf-report renders Markdown, HTML and PDF)" >&2; exit 2 ;; esac
+case "$_PSF_FMT" in text|jsonl) ;; *) echo "--output: unknown format '$_PSF_FMT' (text or jsonl; psf-report renders Markdown, HTML, and PDF)" >&2; exit 2 ;; esac
 _PSF_CMD=""; for _psf_x in "$@"; do [[ "$_psf_x" == -* ]] || { _PSF_CMD="$_psf_x"; break; }; done; unset _psf_x
 
 # A command that changes the host is refused in read-only mode, whatever else it is asked to do.
@@ -211,7 +211,7 @@ if [[ "$_PSF_FMT" == jsonl ]]; then
            esac ;;
     esac; unset _psf_d _psf_c _psf_g
 
-    _psf_s() {   # a JSON string: escapes, newlines kept, color codes and other control characters dropped
+    _psf_s() {   # a JSON string: escapes, newlines kept, color codes, and other control characters dropped
         local s="$1"
         while [[ "$s" =~ $'\e'\[[0-9\;]*[A-Za-z] ]]; do s="${s/"${BASH_REMATCH[0]}"/}"; done
         s="${s//\\/\\\\}"; s="${s//\"/\\\"}"; s="${s//$'\n'/\\n}"; s="${s//$'\r'/}"; s="${s//$'\t'/\\t}"
@@ -392,7 +392,7 @@ upstream_state() {   # <X.Y.Z>
     fi
     # A branch newer than 1.2 shipped after the fixes; older than 1.0 predates them.
     if ver_ge "$v" "1.3.0"; then echo "0|${v} is newer than the fixed releases"
-    else echo "1|${v}: branch ${mm} moves to 1.0.10, 1.1.1 or 1.2.1"; fi
+    else echo "1|${v}: branch ${mm} moves to 1.0.10, 1.1.1, or 1.2.1"; fi
 }
 
 # A distro package can carry the fix under an older upstream number, so judge a
@@ -600,7 +600,7 @@ cmd_check() {
     elif [[ $nstale -eq 0 ]]; then ok "${nproc} process(es) with libbrotlidec loaded, none running a replaced library"
     fi
     [[ $EUID -eq 0 ]] || inf "not running as root, so other users' processes are not read"
-    inf "Node.js, Bun and Python wheels carry their own copy and do not show up here; statically linked programs do not either"
+    inf "Node.js, Bun, and Python wheels carry their own copy and do not show up here; statically linked programs do not either"
 
     step "Runtimes that bundle their own Brotli"
     local nv had_node=0
@@ -655,7 +655,7 @@ cmd_check() {
         inf "PHP brotli extension: not loaded in the PHP CLI (or php not found)"
     fi
 
-    inf "Bun, Envoy, Istio and cdxgen bundle Brotli; upgrading the runtime is the fix. This script reads only the versions it can reach from the command line"
+    inf "Bun, Envoy, Istio, and cdxgen bundle Brotli; upgrading the runtime is the fix. This script reads only the versions it can reach from the command line"
 
     step "Other software that bundles its own Brotli (unfixed as of ${BUNDLED_REVIEWED})"
     local bw bcmd bnote any_b=0

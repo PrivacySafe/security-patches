@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: CC0-1.0
 # =============================================================================
-# Magento, Adobe Commerce and Mage-OS: the exploited 2026 flaws: check, hunt and upload-folder guard  (v4)
+# Magento, Adobe Commerce, and Mage-OS: the exploited 2026 flaws: check, hunt, and upload-folder guard  (v4)
 # CVE-2026-48356 (PolyShell), CVE-2026-71362, CVE-2026-75650 (StyleSmuggler),
 # CVE-2026-103849 (BlockStrap)
 #
@@ -12,14 +12,14 @@
 # Four flaws, four fixes. Each needs its own:
 #   CVE-2026-48356   PolyShell. Unauthenticated file upload through the guest-cart REST API:
 #                    a polyglot image with PHP inside lands in pub/media/custom_options/quote/.
-#                    Exploited since March 2026, CISA KEV 27 October 2026. Fixed in the
+#                    Exploited since March 2026, CISA KEV Oct. 27, 2026. Fixed in the
 #                    July 2026 releases (APSB26-73, -2026-jul); Mage-OS 2.2.1 and every 3.x.
 #   CVE-2026-71362   Customer account takeover without authentication (incorrect
-#                    authorization, CVSS 9.1). CISA KEV 24 September 2026. Fixed in the
+#                    authorization, CVSS 9.1). CISA KEV Sept. 24, 2026. Fixed in the
 #                    August 2026 releases (APSB26-92, -2026-aug); Mage-OS 3.4.0.
 #   CVE-2026-75650   StyleSmuggler. Unauthenticated remote code execution through template
-#                    styles, CVSS 10.0, exploited before the fix, CISA KEV 8 September 2026.
-#                    Fixed ONLY by Adobe's hotfix VULN-39341 (APSB26-146, 7 September 2026),
+#                    styles, CVSS 10.0, exploited before the fix, CISA KEV Sept. 8, 2026.
+#                    Fixed ONLY by Adobe's hotfix VULN-39341 (APSB26-146, Sept. 7, 2026),
 #                    which no dated release includes, the October one either; Mage-OS 3.5.0.
 #   CVE-2026-103849  BlockStrap. A CVSS 10.0 bypass of the StyleSmuggler fix. Fixed in the
 #                    October 2026 releases (APSB26-153, -2026-oct); Mage-OS 3.6.0.
@@ -28,7 +28,7 @@
 # do not change the version string. A dated release (2.4.8-2026-oct) and a Mage-OS release give
 # a firm answer; for any other version the script names what to confirm. For StyleSmuggler it
 # looks for evidence of the hotfix (VULN-39341 in composer.json, composer.lock,
-# .magento.env.yaml, m2-hotfixes/ or patches/), because no version carries it.
+# .magento.env.yaml, m2-hotfixes/, or patches/), because no version carries it.
 #
 # Usage:
 #   ./magento-check.sh [command] [DIR ...]
@@ -68,7 +68,7 @@
 #   version          Print the script version.
 #
 # Environment: HUNT_DAYS (30), SCAN_CONTAINERS (1), NGINX_SNIPPET_DIR (/etc/nginx/snippets),
-# WEB_SERVERS (the servers to judge, "nginx", "apache" or both; default: the running ones),
+# WEB_SERVERS (the servers to judge, "nginx", "apache", or both; default: the running ones),
 # NGINX_DIRS (/etc/nginx /usr/local/nginx/conf /usr/local/etc/nginx /opt/nginx/conf),
 # LOG_DIRS (/var/log/nginx /var/log/apache2 /var/log/httpd /var/log/lsws /usr/local/lsws/logs
 # /var/www /home), STATE_DIR (/var/lib/psf-security-patches/magento-check), PSF_LOCK_WAIT (30).
@@ -88,8 +88,8 @@
 set -uo pipefail
 
 SCRIPT_NAME="magento-check.sh"
-SCRIPT_VERSION="4.1.1"
-SCRIPT_DATE="2026-11-29"
+SCRIPT_VERSION="4.1.2"
+SCRIPT_DATE="2026-12-12"
 SELF="$0"
 STATE_DIR="${STATE_DIR:-/var/lib/psf-security-patches/magento-check}"
 HUNT_DAYS="${HUNT_DAYS:-30}"
@@ -128,7 +128,7 @@ while (($#)); do
     esac
 done
 set -- "${_psf_a[@]+"${_psf_a[@]}"}"; unset _psf_a
-case "$_PSF_FMT" in text|jsonl) ;; *) echo "--output: unknown format '$_PSF_FMT' (text or jsonl; psf-report renders Markdown, HTML and PDF)" >&2; exit 2 ;; esac
+case "$_PSF_FMT" in text|jsonl) ;; *) echo "--output: unknown format '$_PSF_FMT' (text or jsonl; psf-report renders Markdown, HTML, and PDF)" >&2; exit 2 ;; esac
 _PSF_CMD=""; for _psf_x in "$@"; do [[ "$_psf_x" == -* ]] || { _PSF_CMD="$_psf_x"; break; }; done; unset _psf_x
 
 # A command that changes the host is refused in read-only mode, whatever else it is asked to do.
@@ -158,7 +158,7 @@ if [[ "$_PSF_FMT" == jsonl ]]; then
            esac ;;
     esac; unset _psf_d _psf_c _psf_g
 
-    _psf_s() {   # a JSON string: escapes, newlines kept, color codes and other control characters dropped
+    _psf_s() {   # a JSON string: escapes, newlines kept, color codes, and other control characters dropped
         local s="$1"
         while [[ "$s" =~ $'\e'\[[0-9\;]*[A-Za-z] ]]; do s="${s/"${BASH_REMATCH[0]}"/}"; done
         s="${s//\\/\\\\}"; s="${s//\"/\\\"}"; s="${s//$'\n'/\\n}"; s="${s//$'\r'/}"; s="${s//$'\t'/\\t}"
@@ -559,13 +559,13 @@ cmd_check() {
     local rc=0 found=0 root id ed ver mo servers ev gd ht nf nx s
     step "Looking for Magento, Adobe Commerce or Mage-OS"
     local -a roots=(); while IFS= read -r root; do [[ -n "$root" ]] && roots+=("$root"); done < <(find_installs "$@")
-    if [[ ${#roots[@]} -eq 0 ]]; then info "No install found (looked for bin/magento under ${*:-/var/www /srv /home /opt})"; psf_not_applicable "no Magento, Adobe Commerce or Mage-OS install found$([[ "${SCAN_CONTAINERS:-1}" == 1 ]] && echo " on the host or in running containers" || echo " on the host (containers not read)")"; return 0; fi
+    if [[ ${#roots[@]} -eq 0 ]]; then info "No install found (looked for bin/magento under ${*:-/var/www /srv /home /opt})"; psf_not_applicable "no Magento, Adobe Commerce, or Mage-OS install found$([[ "${SCAN_CONTAINERS:-1}" == 1 ]] && echo " on the host or in running containers" || echo " on the host (containers not read)")"; return 0; fi
     servers="$(running_servers | sort -u | tr '\n' ' ')"
     for root in "${roots[@]}"; do
         found=$((found + 1))
         id="$(magento_identity "$root")"; ed="${id%%|*}"; ver="${id#*|}"
         step "${ed} ${ver:-unknown} at ${root}"
-        if [[ -z "$ver" ]]; then PSF_KIND=vulnerability PSF_PATH="$root" PSF_CODE=MAGENTO_VERSION_UNREADABLE caution "could not read the version (looked in composer.lock and composer.json): judge it by hand against APSB26-73, APSB26-92, APSB26-146 and APSB26-153"; rc=1; continue; fi
+        if [[ -z "$ver" ]]; then PSF_KIND=vulnerability PSF_PATH="$root" PSF_CODE=MAGENTO_VERSION_UNREADABLE caution "could not read the version (looked in composer.lock and composer.json): judge it by hand against APSB26-73, APSB26-92, APSB26-146, and APSB26-153"; rc=1; continue; fi
         mo="$(dated_month "$ver")"
         local poly="" ato="" ss="" bs=""
         if [[ "$ed" == mageos ]]; then
@@ -614,7 +614,7 @@ cmd_check() {
                     *) if [[ "$poly" == fixed ]]; then PSF_KIND=exposure PSF_PATH="$root" PSF_CODE=MAGENTO_UPLOAD_FOLDER_OPEN caution "pub/media/custom_options/.htaccess is ${ht} or does not deny (defense in depth: run mitigate)"; else PSF_KIND=exposure PSF_PATH="$root" PSF_CODE=MAGENTO_UPLOAD_FOLDER_OPEN bad "pub/media/custom_options/.htaccess is ${ht} or does not deny, and Apache or LiteSpeed serves this host (run mitigate)"; rc=1; fi ;;
                 esac
             fi
-            [[ -n "$servers" ]] || inf "no nginx, Apache or LiteSpeed process seen: the folder guard was judged from the .htaccess alone"
+            [[ -n "$servers" ]] || inf "no nginx, Apache, or LiteSpeed process seen: the folder guard was judged from the .htaccess alone"
         fi
         read -r nf nx <<<"$(upload_files "$root")"
         if [[ "${nx:-0}" -gt 0 ]]; then PSF_KIND=compromise PSF_PATH="$root" PSF_CODE=MAGENTO_UPLOAD_PHP bad "${nx} file(s) in pub/media/custom_options/ are PHP or carry PHP code: treat the store as compromised and run hunt"; rc=1
@@ -642,7 +642,7 @@ cmd_check() {
                 if [[ -n "$ev" ]]; then
                     ok "the hotfix is referenced: ${ev}. Confirm it applied: vendor/bin/magento-patches -n status | grep 39341"
                 else
-                    PSF_KIND=vulnerability PSF_PATH="$root" PSF_CODE=MAGENTO_STYLESMUGGLER_NO_HOTFIX caution "no sign of hotfix VULN-39341 (looked in composer.json, composer.lock, .magento.env.yaml, m2-hotfixes/ and patches/). No release carries it, the October 2026 one included: exposed unless it was applied another way. Confirm: vendor/bin/magento-patches -n status | grep 39341"
+                    PSF_KIND=vulnerability PSF_PATH="$root" PSF_CODE=MAGENTO_STYLESMUGGLER_NO_HOTFIX caution "no sign of hotfix VULN-39341 (looked in composer.json, composer.lock, .magento.env.yaml, m2-hotfixes/, and patches/). No release carries it, the October 2026 one included: exposed unless it was applied another way. Confirm: vendor/bin/magento-patches -n status | grep 39341"
                     rc=1
                 fi
                 [[ -n "$gd" ]] && inf "community mitigation present (not the fix): ${gd}"
@@ -668,7 +668,7 @@ cmd_check() {
         warn "Exposed or unconfirmed install found."
         inf "Adobe Commerce and Magento Open Source: move to the October 2026 release (-2026-oct), which carries the PolyShell, August and BlockStrap fixes, and apply hotfix VULN-39341 (APSB26-146) separately. Mage-OS: 3.6.0 or later."
         inf "Close the upload folder now, patched or not: sudo ${SELF} mitigate (the .htaccess and an nginx snippet)."
-        inf "StyleSmuggler, PolyShell and CVE-2026-71362 were exploited before many stores patched: run hunt, and rotate the encryption key and every credential it protected if hunt finds anything."
+        inf "StyleSmuggler, PolyShell, and CVE-2026-71362 were exploited before many stores patched: run hunt, and rotate the encryption key and every credential it protected if hunt finds anything."
     fi
     return "$rc"
 }
@@ -758,7 +758,7 @@ hunt_install() {
     # 6. stage one of StyleSmuggler: PHP stored in Magento's own report and log files
     if [[ -d "$root/var/report" && ! -L "$root/var/report" ]]; then
         cnt="$(timeout 180 grep -rlaiE '<\?(php|=)|template_styles|x_trace_|MGPROOF::|MGKWSIM::' "$root/var/report" 2>/dev/null | wc -l)"
-        [[ "$cnt" -gt 0 ]] && hit_high "${cnt} file(s) in var/report hold PHP code or StyleSmuggler markers: stage one of the chain was delivered; check whether stage two ran (processes, cron and files below)"
+        [[ "$cnt" -gt 0 ]] && hit_high "${cnt} file(s) in var/report hold PHP code or StyleSmuggler markers: stage one of the chain was delivered; check whether stage two ran (processes, cron, and files below)"
     fi
     for f in "$root"/var/log/system.log "$root"/var/log/exception.log "$root"/var/log/debug.log; do
         regular "$f" || continue
@@ -788,8 +788,8 @@ hunt_install() {
 }
 
 hunt_host() {
-    step "This host: processes, cron, temporary folders and connections"
-    limited_view "processes, cron spools and home folders"
+    step "This host: processes, cron, temporary folders, and connections"
+    limited_view "processes, cron spools, and home folders"
     local p args uid ppid exe comm l
     for p in /proc/[0-9]*; do
         [[ -r "$p/status" ]] || continue
@@ -909,7 +909,7 @@ cmd_hunt() {
         warn "${N_HIGH} finding(s) and ${N_MED} lead(s). Treat the store as compromised: keep the evidence (do not reboot: /proc/<pid>/exe may be the only copy of a deleted binary), remove cron entries before stopping processes, then rotate the encryption key and every credential it protected (admin, integration and payment tokens, database, SSH and deploy keys)."
         return 1
     elif [[ $N_MED -gt 0 ]]; then
-        warn "${N_MED} lead(s) to look at (above). Attempts are not proof of success; the file, process and cron checks are."
+        warn "${N_MED} lead(s) to look at (above). Attempts are not proof of success; the file, process, and cron checks are."
         return 1
     fi
     info "Nothing found in what this account could read. The database queries above are yours to run."
@@ -1165,6 +1165,10 @@ lock_for_change() {
     have flock || return 0
     lk_dir="$STATE_DIR"
     { mkdir -p "$lk_dir" && [[ -w "$lk_dir" ]]; } 2>/dev/null || return 0
+    if [[ "${_PSF_FMT:-}" == jsonl ]]; then   # --output jsonl: take the lock in this run, so its records are kept
+        { exec {lk_rc}>>"$lk_dir/.lock" && flock -w "${PSF_LOCK_WAIT:-30}" "$lk_rc"; } 2>/dev/null || die "another run of ${SCRIPT_NAME} that changes this host is still in progress after ${PSF_LOCK_WAIT:-30} seconds (lock: $lk_dir/.lock): wait for it to finish, then run it again"
+        PSF_LOCK_HELD=1; return 0
+    fi
     lk_rc=0; PSF_LOCK_HELD=1 flock -o -E 99 -w "${PSF_LOCK_WAIT:-30}" "$lk_dir/.lock" "${BASH:-bash}" "$0" "$@" || lk_rc=$?
     [[ $lk_rc -eq 99 ]] && die "another run of ${SCRIPT_NAME} that changes this host is still in progress after ${PSF_LOCK_WAIT:-30} seconds (lock: $lk_dir/.lock): wait for it to finish, then run it again"
     exit "$lk_rc"
@@ -1176,7 +1180,7 @@ main() {
     case "$CMD" in -h|--help|help) print_help; exit 0 ;; esac
     lock_for_change "mitigate rollback" "$CMD" "$@"
     echo "${SCRIPT_NAME} ${SCRIPT_VERSION} (${SCRIPT_DATE}) - ${CMD} on $(hostname 2>/dev/null || echo '?') at $(date -u +%FT%TZ)"
-    echo "Magento, Adobe Commerce and Mage-OS: CVE-2026-48356 (PolyShell), CVE-2026-71362, CVE-2026-75650 (StyleSmuggler), CVE-2026-103849 (BlockStrap)"
+    echo "Magento, Adobe Commerce, and Mage-OS: CVE-2026-48356 (PolyShell), CVE-2026-71362, CVE-2026-75650 (StyleSmuggler), CVE-2026-103849 (BlockStrap)"
     case "$CMD" in
         check) cmd_check "$@" ;;
         hunt) cmd_hunt "$@" ;;

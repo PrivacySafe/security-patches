@@ -24,7 +24,7 @@
 #                                           closes CVE-2026-115560 on an
 #                                           unpatched build, and closes
 #                                           CVE-2026-126714 ("phpAfterShell",
-#                                           depthfirst, 19 Nov 2026: the same
+#                                           depthfirst, Nov. 19 2026: the same
 #                                           callback writes the session file
 #                                           non-atomically, and killing the
 #                                           worker mid-write can splice two
@@ -92,8 +92,8 @@
 set -euo pipefail
 
 SCRIPT_NAME="php2shell-cpanel-mitigate.sh"
-SCRIPT_VERSION="1.2.1"
-SCRIPT_DATE="2026-11-29"
+SCRIPT_VERSION="1.2.2"
+SCRIPT_DATE="2026-12-12"
 
 EA_ROOT="${EA_ROOT:-/opt/cpanel}"
 HOME_ROOT="${HOME_ROOT:-/home}"
@@ -135,7 +135,7 @@ while (($#)); do
     esac
 done
 set -- "${_psf_a[@]+"${_psf_a[@]}"}"; unset _psf_a
-case "$_PSF_FMT" in text|jsonl) ;; *) echo "--output: unknown format '$_PSF_FMT' (text or jsonl; psf-report renders Markdown, HTML and PDF)" >&2; exit 2 ;; esac
+case "$_PSF_FMT" in text|jsonl) ;; *) echo "--output: unknown format '$_PSF_FMT' (text or jsonl; psf-report renders Markdown, HTML, and PDF)" >&2; exit 2 ;; esac
 _PSF_CMD=""; for _psf_x in "$@"; do [[ "$_psf_x" == -* ]] || { _PSF_CMD="$_psf_x"; break; }; done; unset _psf_x
 
 # A command that changes the host is refused in read-only mode, whatever else it is asked to do.
@@ -165,7 +165,7 @@ if [[ "$_PSF_FMT" == jsonl ]]; then
            esac ;;
     esac; unset _psf_d _psf_c _psf_g
 
-    _psf_s() {   # a JSON string: escapes, newlines kept, color codes and other control characters dropped
+    _psf_s() {   # a JSON string: escapes, newlines kept, color codes, and other control characters dropped
         local s="$1"
         while [[ "$s" =~ $'\e'\[[0-9\;]*[A-Za-z] ]]; do s="${s/"${BASH_REMATCH[0]}"/}"; done
         s="${s//\\/\\\\}"; s="${s//\"/\\\"}"; s="${s//$'\n'/\\n}"; s="${s//$'\r'/}"; s="${s//$'\t'/\\t}"
@@ -290,7 +290,7 @@ case "$_PSF_CMD" in
         psf_refuse_change "$_PSF_CMD" ;;
 esac
 # ---------- end of structured output and read-only mode ----------
-# Nothing to check on this host: say so in a Verdict section, record "not applicable" and stop with exit 0.
+# Nothing to check on this host: say so in a Verdict section, record "not applicable", and stop with exit 0.
 na_exit() { psf_not_applicable "$1"; echo; echo "===== Verdict ====="; echo "[i] Not applicable: $1."; exit 0; }
 is_root() { [[ "${EUID:-$(id -u)}" -eq 0 ]]; }
 SELF_CMD="$(printf '%q ' "$0" "$@")"; SELF_CMD="${SELF_CMD% }"
@@ -337,6 +337,10 @@ lock_for_change() {
     command -v flock >/dev/null 2>&1 || return 0
     lk_dir="${STATE_DIR:-/var/lib/psf-security-patches/${SCRIPT_NAME%.sh}}"
     { mkdir -p "$lk_dir" && [[ -w "$lk_dir" ]]; } 2>/dev/null || return 0
+    if [[ "${_PSF_FMT:-}" == jsonl ]]; then   # --output jsonl: take the lock in this run, so its records are kept
+        { exec {lk_rc}>>"$lk_dir/.lock" && flock -w "${PSF_LOCK_WAIT:-30}" "$lk_rc"; } 2>/dev/null || die "another run of ${SCRIPT_NAME} that changes this host is still in progress after ${PSF_LOCK_WAIT:-30} seconds (lock: $lk_dir/.lock): wait for it to finish, then run it again"
+        PSF_LOCK_HELD=1; return 0
+    fi
     lk_rc=0; PSF_LOCK_HELD=1 flock -o -E 99 -w "${PSF_LOCK_WAIT:-30}" "$lk_dir/.lock" "${BASH:-bash}" "$0" "$@" || lk_rc=$?   # || keeps set -e from stopping here
     [[ $lk_rc -eq 99 ]] && die "another run of ${SCRIPT_NAME} that changes this host is still in progress after ${PSF_LOCK_WAIT:-30} seconds (lock: $lk_dir/.lock): wait for it to finish, then run it again"
     exit "$lk_rc"
@@ -465,7 +469,7 @@ patch_state() {   # <php binary>   sets PATCH_STATE (patched|unpatched) and PATC
     ver="$("$php" -r 'echo PHP_VERSION;' 2>/dev/null || true)"
     [[ -n "$ver" ]] || { PATCH_WHY="could not read the PHP version"; return 0; }
     branch="${ver%.*}"; fixed="$(fixed_release_for "$branch")"
-    # A release candidate, beta, alpha or dev build of the fixed number (8.4.27RC1, 8.4.27-dev) comes
+    # A release candidate, beta, alpha, or dev build of the fixed number (8.4.27RC1, 8.4.27-dev) comes
     # BEFORE that release, but sort -V puts it after, so it would read as patched. Judge such a build
     # by its numeric part, and only above the fixed number, never at it.
     num="$(grep -oE '^[0-9]+\.[0-9]+\.[0-9]+' <<<"$ver" || true)"; rest="${ver#"$num"}"
@@ -496,7 +500,7 @@ patch_state() {   # <php binary>   sets PATCH_STATE (patched|unpatched) and PATC
 build_dropin() {
     local state="$1" ver="$2" base_post="$3" base_upload="$4" post upload
     echo "$MARKER"
-    echo "; Protective measures for ${CVE_A}, ${CVE_B} and CVE-2026-115560."
+    echo "; Protective measures for ${CVE_A}, ${CVE_B}, and CVE-2026-115560."
     echo "; Updating PHP is the only complete fix for the first two."
     echo "; Remove with: ${SCRIPT_NAME} restore"
     echo "session.upload_progress.enabled = 0"

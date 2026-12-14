@@ -1,0 +1,20 @@
+Agentic attack findings report: Signs of compromise
+2 runs on 1 host (shop-web1); generated 2026-12-08 07:02 UTC
+  shop-web1 agentic-attack-check 2.2.1 check  findings   crit 1  warn 3
+  shop-web1 agentic-attack-check 2.2.1 hunt   findings   crit 1  warn 0
+Needs attention:
+  CRIT [compromise] shop-web1/agentic-attack-check: /var/www/shop/media/artex-probe-7f3a.txt: a file name artex left (2026-12-04 03:12)
+  CRIT [exposure] shop-web1/agentic-attack-check: /etc/mysql/conf.d/zz-debug.cnf: general_log_file = /var/www/shop/media/q.php: a MySQL log written into a web folder or as a script file, the way the agents planted web shells
+  WARN [indicator] shop-web1/agentic-attack-check: /root/.cursor/mcp.json: an AI client configured with an offensive framework (hexstrike)
+  WARN [exposure] shop-web1/agentic-attack-check: 1 source map(s) in web folders (/var/www/shop/static/js/main.js.map): served to visitors, they hand an agent your internal API routes; keep them off production
+  WARN [exposure] shop-web1/agentic-attack-check: runtime configuration files in web folders (/var/www/shop/assets/config.json), which the agents read first: check they hold nothing secret
+Changes to make (shop-web1/agentic-attack-check check):
+  1. Take the offensive MCP server or provider out of /root/.cursor/mcp.json unless an authorized test needs it, and find out who added it
+  2. Take the source maps off the production web server (build without them, or delete the .map files from the web folders), or refuse requests for *.map in the web server
+  3. Read each runtime configuration file in the web folders and move any key, token or internal address out of what the web server serves
+  4. In /etc/mysql/conf.d/zz-debug.cnf point general_log_file at a file outside every web folder (under /var/log/mysql, say) and restart MySQL; keep a copy of /var/www/shop/media/q.php as evidence, remove it from the web folder, and run 'hunt' for web shells written through it
+Changes to make (shop-web1/agentic-attack-check hunt):
+  1. Keep a copy of /var/www/shop/media/artex-probe-7f3a.txt as evidence, take it out of the web folder, and find how it got there (an upload, a MySQL log, a stolen account); if it runs commands, keep the evidence (logs, the journal, shell histories, the files involved), take the host off the network, rebuild it and rotate every secret it held
+Transitional limitations (1), not counted:
+  shop-web1/agentic-attack-check: docker: present but not answering: its service is not running, so its images and containers were not checked
+PrivacySafe Security Patches | help and documentation: https://privacysafe.app/docs/security-patches/ | help: help@privacysafe.net | security issues: security@privacysafe.net

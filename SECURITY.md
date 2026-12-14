@@ -1,6 +1,6 @@
 # Vulnerability Disclosure Policy & Bug Bounty Program
 
-_Last updated: September 6, 2026_
+_Last updated: Sept. 6, 2026_
 
 ## <a name="introduction">Introduction</a>
 

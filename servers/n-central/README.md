@@ -8,14 +8,14 @@ Part of the [PrivacySafe Security Patches](../../README.md) collection.
 
 **Script:** [`servers/n-central/ncentral-legacyapi-check.sh`](ncentral-legacyapi-check.sh)
 
-Apache Axis 1.x processes attacker-chosen objects while it parses a SOAP request, before any service checks a login. On-premises N-able N-central exposes Axis through its Legacy API (`/dms/services/ServerUI`), and a public chain turns that into root on the server with no login. Huntress found crypto miners on 21 servers within hours of the proof of concept; N-able reported attacks on 13 November, and the same Axis flaw was used against Confluence Data Center the same day.
+Apache Axis 1.x processes attacker-chosen objects while it parses a SOAP request, before any service checks a login. On-premises N-able N-central exposes Axis through its Legacy API (`/dms/services/ServerUI`), and a public chain turns that into root on the server without authentication. Huntress found crypto miners on 21 servers within hours of the proof of concept; N-able reported attacks on Nov. 13, and the same Axis flaw was used against Confluence Data Center the same day.
 
 | | |
 |---|---|
 | CVE | CVE-2026-90436 (Apache Axis 1.x through 1.4); the N-central root step has no CVE yet |
-| Exploited | Yes. CISA KEV 18 November 2026, due 21 November |
+| Exploited | Yes. CISA KEV Nov. 18, 2026, due Nov. 21 |
 | Affected | On-premises N-central before 2026.4 HF3 with LEGACY APIS on (off by default) and reachable; any product that exposes Apache Axis 1.x SOAP services |
-| Fixed | N-central 2026.4 HF3 (2026.4.1.39, 16 November), which removes the Legacy API. HF2 (2026.4.1.26) does not stop the chain. Hosted N-central got HF3 automatically. Apache Axis has no fixed release |
+| Fixed | N-central 2026.4 HF3 (2026.4.1.39, Nov. 16), which removes the Legacy API. HF2 (2026.4.1.26) does not stop the chain. Hosted N-central got HF3 automatically. Apache Axis has no fixed release |
 
 ## Quick start
 
@@ -73,37 +73,37 @@ Environment: `ROOTS`, `MAX_DEPTH`, `HTTP_PORT`, `CURL_TIMEOUT`, `HUNT_DAYS`, `HU
    ```
 
 3. Any other product that bundles Apache Axis 1.x (Confluence Data Center among them) needs its vendor's fix; keep its SOAP endpoints away from untrusted networks until then.
-4. If `hunt` finds anything, treat the server as fully owned (root). An RMM server reaches every managed client: rotate the secrets stored in Automation Manager policies, enforce MFA on N-central accounts, and review activity from 11 November on for new accounts, scripts, scheduled tasks and remote sessions.
+4. If `hunt` finds anything, treat the server as fully owned (root). An RMM server reaches every managed client: rotate the secrets stored in Automation Manager policies, enforce MFA on N-central accounts, and review activity from Nov. 11 on for new accounts, scripts, scheduled tasks and remote sessions.
 
 ## Before you run it
 
 - `check` uses `curl -k`, because on-premises servers often have self-signed certificates. It sends a plain `GET` for the service description; nothing Axis would deserialize.
 - Without root, `check` and `hunt` see only what this account can read, and say so.
 
-Sources: [Rapid7](https://www.rapid7.com/blog/post/etr-rapid7-detected-exploitation-of-cve-2026-90436-against-atlassian-confluence-data-center-n-able-n-central-also-exploited/), [N-able's remediation update](https://www.n-able.com/blog/n-able-vulnerability-remediation-update), [Huntress](https://www.huntress.com/blog/n-able-disables-cloud-services-following-disclosure-of-able2shell-exploit-chains), the [NVD record](https://nvd.nist.gov/vuln/detail/CVE-2026-90436), [CISA](https://www.cisa.gov/news-events/alerts/2026/11/18/cisa-adds-four-known-exploited-vulnerabilities-catalog) and [N-able's Legacy API documentation](https://developer.n-able.com/n-central/docs/soap-api-legacy). Status current on 23 November 2026.
+Sources: [Rapid7](https://www.rapid7.com/blog/post/etr-rapid7-detected-exploitation-of-cve-2026-90436-against-atlassian-confluence-data-center-n-able-n-central-also-exploited/), [N-able's remediation update](https://www.n-able.com/blog/n-able-vulnerability-remediation-update), [Huntress](https://www.huntress.com/blog/n-able-disables-cloud-services-following-disclosure-of-able2shell-exploit-chains), the [NVD record](https://nvd.nist.gov/vuln/detail/CVE-2026-90436), [CISA](https://www.cisa.gov/news-events/alerts/2026/11/18/cisa-adds-four-known-exploited-vulnerabilities-catalog) and [N-able's Legacy API documentation](https://developer.n-able.com/n-central/docs/soap-api-legacy). Status current on Nov. 23, 2026.
 
 ---
 
 ## ⚠️ Important notice
 
-These scripts are used on our production systems and undergo testing, but they may require adaptation for other environments. Review the source code before running any script, test changes in a non-production environment where possible, and maintain current backups. This software is provided without warranty.
+We test these scripts and use them on our production systems, but they may require adaptation for other environments. Review the source code before running a script, test changes outside production where possible, and maintain current backups. This software is provided without warranty.
 
 ## 🏛️ Support PrivacySafe Foundation
 
 [PrivacySafe Foundation](https://privacysafe.foundation) is a 501(c)(3) nonprofit public charity supporting Free/Libre and Open Source Software (FLOSS), cybersecurity education, decentralized technology, documentation, standards work, and public-interest privacy and security research.
 
-Security work doesn't stop when a disclosure drops at midnight. If this repository helped you protect your users, please help us keep doing it:
+Security work continues long after a vulnerability is disclosed. If this repository has helped you protect your users, please support our work:
 
 * **[Donate directly to the Foundation](https://privacysafe.foundation)**
 * [Open Collective](https://opencollective.com/privacysafe)
 * [Ko-fi](https://ko-fi.com/R6R1194HN7)
 * [Liberapay](https://liberapay.com/PrivacySafe/donate)
 
-The Foundation website provides options for card donations, PayPal/Venmo, cryptocurrency, checks, and other forms of support. Donations are often tax-deductible in the USA. Federal EIN: 41-5237617.
+The Foundation website accepts donations by card, PayPal, Venmo, cryptocurrency, check, and other methods. Donations may be tax-deductible in the U.S. Federal EIN: 41-5237617.
 
 ## 🤝 Contributing
 
-Found a bug in a script, or have a mitigation that belongs here? Please fork and submit a focused pull request.
+If you find a bug or have a mitigation to contribute, please fork the repository and submit a focused pull request.
 
 ⚠️ **Do not report unpatched vulnerabilities in a public issue.** Follow our [security policy](../../SECURITY.md) instead. Never send sensitive information through ordinary direct messages or unencrypted email.
 

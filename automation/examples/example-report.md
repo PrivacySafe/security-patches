@@ -1,6 +1,6 @@
 # Example security check report
 
-**Status: Signs of compromise.** 4 run(s) on 2 host(s): `db1.example,` `web1.example`. Generated 2026-11-25 06:01 UTC by `psf-report.py` 1.0.0.
+**Status: Signs of compromise.** 4 runs on 2 hosts: `db1.example,` `web1.example`. Generated 2026-11-25 06:01 UTC by `psf-report.py` 1.1.3.
 
 ## Runs
 

@@ -8,11 +8,11 @@
 # https://privacysafe.foundation
 # Help and documentation: https://privacysafe.app/docs/security-patches/web-apps/wordpress-upgrade/
 #
-# Fixed on 28 October 2026 in WordPress 7.1.4 and the matching branch releases. CWE-367, a
+# Fixed on Oct. 28, 2026 in WordPress 7.1.4 and the matching branch releases. CWE-367, a
 # time of check to time of use race, CVSS 3.1 8.1 (High, by the CVE Numbering Authority,
 # Wordfence; the WordPress project rates it low). Exploitation attempts began within hours
 # of the release, and CISA added CVE-2026-119977 to its Known Exploited Vulnerabilities
-# catalog on 3 November 2026. Reported by Umut Bayram (Picus Security).
+# catalog on Nov. 3, 2026. Reported by Umut Bayram (Picus Security).
 #
 # While WordPress applies a full core update it unpacks the new release into a folder under
 # wp-content/upgrade/, and on most servers that folder is reachable over HTTP. The unpacked
@@ -53,7 +53,7 @@
 #                    install's wp-content/upgrade/ for a wp-config.php or other PHP file. Exit 0 =
 #                    nothing found, 1 = a lead. A clean hunt means the published indicators were
 #                    not found; it does not show that the live wp-config.php is the original one.
-#   rules            print the nginx, Apache and .htaccess lines that deny web access to
+#   rules            print the nginx, Apache, and .htaccess lines that deny web access to
 #                    wp-content/upgrade/. It changes nothing.
 #   version          print the script version.
 #
@@ -70,8 +70,8 @@
 set -uo pipefail
 
 SCRIPT_NAME="wordpress-upgrade-check.sh"
-SCRIPT_VERSION="1.1.1"
-SCRIPT_DATE="2026-11-29"
+SCRIPT_VERSION="1.1.2"
+SCRIPT_DATE="2026-12-12"
 SELF="$0"
 
 # ---------- common helpers (the same block is used in every check script) ----
@@ -105,7 +105,7 @@ while (($#)); do
     esac
 done
 set -- "${_psf_a[@]+"${_psf_a[@]}"}"; unset _psf_a
-case "$_PSF_FMT" in text|jsonl) ;; *) echo "--output: unknown format '$_PSF_FMT' (text or jsonl; psf-report renders Markdown, HTML and PDF)" >&2; exit 2 ;; esac
+case "$_PSF_FMT" in text|jsonl) ;; *) echo "--output: unknown format '$_PSF_FMT' (text or jsonl; psf-report renders Markdown, HTML, and PDF)" >&2; exit 2 ;; esac
 _PSF_CMD=""; for _psf_x in "$@"; do [[ "$_psf_x" == -* ]] || { _PSF_CMD="$_psf_x"; break; }; done; unset _psf_x
 
 # A command that changes the host is refused in read-only mode, whatever else it is asked to do.
@@ -135,7 +135,7 @@ if [[ "$_PSF_FMT" == jsonl ]]; then
            esac ;;
     esac; unset _psf_d _psf_c _psf_g
 
-    _psf_s() {   # a JSON string: escapes, newlines kept, color codes and other control characters dropped
+    _psf_s() {   # a JSON string: escapes, newlines kept, color codes, and other control characters dropped
         local s="$1"
         while [[ "$s" =~ $'\e'\[[0-9\;]*[A-Za-z] ]]; do s="${s/"${BASH_REMATCH[0]}"/}"; done
         s="${s//\\/\\\\}"; s="${s//\"/\\\"}"; s="${s//$'\n'/\\n}"; s="${s//$'\r'/}"; s="${s//$'\t'/\\t}"
@@ -467,8 +467,8 @@ cmd_check() {
     elif [[ $rc -eq 0 ]]; then
         info "No exposed WordPress found (${found} checked)."
     else
-        warn "Exposed WordPress found. First deny web access to wp-content/upgrade/ (${SELF} rules), then update core: 7.1.4, 7.0.8, 6.9.11, 6.8.12 or the fixed release of your branch. The update that installs the fix is itself exposed without that rule."
-        inf "If the site was reachable after 28 October 2026, run: ${SELF} hunt"
+        warn "Exposed WordPress found. First deny web access to wp-content/upgrade/ (${SELF} rules), then update core: 7.1.4, 7.0.8, 6.9.11, 6.8.12, or the fixed release of your branch. The update that installs the fix is itself exposed without that rule."
+        inf "If the site was reachable after Oct. 28, 2026, run: ${SELF} hunt"
         inf "Advisory: https://wordpress.org/news/2026/10/wordpress-7-1-4/ and https://www.cve.org/CVERecord?id=CVE-2026-119977"
     fi
     return "$rc"
@@ -538,7 +538,7 @@ cmd_hunt() {
     if [[ $rc -eq 0 && $unread -gt 0 ]]; then
         warn "No lead in the logs that could be read, but ${unread} log file(s) could not be read by this user, so this is not a clean result. Run it with sudo: sudo ${SELF_CMD}"
     elif [[ $rc -eq 0 ]]; then info "No lead found: none of the published indicators were found."
-    else warn "Lead found. Check the live wp-config.php, the administrator accounts, and plugins or PHP files added since 28 October."; fi
+    else warn "Lead found. Check the live wp-config.php, the administrator accounts, and plugins or PHP files added since Oct. 28."; fi
     return "$rc"
 }
 

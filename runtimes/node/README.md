@@ -8,9 +8,9 @@ Part of the [PrivacySafe Security Patches](../../README.md) collection.
 
 **Scripts:** [`runtimes/node/node-oct2026-mitigate.sh`](node-oct2026-mitigate.sh), [`runtimes/node/brotli-guard.cjs`](brotli-guard.cjs)
 
-Node.js 22.23.4, 24.22.1 and 26.12.1 (21 October 2026) fix ten CVEs. The serious one is **CVE-2026-111497**, an out-of-bounds write in the Brotli decoder that can lead to remote code execution. Any code that decodes attacker-controlled Brotli reaches it, and on an unfixed runtime that includes every `fetch()`, because fetch decodes `Content-Encoding: br` responses on its own. Node lines 25 and older are end of life: move to 22.23.4, 24.22.1 or 26.12.1.
+Node.js 22.23.4, 24.22.1, and 26.12.1 (Oct. 21, 2026) fix ten CVEs. The serious one is **CVE-2026-111497**, an out-of-bounds write in the Brotli decoder that can lead to remote code execution. Any code that decodes attacker-controlled Brotli reaches it, and on an unfixed runtime that includes every `fetch()`, because fetch decodes `Content-Encoding: br` responses on its own. Node lines 25 and older are end of life: move to 22.23.4, 24.22.1, or 26.12.1.
 
-CISA added CVE-2026-111497 to its Known Exploited Vulnerabilities catalog on 27 October 2026, with a due date of 10 November 2026 for federal agencies. The same releases fix three more CVEs that Node.js rates high: CVE-2026-105482 (`dns.resolve` truncates a name that contains a NUL character), CVE-2026-105483 (a TLS certificate hostname check passed with an IP address written in fullwidth digits; 22.x is not affected) and CVE-2026-106069 (a TLS hostname check passed with a host name that loosely resolves to an IP address). The version check below covers all four, because they share the fixed releases; the Brotli guard covers only CVE-2026-111497.
+CISA added CVE-2026-111497 to its Known Exploited Vulnerabilities catalog on Oct. 27, 2026, with a due date of Nov. 10, 2026 for federal agencies. The same releases fix three more CVEs that Node.js rates high: CVE-2026-105482 (`dns.resolve` truncates a name that contains a NUL character), CVE-2026-105483 (a TLS certificate hostname check passed with an IP address written in fullwidth digits; 22.x is not affected) and CVE-2026-106069 (a TLS hostname check passed with a host name that loosely resolves to an IP address). The version check below covers all four, because they share the fixed releases; the Brotli guard covers only CVE-2026-111497.
 
 CVE-2026-111497 is also known as Broccoli2Shell (it was first called Node2Shell). It is rated High by Node.js and 9.2 Critical by GitHub. Three kinds of code reach it on an unfixed runtime:
 
@@ -107,7 +107,7 @@ sudo ./node-oct2026-mitigate.sh unguard --unit myapp
 
 ### What `check` looks at
 
-1. Runtimes on disk. Everything on `PATH`, the usual system locations (`/usr/bin`, `/usr/local/bin`, `/opt`, snap), and every user's version manager: nvm, n, fnm, volta, asdf and mise.
+1. Runtimes on disk. Everything on `PATH`, the usual system locations (`/usr/bin`, `/usr/local/bin`, `/opt`, snap), and every user's version manager: nvm, n, fnm, volta, asdf, and mise.
 2. Running processes. Every Node process, including renamed copies of the binary, with its user and systemd unit. It flags a process whose binary was replaced on disk since it started, because it still runs the old code until you restart it.
 3. Container images. Images in Docker or Podman whose metadata declares `NODE_VERSION`, which covers the official `node` images and most images built on them. It reads image metadata only. Nothing is started. Images that install Node another way aren't detected.
 4. Places it can't see. Electron apps bundle their own Node and need an update from their vendor. The fixed Node releases also update Node's built-in CA store for the eMudhra compromise; see [below](../../system/pki/README.md#emudhra-intermediate-ca-compromise-mitigation).
@@ -175,22 +175,22 @@ A match tells you exactly where to look. Buggy native addons crash Node too, and
 ## Before you run it
 
 - This is not a patch. Upgrade to Node.js 22.23.4, 24.22.1 or 26.12.1, restart, then run `unguard`. Node 25 and older will never be fixed; move to a supported line.
-- The guard only covers CVE-2026-111497. The other nine CVEs, CVE-2026-105481, CVE-2026-105482, CVE-2026-105483, CVE-2026-106069, CVE-2026-106070, CVE-2026-106071, CVE-2026-106072, CVE-2026-106073 and CVE-2026-106074 (TLS hostname checks, DNS, keep-alive sockets, the permission model, ZipFile, random value caching), have no workaround here.
+- The guard only covers CVE-2026-111497. The other nine CVEs, CVE-2026-105481, CVE-2026-105482, CVE-2026-105483, CVE-2026-106069, CVE-2026-106070, CVE-2026-106071, CVE-2026-106072, CVE-2026-106073, and CVE-2026-106074 (TLS hostname checks, DNS, keep-alive sockets, the permission model, ZipFile, random value caching), have no workaround here.
 - The guard covers Node's decoder as reached from JavaScript. A native addon that calls the bundled Brotli library directly isn't covered, and neither is code that saved a reference to the zlib functions before the guard loaded. That's why it must load first.
 - Anything that really needs Brotli will fail. A service that fetches from a server sending Brotli whatever it's asked for, or accepts Brotli-encoded request bodies, gets a decode error until you upgrade. Run with `BROTLI_GUARD=log` first if you're not sure.
 - `guard` refuses when an `EnvironmentFile` sets `NODE_OPTIONS` , because that would silently override the drop-in. Add `--require=/usr/local/lib/privacysafe/brotli-guard.cjs` there yourself.
-- Processes that reset `NODE_OPTIONS` won't carry the guard. Some wrapper scripts, pm2 ecosystem files and containers do this. `guard` warns when it can't confirm the guard is live.
+- Processes that reset `NODE_OPTIONS` won't carry the guard. Some wrapper scripts, pm2 ecosystem files, and containers do this. `guard` warns when it can't confirm the guard is live.
 - Single executable applications and startup snapshots must be rebuilt with a fixed Node (CVE-2026-106074). Treat `crypto.randomUUID()` and `randomInt()` values they produced as guessable, and rotate any that need to be secret.
 - Containers get their own fix. Each image carries its own Node. Rebuild on a fixed base image. `check` lists the images it can see.
-- GNU/Linux only. `check`, `scan` and `hunt` run on any GNU/Linux; `guard` and `unguard` need systemd.
+- GNU/Linux only. `check`, `scan`, and `hunt` run on any GNU/Linux; `guard` and `unguard` need systemd.
 - Drop-ins go to `/etc/systemd/system/<unit>.d/50-privacysafe-brotli-guard.conf`, and each records the script version that wrote it.
-- A pre-release is not the release. `v24.22.1-pre`, `-rc.0` and `-nightly…` are builds made before 24.22.1, so at a fix version they are reported as unknown and the check exits `2`. One past the fix version is fixed. A runtime that cannot be read (including one the script declines to execute because of who owns it) is reported as unknown and no longer ends the run.
+- A pre-release is not the release. `v24.22.1-pre`, `-rc.0`, and `-nightly…` are builds made before 24.22.1, so at a fix version they are reported as unknown and the check exits `2`. One past the fix version is fixed. A runtime that cannot be read (including one the script declines to execute because of who owns it) is reported as unknown and no longer ends the run.
 - Runtimes are found anywhere on `PATH` , as well as in the usual install locations and the common version-manager directories.
 
 <!-- rhsa:begin (generated by packaging/rhsa/rhsa.py from Red Hat's advisory list: edit placement.json or the data, not this block) -->
 ## Red Hat advisories
 
-Red Hat's advisory list (security advisories released 2026-04-01 to 2026-11-29) names the CVEs below. A Red Hat build is judged by its RPM release, not by the upstream version number, because Red Hat backports fixes: the advisory names the release that fixes it. A CVE with no advisory in the list has none for that period, which is not the same as not affected. The current state is on [Red Hat's CVE database](https://access.redhat.com/security/security-updates/#/cve).
+Red Hat's advisory list (security advisories released 2025-12-01 to 2026-12-12) names the CVEs below. A Red Hat build is judged by its RPM release, not by the upstream version number, because Red Hat backports fixes: the advisory names the release that fixes it. A CVE with no advisory in the list has none for that period, which is not the same as not affected. The current state is on [Red Hat's CVE database](https://access.redhat.com/security/security-updates/#/cve).
 
 | Advisory | Released | Severity | Package and stream | CVEs on this page |
 |---|---|---|---|---|
@@ -205,9 +205,12 @@ Red Hat's advisory list (security advisories released 2026-04-01 to 2026-11-29) 
 | [RHSA-2026:98113](https://access.redhat.com/errata/RHSA-2026:98113) | 2026-11-11 | Important | `nodejs-22.23.4-2.module+el8.10.0+25285+c731a801` (RHEL 8.10); `nodejs-nodemon-3.1.14-3.module+el8.10.0+25285+c731a801` (RHEL 8.10); `nodejs-packaging-2021.06-6.module+el8.10.0+24710+c2e9b41f` (RHEL 8.10) | CVE-2026-105482, CVE-2026-106069 |
 | [RHSA-2026:98522](https://access.redhat.com/errata/RHSA-2026:98522) | 2026-11-11 | Important | `nodejs-26.12.1-2.module+el9.9.0+25297+fc0af076` (RHEL 9.9); `nodejs-nodemon-3.1.14-2.module+el9.9.0+25283+460aabd3` (RHEL 9.9); `nodejs-packaging-2021.06-6.module+el9.9.0+24923+ac50c00f` (RHEL 9.9) | CVE-2026-105482, CVE-2026-105483, CVE-2026-106069 |
 | [RHSA-2026:98619](https://access.redhat.com/errata/RHSA-2026:98619) | 2026-11-11 | Important | `nodejs26-26.12.1-3.el10_3` (RHEL 10.3) | CVE-2026-105482, CVE-2026-105483, CVE-2026-106069 |
+| [RHSA-2026:101197](https://access.redhat.com/errata/RHSA-2026:101197) | 2026-11-21 | Important | `nodejs22-22.23.5-2.4.hum1` (Hummingbird) | CVE-2026-106069 |
 | [RHSA-2026:102180](https://access.redhat.com/errata/RHSA-2026:102180) | 2026-11-23 | Important | `nodejs22-22.23.4-2.el10_0` (RHEL 10.0) | CVE-2026-105482, CVE-2026-106069 |
+| [RHSA-2026:106937](https://access.redhat.com/errata/RHSA-2026:106937) | 2026-12-02 | Important | `nodejs26-26.14.0-0.1.hum1` (Hummingbird) | CVE-2026-106069 |
+| [RHSA-2026:107175](https://access.redhat.com/errata/RHSA-2026:107175) | 2026-12-02 | Important | `nodejs24-24.23.0-0.2.hum1` (Hummingbird) | CVE-2026-105482, CVE-2026-106069 |
 
-[CVE-2026-111497](https://access.redhat.com/security/cve/CVE-2026-111497): 103 advisories, listed in the [Red Hat advisories section of the Brotli README](../../system/brotli/README.md#red-hat-advisories).
+[CVE-2026-111497](https://access.redhat.com/security/cve/CVE-2026-111497): 108 advisories, listed in the [Red Hat advisories section of the Brotli README](../../system/brotli/README.md#red-hat-advisories).
 
 <!-- rhsa:end -->
 
@@ -215,24 +218,24 @@ Red Hat's advisory list (security advisories released 2026-04-01 to 2026-11-29) 
 
 ## ⚠️ Important notice
 
-These scripts are used on our production systems and undergo testing, but they may require adaptation for other environments. Review the source code before running any script, test changes in a non-production environment where possible, and maintain current backups. This software is provided without warranty.
+We test these scripts and use them on our production systems, but they may require adaptation for other environments. Review the source code before running a script, test changes outside production where possible, and maintain current backups. This software is provided without warranty.
 
 ## 🏛️ Support PrivacySafe Foundation
 
 [PrivacySafe Foundation](https://privacysafe.foundation) is a 501(c)(3) nonprofit public charity supporting Free/Libre and Open Source Software (FLOSS), cybersecurity education, decentralized technology, documentation, standards work, and public-interest privacy and security research.
 
-Security work doesn't stop when a disclosure drops at midnight. If this repository helped you protect your users, please help us keep doing it:
+Security work continues long after a vulnerability is disclosed. If this repository has helped you protect your users, please support our work:
 
 * **[Donate directly to the Foundation](https://privacysafe.foundation)**
 * [Open Collective](https://opencollective.com/privacysafe)
 * [Ko-fi](https://ko-fi.com/R6R1194HN7)
 * [Liberapay](https://liberapay.com/PrivacySafe/donate)
 
-The Foundation website provides options for card donations, PayPal/Venmo, cryptocurrency, checks, and other forms of support. Donations are often tax-deductible in the USA. Federal EIN: 41-5237617.
+The Foundation website accepts donations by card, PayPal, Venmo, cryptocurrency, check, and other methods. Donations may be tax-deductible in the U.S. Federal EIN: 41-5237617.
 
 ## 🤝 Contributing
 
-Found a bug in a script, or have a mitigation that belongs here? Please fork and submit a focused pull request.
+If you find a bug or have a mitigation to contribute, please fork the repository and submit a focused pull request.
 
 ⚠️ **Do not report unpatched vulnerabilities in a public issue.** Follow our [security policy](../../SECURITY.md) instead. Never send sensitive information through ordinary direct messages or unencrypted email.
 

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: CC0-1.0
 # =============================================================================
-# binary-parser code injection, January and November 2026: read-only checker (v1)
+# binary-parser code injection, January, and November 2026: read-only checker (v1)
 # CVE-2026-134814, CVE-2026-1245
 #
 # If this software is helpful, consider a donation to our 501c3 nonprofit:
@@ -13,7 +13,7 @@
 # without validation, so whoever controls a parser definition can run
 # JavaScript in the Node.js process when the parser is compiled:
 #   CVE-2026-1245    field names and encodings, every release before 2.3.0
-#   CVE-2026-134814  the length, lengthInBytes, key, tag and offset options
+#   CVE-2026-134814  the length, lengthInBytes, key, tag, and offset options
 #                    and the namely() alias, every release before 2.3.1
 # Parsing untrusted binary data with a trusted, hard-coded definition is not
 # affected. Applications that build definitions from a schema, a JSON file, a
@@ -33,7 +33,7 @@
 #                    newer, 2 = bad arguments.
 #   audit DIR...     list the source files under each DIR that use
 #                    binary-parser and the lines that pass a non-literal value
-#                    as a name, an encoding, one of the options above or a
+#                    as a name, an encoding, one of the options above, or a
 #                    namely() alias. Those are where an untrusted definition
 #                    could get in. Exit 0 = none, 1 = lines to review,
 #                    2 = bad argument.
@@ -70,8 +70,8 @@ ROOTS="${ROOTS:-/home /root /srv /var/www /opt /usr/local /usr/lib/node_modules 
 MAX_DEPTH="${MAX_DEPTH:-9}"
 BUNDLES="${BUNDLES:-1}"
 SCRIPT_NAME="binary-parser-check.sh"
-SCRIPT_VERSION="1.1.1"
-SCRIPT_DATE="2026-11-29"
+SCRIPT_VERSION="1.1.2"
+SCRIPT_DATE="2026-12-12"
 SELF="$0"
 
 RED='\033[0;31m'; GREEN='\033[0;32m'; YELLOW='\033[1;33m'; CYAN='\033[0;36m'; NC='\033[0m'
@@ -113,7 +113,7 @@ while (($#)); do
     esac
 done
 set -- "${_psf_a[@]+"${_psf_a[@]}"}"; unset _psf_a
-case "$_PSF_FMT" in text|jsonl) ;; *) echo "--output: unknown format '$_PSF_FMT' (text or jsonl; psf-report renders Markdown, HTML and PDF)" >&2; exit 2 ;; esac
+case "$_PSF_FMT" in text|jsonl) ;; *) echo "--output: unknown format '$_PSF_FMT' (text or jsonl; psf-report renders Markdown, HTML, and PDF)" >&2; exit 2 ;; esac
 _PSF_CMD=""; for _psf_x in "$@"; do [[ "$_psf_x" == -* ]] || { _PSF_CMD="$_psf_x"; break; }; done; unset _psf_x
 
 # A command that changes the host is refused in read-only mode, whatever else it is asked to do.
@@ -143,7 +143,7 @@ if [[ "$_PSF_FMT" == jsonl ]]; then
            esac ;;
     esac; unset _psf_d _psf_c _psf_g
 
-    _psf_s() {   # a JSON string: escapes, newlines kept, color codes and other control characters dropped
+    _psf_s() {   # a JSON string: escapes, newlines kept, color codes, and other control characters dropped
         local s="$1"
         while [[ "$s" =~ $'\e'\[[0-9\;]*[A-Za-z] ]]; do s="${s/"${BASH_REMATCH[0]}"/}"; done
         s="${s//\\/\\\\}"; s="${s//\"/\\\"}"; s="${s//$'\n'/\\n}"; s="${s//$'\r'/}"; s="${s//$'\t'/\\t}"
@@ -556,7 +556,7 @@ cmd_audit() {
         inf "This reads the source as text. A definition assembled some other way (a helper that builds parsers in a loop, options passed as one object) is not followed: read those by hand"
         return 0
     fi
-    warn "${lines} line(s) take a name, an encoding, an option or an alias from a variable. Trace each back: if any part can come from a user, a file, a database or the network, an affected ${PKG} runs it as code when the parser compiles. Upgrading to ${FIXED} rejects such values"
+    warn "${lines} line(s) take a name, an encoding, an option, or an alias from a variable. Trace each back: if any part can come from a user, a file, a database, or the network, an affected ${PKG} runs it as code when the parser compiles. Upgrading to ${FIXED} rejects such values"
     return 1
 }
 

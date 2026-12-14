@@ -19,7 +19,7 @@
 #
 #   Affected: @sentry/nextjs 9.36.0 up to 9.47.2, 10.0.0-alpha.0 up to 10.75.2,
 #             11.0.0-alpha.0 up to 11.0.0-rc.1
-#   Fixed:    9.47.2, 10.75.2 and 11.0.0-rc.1 (all exist on the npm registry)
+#   Fixed:    9.47.2, 10.75.2, and 11.0.0-rc.1 (all exist on the npm registry)
 #
 # EXPLOITATION NEEDS ALL FOUR OF THESE AT ONCE:
 #   1. tunnelRoute is set (a string path, or true);
@@ -29,12 +29,13 @@
 # The vendor's own workaround: set tunnelRoute to a path no route of yours can resolve
 # under, or remove the option.
 #
-# This script is read-only. It finds Next.js projects, reads the @sentry/nextjs version
-# from package-lock.json, npm-shrinkwrap.json, yarn.lock, pnpm-lock.yaml, bun.lock and
-# installed node_modules, then reads next.config.* for tunnelRoute, guesses the bundler
-# from the build script and the Next.js version, and looks for routes that collide with
-# the tunnel path. Conditions 2 and 3 are judged from file and script contents; condition 4 cannot be seen from
-# outside the application, so review it yourself.
+# The script makes no changes to the host. It finds Next.js projects, reads the
+# @sentry/nextjs version from package-lock.json, npm-shrinkwrap.json,
+# yarn.lock, pnpm-lock.yaml, bun.lock, and installed node_modules, then reads
+# next.config.* for tunnelRoute, guesses the bundler from the build script and
+# the Next.js version, and looks for routes that collide with the tunnel path.
+# Conditions 2 and 3 are judged from file and script contents; condition 4
+# cannot be seen from outside the application, so review it yourself.
 #
 # Usage:
 #   ./sentry-nextjs-check.sh [command] [DIR ...]
@@ -54,8 +55,8 @@
 set -uo pipefail
 
 SCRIPT_NAME="sentry-nextjs-check.sh"
-SCRIPT_VERSION="1.1.1"
-SCRIPT_DATE="2026-11-29"
+SCRIPT_VERSION="1.1.3"
+SCRIPT_DATE="2026-12-12"
 SELF="$0"
 
 # ---------- common helpers (the same block is used in every check script) ----
@@ -89,7 +90,7 @@ while (($#)); do
     esac
 done
 set -- "${_psf_a[@]+"${_psf_a[@]}"}"; unset _psf_a
-case "$_PSF_FMT" in text|jsonl) ;; *) echo "--output: unknown format '$_PSF_FMT' (text or jsonl; psf-report renders Markdown, HTML and PDF)" >&2; exit 2 ;; esac
+case "$_PSF_FMT" in text|jsonl) ;; *) echo "--output: unknown format '$_PSF_FMT' (text or jsonl; psf-report renders Markdown, HTML, and PDF)" >&2; exit 2 ;; esac
 _PSF_CMD=""; for _psf_x in "$@"; do [[ "$_psf_x" == -* ]] || { _PSF_CMD="$_psf_x"; break; }; done; unset _psf_x
 
 # A command that changes the host is refused in read-only mode, whatever else it is asked to do.
@@ -119,7 +120,7 @@ if [[ "$_PSF_FMT" == jsonl ]]; then
            esac ;;
     esac; unset _psf_d _psf_c _psf_g
 
-    _psf_s() {   # a JSON string: escapes, newlines kept, color codes and other control characters dropped
+    _psf_s() {   # a JSON string: escapes, newlines kept, color codes, and other control characters dropped
         local s="$1"
         while [[ "$s" =~ $'\e'\[[0-9\;]*[A-Za-z] ]]; do s="${s/"${BASH_REMATCH[0]}"/}"; done
         s="${s//\\/\\\\}"; s="${s//\"/\\\"}"; s="${s//$'\n'/\\n}"; s="${s//$'\r'/}"; s="${s//$'\t'/\\t}"
@@ -473,7 +474,7 @@ cmd_check() {
         case "$st" in
             fixed)       ok "${ver} has the fix (9.47.2, 10.75.2 or 11.0.0-rc.1 or newer)"; continue ;;
             notaffected) caution "${ver} is older than 9.36.0, before the affected code (far out of date and not confirmed clear of other issues: update anyway)"; rc=1; continue ;;
-            unknown)     caution "cannot compare version '${ver}': check it against 9.47.2, 10.75.2 and 11.0.0-rc.1"; rc=1; continue ;;
+            unknown)     caution "cannot compare version '${ver}': check it against 9.47.2, 10.75.2, and 11.0.0-rc.1"; rc=1; continue ;;
             vulnerable)  bad "@sentry/nextjs ${ver} is affected by CVE-2026-114139 (fixed in 9.47.2, 10.75.2, 11.0.0-rc.1)" ;;
         esac
         if ! have_next_config "$proj"; then
@@ -503,7 +504,7 @@ cmd_check() {
                 grep -v '^$' <<<"$cols" | sed 's/^/        /' | head -n6
             else
                 ok "no route under ${tv} and no root catch-all was found in app/ or pages/ (condition 3 looks unmet)"
-                caution "this check cannot see rewrites, redirects, custom servers or routes defined elsewhere: update anyway"
+                caution "this check cannot see rewrites, redirects, custom servers, or routes defined elsewhere: update anyway"
                 inf "condition 4 (your middleware is the only authorization control for that route) cannot be checked from outside: review it"
                 continue
             fi
@@ -517,7 +518,7 @@ cmd_check() {
     elif [[ $rc -eq 0 ]]; then
         info "No exposed @sentry/nextjs found (${found} checked). An affected version without the other conditions still needs the update."
     else
-        warn "Exposed or unverifiable @sentry/nextjs found. Upgrade to 9.47.2, 10.75.2 or 11.0.0-rc.1 (or newer)."
+        warn "Exposed or unverifiable @sentry/nextjs found. Upgrade to 9.47.2, 10.75.2, or 11.0.0-rc.1 (or newer)."
         inf "Vendor workaround: set tunnelRoute to a path no route of yours can resolve under, or remove the option, then rebuild."
         inf "Do not rely on middleware alone for authorization: check access in the route handler or data layer too."
         inf "Advisory: https://github.com/getsentry/sentry-javascript/security/advisories/GHSA-mchm-gjx6-7h55"
@@ -531,7 +532,7 @@ main() {
     case "$CMD" in -V|--version|version) echo "${SCRIPT_NAME} ${SCRIPT_VERSION} (${SCRIPT_DATE})"; exit 0 ;; esac
     case "$CMD" in -h|--help|help) print_help; exit 0 ;; esac
     echo "${SCRIPT_NAME} ${SCRIPT_VERSION} (${SCRIPT_DATE}) - ${CMD} on $(hostname 2>/dev/null || echo '?') at $(date -u +%FT%TZ)"
-    echo "CVE-2026-114139; fixed in @sentry/nextjs 9.47.2, 10.75.2 and 11.0.0-rc.1"
+    echo "CVE-2026-114139; fixed in @sentry/nextjs 9.47.2, 10.75.2, and 11.0.0-rc.1"
     case "$CMD" in
         check) cmd_check "$@" ;;
         *) die "Unknown command: ${CMD} (check|version)" ;;

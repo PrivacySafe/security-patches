@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: CC0-1.0
 # =============================================================================
 # 4EverAble2Shell: Apache Axis unsafe reflection via the N-able N-central Legacy API (v1)
-# CVE-2026-90436 (Apache Axis 1.x through 1.4, no fixed release; exploited, CISA KEV 18 November 2026)
+# CVE-2026-90436 (Apache Axis 1.x through 1.4, no fixed release; exploited, CISA KEV Nov. 18, 2026)
 #
 # If this software is helpful, consider a donation to our 501c3 nonprofit:
 # https://privacysafe.foundation
@@ -13,7 +13,7 @@
 # (/dms/services/ServerUI); a public chain turns that into root on the server with no login.
 # Huntress found crypto miners on 21 servers within hours; N-able reported attacks on 13
 # November, and the same Axis flaw was used against Confluence Data Center the same day.
-# N-central 2026.4 HF3 (2026.4.1.39, 16 November) removes the Legacy API; HF2 (2026.4.1.26)
+# N-central 2026.4 HF3 (2026.4.1.39, Nov. 16) removes the Legacy API; HF2 (2026.4.1.26)
 # does not stop the chain. Axis itself has no fixed release: every 1.x through 1.4 is affected,
 # and products that bundle it need their own vendor fix.
 #
@@ -57,8 +57,8 @@
 set -uo pipefail
 
 SCRIPT_NAME="ncentral-legacyapi-check.sh"
-SCRIPT_VERSION="1.1.1"
-SCRIPT_DATE="2026-11-29"
+SCRIPT_VERSION="1.1.2"
+SCRIPT_DATE="2026-12-12"
 SELF="$0"
 CVE="CVE-2026-90436"
 ROOTS_GIVEN="${ROOTS:+1}"
@@ -101,7 +101,7 @@ while (($#)); do
     esac
 done
 set -- "${_psf_a[@]+"${_psf_a[@]}"}"; unset _psf_a
-case "$_PSF_FMT" in text|jsonl) ;; *) echo "--output: unknown format '$_PSF_FMT' (text or jsonl; psf-report renders Markdown, HTML and PDF)" >&2; exit 2 ;; esac
+case "$_PSF_FMT" in text|jsonl) ;; *) echo "--output: unknown format '$_PSF_FMT' (text or jsonl; psf-report renders Markdown, HTML, and PDF)" >&2; exit 2 ;; esac
 _PSF_CMD=""; for _psf_x in "$@"; do [[ "$_psf_x" == -* ]] || { _PSF_CMD="$_psf_x"; break; }; done; unset _psf_x
 
 # A command that changes the host is refused in read-only mode, whatever else it is asked to do.
@@ -131,7 +131,7 @@ if [[ "$_PSF_FMT" == jsonl ]]; then
            esac ;;
     esac; unset _psf_d _psf_c _psf_g
 
-    _psf_s() {   # a JSON string: escapes, newlines kept, color codes and other control characters dropped
+    _psf_s() {   # a JSON string: escapes, newlines kept, color codes, and other control characters dropped
         local s="$1"
         while [[ "$s" =~ $'\e'\[[0-9\;]*[A-Za-z] ]]; do s="${s/"${BASH_REMATCH[0]}"/}"; done
         s="${s//\\/\\\\}"; s="${s//\"/\\\"}"; s="${s//$'\n'/\\n}"; s="${s//$'\r'/}"; s="${s//$'\t'/\\t}"
@@ -400,7 +400,7 @@ cmd_hunt() {
     for u in $UNIT_DIRS; do [[ -e "$u/xvd.service" ]] && { leads=$((leads + 1)); bad "${u}/xvd.service: the service the attackers install"; }; done
     if have systemctl && systemctl list-units --all --no-legend 2>/dev/null | grep -q 'xvd\.service'; then leads=$((leads + 1)); bad "systemd knows a unit called xvd.service: systemctl status xvd.service"; fi
     while IFS= read -r line; do leads=$((leads + 1)); bad "cron: ${line:0:200}"; done < <(cat /etc/crontab /etc/cron.d/* /var/spool/cron/* /var/spool/cron/crontabs/* 2>/dev/null | grep -E '\.xvd|xmrig|stratum\+tcp')
-    [[ $leads -gt 0 ]] || inf "no xvd.service, .xvd folder or miner cron entry"
+    [[ $leads -gt 0 ]] || inf "no xvd.service, .xvd folder, or miner cron entry"
 
     step "Processes and connections"
     n=0
@@ -420,7 +420,7 @@ cmd_hunt() {
 
     step "Verdict"
     if [[ $leads -gt 0 ]]; then
-        warn "${leads} lead(s). Treat this server as fully owned (root): isolate it, keep the evidence, rebuild it, and because an RMM server reaches every managed client, rotate the secrets in Automation Manager policies, enforce MFA on N-central accounts and review activity since 11 November for new accounts, scripts, scheduled tasks and remote sessions."
+        warn "${leads} lead(s). Treat this server as fully owned (root): isolate it, keep the evidence, rebuild it, and because an RMM server reaches every managed client, rotate the secrets in Automation Manager policies, enforce MFA on N-central accounts, and review activity since Nov. 11 for new accounts, scripts, scheduled tasks and remote sessions."
         return 1
     fi
     info "No indicator found."

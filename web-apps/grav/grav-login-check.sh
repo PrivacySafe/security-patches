@@ -22,13 +22,14 @@
 #             A page restricted with "access: admin.login" now needs an account
 #             management permission to send invitations.
 #
-# This script is read-only. "check" finds Grav sites (a user/plugins/login directory),
-# reads the Login plugin version from blueprints.yaml, and lists pages that declare an
-# invitation form. "hunt" also looks for what an attack leaves behind: pending
-# invitations and page frontmatter that grant super access, and super-user accounts
-# changed recently. It NEVER prints invitation tokens (the keys of invites.yaml),
-# password hashes or any account secret: it reports only account file names, email
-# addresses of invitations and modification times.
+# The script makes no changes to the host. "check" finds Grav sites (a
+# user/plugins/login directory), reads the Login plugin version from
+# blueprints.yaml, and lists pages that declare an invitation form. "hunt" also
+# looks for what an attack leaves behind: pending invitations and page
+# frontmatter that grant super access, and super-user accounts changed
+# recently. It NEVER prints invitation tokens (the keys of invites.yaml),
+# password hashes or any account secret: it reports only account file names,
+# email addresses of invitations and modification times.
 #
 # Usage:
 #   ./grav-login-check.sh [command] [DIR ...]
@@ -52,8 +53,8 @@
 set -uo pipefail
 
 SCRIPT_NAME="grav-login-check.sh"
-SCRIPT_VERSION="1.1.1"
-SCRIPT_DATE="2026-11-29"
+SCRIPT_VERSION="1.1.3"
+SCRIPT_DATE="2026-12-12"
 SELF="$0"
 
 # ---------- common helpers (the same block is used in every check script) ----
@@ -87,7 +88,7 @@ while (($#)); do
     esac
 done
 set -- "${_psf_a[@]+"${_psf_a[@]}"}"; unset _psf_a
-case "$_PSF_FMT" in text|jsonl) ;; *) echo "--output: unknown format '$_PSF_FMT' (text or jsonl; psf-report renders Markdown, HTML and PDF)" >&2; exit 2 ;; esac
+case "$_PSF_FMT" in text|jsonl) ;; *) echo "--output: unknown format '$_PSF_FMT' (text or jsonl; psf-report renders Markdown, HTML, and PDF)" >&2; exit 2 ;; esac
 _PSF_CMD=""; for _psf_x in "$@"; do [[ "$_psf_x" == -* ]] || { _PSF_CMD="$_psf_x"; break; }; done; unset _psf_x
 
 # A command that changes the host is refused in read-only mode, whatever else it is asked to do.
@@ -117,7 +118,7 @@ if [[ "$_PSF_FMT" == jsonl ]]; then
            esac ;;
     esac; unset _psf_d _psf_c _psf_g
 
-    _psf_s() {   # a JSON string: escapes, newlines kept, color codes and other control characters dropped
+    _psf_s() {   # a JSON string: escapes, newlines kept, color codes, and other control characters dropped
         local s="$1"
         while [[ "$s" =~ $'\e'\[[0-9\;]*[A-Za-z] ]]; do s="${s/"${BASH_REMATCH[0]}"/}"; done
         s="${s//\\/\\\\}"; s="${s//\"/\\\"}"; s="${s//$'\n'/\\n}"; s="${s//$'\r'/}"; s="${s//$'\t'/\\t}"

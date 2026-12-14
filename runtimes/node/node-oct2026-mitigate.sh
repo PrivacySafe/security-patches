@@ -3,7 +3,7 @@
 # =============================================================================
 # Node.js October 2026 mitigation  (v1)
 # CVE-2026-111497 (Brotli decoder out-of-bounds write, RCE) and the nine other
-# CVEs fixed in Node.js 22.23.4 / 24.22.1 / 26.12.1 on 21 Oct 2026
+# CVEs fixed in Node.js 22.23.4 / 24.22.1 / 26.12.1 on Oct. 21, 2026
 #
 # If this software is helpful, consider a donation to our 501c3 nonprofit:
 # https://privacysafe.foundation
@@ -72,8 +72,8 @@ SCAN_PATHS="${SCAN_PATHS:-/srv /opt /var/www /home /usr/local/lib /usr/lib/node_
 SCAN_DEPTH="${SCAN_DEPTH:-8}"
 HUNT_SINCE="${HUNT_SINCE:-2026-10-14}"
 SCRIPT_NAME="node-oct2026-mitigate.sh"
-SCRIPT_VERSION="1.1.1"
-SCRIPT_DATE="2026-11-29"
+SCRIPT_VERSION="1.1.2"
+SCRIPT_DATE="2026-12-12"
 SELF="$0"
 SELF_DIR="$(cd "$(dirname "$0")" && pwd)"
 GUARD_SRC="${GUARD_SRC:-${SELF_DIR}/brotli-guard.cjs}"
@@ -113,7 +113,7 @@ while (($#)); do
     esac
 done
 set -- "${_psf_a[@]+"${_psf_a[@]}"}"; unset _psf_a
-case "$_PSF_FMT" in text|jsonl) ;; *) echo "--output: unknown format '$_PSF_FMT' (text or jsonl; psf-report renders Markdown, HTML and PDF)" >&2; exit 2 ;; esac
+case "$_PSF_FMT" in text|jsonl) ;; *) echo "--output: unknown format '$_PSF_FMT' (text or jsonl; psf-report renders Markdown, HTML, and PDF)" >&2; exit 2 ;; esac
 _PSF_CMD=""; for _psf_x in "$@"; do [[ "$_psf_x" == -* ]] || { _PSF_CMD="$_psf_x"; break; }; done; unset _psf_x
 
 # A command that changes the host is refused in read-only mode, whatever else it is asked to do.
@@ -143,7 +143,7 @@ if [[ "$_PSF_FMT" == jsonl ]]; then
            esac ;;
     esac; unset _psf_d _psf_c _psf_g
 
-    _psf_s() {   # a JSON string: escapes, newlines kept, color codes and other control characters dropped
+    _psf_s() {   # a JSON string: escapes, newlines kept, color codes, and other control characters dropped
         local s="$1"
         while [[ "$s" =~ $'\e'\[[0-9\;]*[A-Za-z] ]]; do s="${s/"${BASH_REMATCH[0]}"/}"; done
         s="${s//\\/\\\\}"; s="${s//\"/\\\"}"; s="${s//$'\n'/\\n}"; s="${s//$'\r'/}"; s="${s//$'\t'/\\t}"
@@ -379,7 +379,7 @@ patch_state() {   # <vX.Y.Z> [binary path]
     if [[ -n "${pkg:-}" ]]; then
         echo "1|v${v} (${pkg} ${full}): Node ${major} is end-of-life upstream and the package changelog doesn't list ${KEY_CVE}"
     else
-        echo "1|v${v}: Node ${major} is end-of-life upstream. Move to 22.23.4, 24.22.1 or 26.12.1"
+        echo "1|v${v}: Node ${major} is end-of-life upstream. Move to 22.23.4, 24.22.1, or 26.12.1"
     fi
 }
 
@@ -416,7 +416,7 @@ find_procs() {
         exe="$(readlink "$p/exe" 2>/dev/null)" || continue
         base="$(basename "${exe% (deleted)}")"
         [[ "$base" == node* ]] || continue
-        # node, nodejs, node22... or a renamed copy that carries a Node version
+        # node, nodejs, node22..., or a renamed copy that carries a Node version
         # string (node_exporter and friends don't)
         [[ "$base" =~ ^(node|nodejs)[0-9.]*$ ]] || [[ -n "$(static_version "$p/exe")" ]] || continue
         user="$(stat -c %U "$p" 2>/dev/null || echo '?')"
@@ -521,7 +521,7 @@ cmd_check() {
     step "Verdict"
     n=${#CVES[@]}
     case $rc_all in
-        0) info "Nothing running is exposed to the ${n} CVEs fixed on 21 Oct 2026"
+        0) info "Nothing running is exposed to the ${n} CVEs fixed on Oct. 21, 2026"
            [[ $disk_bad -eq 0 ]] || warn "...but ${disk_bad} installed runtime(s) are unfixed. Upgrade them before something starts them" ;;
         1) warn "Unfixed Node is running without a guard. Upgrade first; guard what you can't upgrade today" ;;
         *) warn "Some versions couldn't be read; rerun as root" ;;
@@ -891,6 +891,10 @@ lock_for_change() {
     command -v flock >/dev/null 2>&1 || return 0
     lk_dir="${STATE_DIR:-/var/lib/psf-security-patches/${SCRIPT_NAME%.sh}}"
     { mkdir -p "$lk_dir" && [[ -w "$lk_dir" ]]; } 2>/dev/null || return 0
+    if [[ "${_PSF_FMT:-}" == jsonl ]]; then   # --output jsonl: take the lock in this run, so its records are kept
+        { exec {lk_rc}>>"$lk_dir/.lock" && flock -w "${PSF_LOCK_WAIT:-30}" "$lk_rc"; } 2>/dev/null || die "another run of ${SCRIPT_NAME} that changes this host is still in progress after ${PSF_LOCK_WAIT:-30} seconds (lock: $lk_dir/.lock): wait for it to finish, then run it again"
+        PSF_LOCK_HELD=1; return 0
+    fi
     lk_rc=0; PSF_LOCK_HELD=1 flock -o -E 99 -w "${PSF_LOCK_WAIT:-30}" "$lk_dir/.lock" "${BASH:-bash}" "$0" "$@" || lk_rc=$?   # || keeps set -e from stopping here
     [[ $lk_rc -eq 99 ]] && die "another run of ${SCRIPT_NAME} that changes this host is still in progress after ${PSF_LOCK_WAIT:-30} seconds (lock: $lk_dir/.lock): wait for it to finish, then run it again"
     exit "$lk_rc"

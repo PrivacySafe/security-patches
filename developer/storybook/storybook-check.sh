@@ -29,11 +29,11 @@
 # A second Storybook advisory (a malicious website interacting with the preview of a
 # running dev server) is fixed by the same releases; it is not counted separately here.
 #
-# This script is read-only. It finds the storybook package in package-lock.json,
-# npm-shrinkwrap.json, yarn.lock, pnpm-lock.yaml, bun.lock and installed
-# node_modules, notes whether the Vitest addon is present and whether a project's
-# scripts bind the dev server to a host, and checks whether a Storybook dev server is
-# running right now and listening beyond loopback.
+# The script makes no changes to the host. It finds the storybook package in
+# package-lock.json, npm-shrinkwrap.json, yarn.lock, pnpm-lock.yaml, bun.lock
+# and installed node_modules, notes whether the Vitest addon is present and
+# whether a project's scripts bind the dev server to a host, and checks whether
+# a Storybook dev server is running right now and listening beyond loopback.
 #
 # Usage:
 #   ./storybook-check.sh [command] [DIR ...]
@@ -53,8 +53,8 @@
 set -uo pipefail
 
 SCRIPT_NAME="storybook-check.sh"
-SCRIPT_VERSION="1.1.1"
-SCRIPT_DATE="2026-11-29"
+SCRIPT_VERSION="1.1.3"
+SCRIPT_DATE="2026-12-12"
 SELF="$0"
 
 # ---------- common helpers (the same block is used in every check script) ----
@@ -88,7 +88,7 @@ while (($#)); do
     esac
 done
 set -- "${_psf_a[@]+"${_psf_a[@]}"}"; unset _psf_a
-case "$_PSF_FMT" in text|jsonl) ;; *) echo "--output: unknown format '$_PSF_FMT' (text or jsonl; psf-report renders Markdown, HTML and PDF)" >&2; exit 2 ;; esac
+case "$_PSF_FMT" in text|jsonl) ;; *) echo "--output: unknown format '$_PSF_FMT' (text or jsonl; psf-report renders Markdown, HTML, and PDF)" >&2; exit 2 ;; esac
 _PSF_CMD=""; for _psf_x in "$@"; do [[ "$_psf_x" == -* ]] || { _PSF_CMD="$_psf_x"; break; }; done; unset _psf_x
 
 # A command that changes the host is refused in read-only mode, whatever else it is asked to do.
@@ -118,7 +118,7 @@ if [[ "$_PSF_FMT" == jsonl ]]; then
            esac ;;
     esac; unset _psf_d _psf_c _psf_g
 
-    _psf_s() {   # a JSON string: escapes, newlines kept, color codes and other control characters dropped
+    _psf_s() {   # a JSON string: escapes, newlines kept, color codes, and other control characters dropped
         local s="$1"
         while [[ "$s" =~ $'\e'\[[0-9\;]*[A-Za-z] ]]; do s="${s/"${BASH_REMATCH[0]}"/}"; done
         s="${s//\\/\\\\}"; s="${s//\"/\\\"}"; s="${s//$'\n'/\\n}"; s="${s//$'\r'/}"; s="${s//$'\t'/\\t}"
@@ -437,7 +437,7 @@ cmd_check() {
         case "$st" in
             fixed)       ok "${ver} has the fix (8.6.19, 9.1.21, 10.6.2 or 11.0.0-alpha.6 or newer), and binds the dev server to 127.0.0.1 by default"; continue ;;
             notaffected) caution "${ver} is older than 8.0.0, outside the advisory's range (7.x and earlier are unsupported and not confirmed clear of other issues: update anyway)"; rc=1; continue ;;
-            unknown)     caution "cannot compare version '${ver}': check it against 8.6.19, 9.1.21, 10.6.2 and 11.0.0-alpha.6"; rc=1; continue ;;
+            unknown)     caution "cannot compare version '${ver}': check it against 8.6.19, 9.1.21, 10.6.2, and 11.0.0-alpha.6"; rc=1; continue ;;
             vulnerable)  bad "storybook ${ver} is affected by CVE-2026-114126 (fixed in 8.6.19, 9.1.21, 10.6.2, 11.0.0-alpha.6)" ;;
         esac
         if [[ -r "$proj/package.json" ]] && grep -q '@storybook/addon-vitest' "$proj/package.json"; then
@@ -470,7 +470,7 @@ cmd_check() {
     if [[ $rc -eq 0 ]]; then
         info "No exposed Storybook found (${found} checked)."
     else
-        warn "Exposed Storybook found. Upgrade to 8.6.19, 9.1.21, 10.6.2 or 11.0.0-alpha.6 (or newer)."
+        warn "Exposed Storybook found. Upgrade to 8.6.19, 9.1.21, 10.6.2, or 11.0.0-alpha.6 (or newer)."
         inf "If you cannot upgrade, do not run an affected dev server (the vendor's advice). Stop it, or run it only on a network you fully trust."
         inf "Treat any story file you did not write as suspect: this flaw writes code into story files. Review recent changes in version control."
         inf "Advisory: https://github.com/storybookjs/storybook/security/advisories/GHSA-px85-f4q5-jh77"
@@ -484,7 +484,7 @@ main() {
     case "$CMD" in -V|--version|version) echo "${SCRIPT_NAME} ${SCRIPT_VERSION} (${SCRIPT_DATE})"; exit 0 ;; esac
     case "$CMD" in -h|--help|help) print_help; exit 0 ;; esac
     echo "${SCRIPT_NAME} ${SCRIPT_VERSION} (${SCRIPT_DATE}) - ${CMD} on $(hostname 2>/dev/null || echo '?') at $(date -u +%FT%TZ)"
-    echo "CVE-2026-114126; fixed in storybook 8.6.19, 9.1.21, 10.6.2 and 11.0.0-alpha.6"
+    echo "CVE-2026-114126; fixed in storybook 8.6.19, 9.1.21, 10.6.2, and 11.0.0-alpha.6"
     case "$CMD" in
         check) cmd_check "$@" ;;
         *) die "Unknown command: ${CMD} (check|version)" ;;

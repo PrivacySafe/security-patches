@@ -11,7 +11,7 @@
 # CVE-2026-125396 ("Upload2Shell"), found by pwn.ai, fixed in Ghostscript
 # 10.08.0. A use-after-free in the Type 1 font loader: the .putgstringcopy
 # procedure in gs_fonts.ps calls the privileged .forceput operator without
-# checking operand types; a crafted font in a PostScript, EPS or PDF
+# checking operand types; a crafted font in a PostScript, EPS, or PDF
 # document triggers a type error, a custom error handler recovers
 # .forceput, and a use-after-free across a save/restore boundary lets the
 # attacker execute arbitrary code as the user running Ghostscript, even
@@ -65,7 +65,7 @@
 #               produce the same crash signature.
 #   mitigate [--include-pdf] [--dry-run] [--force] - adds the
 #               long-standing community-documented ImageMagick policy.xml
-#               lines that block the PS, PS2, PS3, EPS and XPS coders (the
+#               lines that block the PS, PS2, PS3, EPS, and XPS coders (the
 #               formats always routed through Ghostscript with no
 #               alternative renderer), backing up the file first and
 #               checking the result is still well-formed XML. PDF is left
@@ -96,7 +96,7 @@
 #               which file would be restored from which backup and
 #               writes nothing, so it needs no privilege.
 #   rules     - prints the guidance 'mitigate' cannot automate: upgrading,
-#               the Pillow formats= argument, WordPress and Roundcube
+#               the Pillow formats= argument, WordPress, and Roundcube
 #               version thresholds, and print-queue authentication.
 #   version   - prints this script's version.
 #
@@ -104,15 +104,15 @@
 # policy.xml paths, replacing the usual ImageMagick 6/7 locations.
 # FIXED_BUILDS, additional known-fixed distribution package strings,
 # space-separated, checked alongside the ones this script already knows.
-# PSF_BACKUP_DIR, where backups and the restore manifest are kept (default
+# PSF_BACKUP_DIR, where backups, and the restore manifest are kept (default
 # /var/backups/psf-security-patches/ghostscript-upload2shell).
 # PSF_LOCK_WAIT: seconds a run that changes the host waits for another one
 # that is already changing it (default 30), then exit 2.
 # =============================================================================
 set -u
 SCRIPT_NAME="ghostscript-upload2shell-check.sh"
-SCRIPT_VERSION="1.6.1"
-SCRIPT_DATE="2026-11-29"
+SCRIPT_VERSION="1.6.2"
+SCRIPT_DATE="2026-12-12"
 ADVISORY="https://security-tracker.debian.org/tracker/CVE-2026-125396"
 WRITEUP="https://pwn.ai/upload2shell"
 PSF_TMP=()
@@ -178,7 +178,7 @@ while (($#)); do
     esac
 done
 set -- "${_psf_a[@]+"${_psf_a[@]}"}"; unset _psf_a
-case "$_PSF_FMT" in text|jsonl) ;; *) echo "--output: unknown format '$_PSF_FMT' (text or jsonl; psf-report renders Markdown, HTML and PDF)" >&2; exit 2 ;; esac
+case "$_PSF_FMT" in text|jsonl) ;; *) echo "--output: unknown format '$_PSF_FMT' (text or jsonl; psf-report renders Markdown, HTML, and PDF)" >&2; exit 2 ;; esac
 _PSF_CMD=""; for _psf_x in "$@"; do [[ "$_psf_x" == -* ]] || { _PSF_CMD="$_psf_x"; break; }; done; unset _psf_x
 
 # A command that changes the host is refused in read-only mode, whatever else it is asked to do.
@@ -208,7 +208,7 @@ if [[ "$_PSF_FMT" == jsonl ]]; then
            esac ;;
     esac; unset _psf_d _psf_c _psf_g
 
-    _psf_s() {   # a JSON string: escapes, newlines kept, color codes and other control characters dropped
+    _psf_s() {   # a JSON string: escapes, newlines kept, color codes, and other control characters dropped
         local s="$1"
         while [[ "$s" =~ $'\e'\[[0-9\;]*[A-Za-z] ]]; do s="${s/"${BASH_REMATCH[0]}"/}"; done
         s="${s//\\/\\\\}"; s="${s//\"/\\\"}"; s="${s//$'\n'/\\n}"; s="${s//$'\r'/}"; s="${s//$'\t'/\\t}"
@@ -333,7 +333,7 @@ case "$_PSF_CMD" in
         psf_refuse_change "$_PSF_CMD" ;;
 esac
 # ---------- end of structured output and read-only mode ----------
-# Nothing to check on this host: say so in a Verdict section, record "not applicable" and stop with exit 0.
+# Nothing to check on this host: say so in a Verdict section, record "not applicable", and stop with exit 0.
 na_exit() { psf_not_applicable "$1"; echo; echo "===== Verdict ====="; echo "[i] Not applicable: $1."; exit 0; }
 
 is_root() { [ "${EUID:-$(id -u)}" -eq 0 ]; }
@@ -351,8 +351,8 @@ FIXED="10.08.0"
 BACKUP_DIR="${PSF_BACKUP_DIR:-/var/backups/psf-security-patches/ghostscript-upload2shell}"
 POLICY_FILES="${IMAGEMAGICK_POLICY_FILES:-/etc/ImageMagick-6/policy.xml /etc/ImageMagick-7/policy.xml /usr/local/etc/ImageMagick-7/policy.xml}"
 # Known distribution fixed builds, confirmed against each vendor's own security
-# tracker on 22 November 2026 (not from gs --version, which a distro backport
-# does not change): Debian bookworm/trixie, Ubuntu's USN-8949-1 (21 Oct 2026,
+# tracker on Nov. 22, 2026 (not from gs --version, which a distro backport
+# does not change): Debian bookworm/trixie, Ubuntu's USN-8949-1 (Oct. 21, 2026,
 # which folded Upload2Shell in alongside two other Ghostscript CVEs).
 FIXED_BUILDS_KNOWN="10.0.0~dfsg-11+deb12u9 10.05.1~dfsg-1+deb13u2 10.02.1~dfsg1-0ubuntu7.10 9.55.0~dfsg1-0ubuntu5.15"
 FIXED_BUILDS="${FIXED_BUILDS:-}"
@@ -506,7 +506,7 @@ do_mitigate() {
     if [ "$force" -ne 1 ] && [ "$dry" != "1" ]; then
         gs_exposure_rc; local exprc=$?
         if [ "$exprc" -eq 0 ]; then
-            note "Every Ghostscript found is already confirmed fixed, and blocking these coders has a real cost: ImageMagick would no longer process PostScript, EPS or XPS at all, even where that's wanted. Not changing anything; pass --force to add the hardening anyway, or --dry-run to preview it."
+            note "Every Ghostscript found is already confirmed fixed, and blocking these coders has a real cost: ImageMagick would no longer process PostScript, EPS, or XPS at all, even where that's wanted. Not changing anything; pass --force to add the hardening anyway, or --dry-run to preview it."
             return 0
         fi
     fi
@@ -652,6 +652,10 @@ lock_for_change() {
     command -v flock >/dev/null 2>&1 || return 0
     lk_dir="${STATE_DIR:-/var/lib/psf-security-patches/${SCRIPT_NAME%.sh}}"
     { mkdir -p "$lk_dir" && [[ -w "$lk_dir" ]]; } 2>/dev/null || return 0
+    if [[ "${_PSF_FMT:-}" == jsonl ]]; then   # --output jsonl: take the lock in this run, so its records are kept
+        { exec {lk_rc}>>"$lk_dir/.lock" && flock -w "${PSF_LOCK_WAIT:-30}" "$lk_rc"; } 2>/dev/null || die "another run of ${SCRIPT_NAME} that changes this host is still in progress after ${PSF_LOCK_WAIT:-30} seconds (lock: $lk_dir/.lock): wait for it to finish, then run it again"
+        PSF_LOCK_HELD=1; return 0
+    fi
     lk_rc=0; PSF_LOCK_HELD=1 flock -o -E 99 -w "${PSF_LOCK_WAIT:-30}" "$lk_dir/.lock" "${BASH:-bash}" "$0" "$@" || lk_rc=$?   # || keeps set -e from stopping here
     [[ $lk_rc -eq 99 ]] && die "another run of ${SCRIPT_NAME} that changes this host is still in progress after ${PSF_LOCK_WAIT:-30} seconds (lock: $lk_dir/.lock): wait for it to finish, then run it again"
     exit "$lk_rc"

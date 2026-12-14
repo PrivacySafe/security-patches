@@ -46,7 +46,7 @@
 # containers (SCAN_CONTAINERS=1, the default; 0 skips them). A read-only probe copies the
 # package.json and lockfiles that mention the generator, whole, and the installed
 # node_modules copy's package.json, into a private temporary directory, and this script runs once
-# per container in isolation against that copy. Workflows, Makefiles and shell scripts are not read
+# per container in isolation against that copy. Workflows, Makefiles, and shell scripts are not read
 # inside containers. Paths shown as .../docker_NAME/... are inside the container NAME.
 # =============================================================================
 
@@ -61,8 +61,8 @@ ROOTS_GIVEN="${ROOTS:+1}"   # ROOTS set by the user means they chose where to lo
 ROOTS="${ROOTS:-/home /root /srv /var/www /opt /usr/local}"
 MAX_DEPTH="${MAX_DEPTH:-9}"
 SCRIPT_NAME="openapi-codegen-check.sh"
-SCRIPT_VERSION="1.1.1"
-SCRIPT_DATE="2026-11-29"
+SCRIPT_VERSION="1.1.2"
+SCRIPT_DATE="2026-12-12"
 SELF="$0"
 
 RED='\033[0;31m'; GREEN='\033[0;32m'; YELLOW='\033[1;33m'; CYAN='\033[0;36m'; NC='\033[0m'
@@ -104,7 +104,7 @@ while (($#)); do
     esac
 done
 set -- "${_psf_a[@]+"${_psf_a[@]}"}"; unset _psf_a
-case "$_PSF_FMT" in text|jsonl) ;; *) echo "--output: unknown format '$_PSF_FMT' (text or jsonl; psf-report renders Markdown, HTML and PDF)" >&2; exit 2 ;; esac
+case "$_PSF_FMT" in text|jsonl) ;; *) echo "--output: unknown format '$_PSF_FMT' (text or jsonl; psf-report renders Markdown, HTML, and PDF)" >&2; exit 2 ;; esac
 _PSF_CMD=""; for _psf_x in "$@"; do [[ "$_psf_x" == -* ]] || { _PSF_CMD="$_psf_x"; break; }; done; unset _psf_x
 
 # A command that changes the host is refused in read-only mode, whatever else it is asked to do.
@@ -134,7 +134,7 @@ if [[ "$_PSF_FMT" == jsonl ]]; then
            esac ;;
     esac; unset _psf_d _psf_c _psf_g
 
-    _psf_s() {   # a JSON string: escapes, newlines kept, color codes and other control characters dropped
+    _psf_s() {   # a JSON string: escapes, newlines kept, color codes, and other control characters dropped
         local s="$1"
         while [[ "$s" =~ $'\e'\[[0-9\;]*[A-Za-z] ]]; do s="${s/"${BASH_REMATCH[0]}"/}"; done
         s="${s//\\/\\\\}"; s="${s//\"/\\\"}"; s="${s//$'\n'/\\n}"; s="${s//$'\r'/}"; s="${s//$'\t'/\\t}"
@@ -435,7 +435,7 @@ cmd_check_host() {
              done | while IFS= read -r f; do
                 grep -HnE "${PKG}|(^|[[:space:]\"'])openapi[[:space:]]+(-i|--input)[[:space:]]" "$f" 2>/dev/null
              done | grep -vE '"(dependencies|devDependencies)"' | grep -vE "\"${PKG}\"[[:space:]]*:" )
-    [[ $n -gt 0 ]] || inf "no workflow, Makefile, shell script or package.json script runs the generator"
+    [[ $n -gt 0 ]] || inf "no workflow, Makefile, shell script, or package.json script runs the generator"
     [[ $n -eq 0 ]] || inf "a job that regenerates a client from a remote document, or a document anyone else can edit, runs that document's strings as code"
 
     step "Verdict"

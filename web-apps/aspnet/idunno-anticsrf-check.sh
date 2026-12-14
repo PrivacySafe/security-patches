@@ -28,7 +28,7 @@
 #                    MonoApplications and .webapp files, nginx server blocks
 #                    that send .aspx to FastCGI, and running XSP and
 #                    fastcgi-mono-server processes (read from their own
-#                    --applications, --root, --appconfigfile and --appconfigdir
+#                    --applications, --root, --appconfigfile, and --appconfigdir
 #                    arguments). Searches them and ROOTS for Idunno.AntiCsrf.dll
 #                    (by name, by Mandiant's three SHA-256 hashes, and by the
 #                    module's code inside any DLL in a bin folder), every
@@ -92,8 +92,8 @@
 set -uo pipefail
 
 SCRIPT_NAME="idunno-anticsrf-check.sh"
-SCRIPT_VERSION="1.1.1"
-SCRIPT_DATE="2026-11-29"
+SCRIPT_VERSION="1.1.2"
+SCRIPT_DATE="2026-12-12"
 SELF="$0"
 CVE="CVE-2026-131914"
 ROOTS_GIVEN="${ROOTS:+1}"
@@ -141,7 +141,7 @@ while (($#)); do
     esac
 done
 set -- "${_psf_a[@]+"${_psf_a[@]}"}"; unset _psf_a
-case "$_PSF_FMT" in text|jsonl) ;; *) echo "--output: unknown format '$_PSF_FMT' (text or jsonl; psf-report renders Markdown, HTML and PDF)" >&2; exit 2 ;; esac
+case "$_PSF_FMT" in text|jsonl) ;; *) echo "--output: unknown format '$_PSF_FMT' (text or jsonl; psf-report renders Markdown, HTML, and PDF)" >&2; exit 2 ;; esac
 _PSF_CMD=""; for _psf_x in "$@"; do [[ "$_psf_x" == -* ]] || { _PSF_CMD="$_psf_x"; break; }; done; unset _psf_x
 
 # A command that changes the host is refused in read-only mode, whatever else it is asked to do.
@@ -171,7 +171,7 @@ if [[ "$_PSF_FMT" == jsonl ]]; then
            esac ;;
     esac; unset _psf_d _psf_c _psf_g
 
-    _psf_s() {   # a JSON string: escapes, newlines kept, color codes and other control characters dropped
+    _psf_s() {   # a JSON string: escapes, newlines kept, color codes, and other control characters dropped
         local s="$1"
         while [[ "$s" =~ $'\e'\[[0-9\;]*[A-Za-z] ]]; do s="${s/"${BASH_REMATCH[0]}"/}"; done
         s="${s//\\/\\\\}"; s="${s//\"/\\\"}"; s="${s//$'\n'/\\n}"; s="${s//$'\r'/}"; s="${s//$'\t'/\\t}"
@@ -493,7 +493,7 @@ find_mono_apps() {
         grep -qE 'fastcgi_pass' "$f" 2>/dev/null && grep -qiE '\.aspx|mono' "$f" 2>/dev/null || continue
         while IFS= read -r p; do add_app "$p" "nginx $f"; done < <(sed -E 's/#.*//' "$f" | grep -oE '(^|[;{[:space:]])root[[:space:]]+"?[^";[:space:]]+"?[[:space:]]*;' | sed -E 's/.*root[[:space:]]+"?([^";[:space:]]+).*/\1/')
     done < <(conf_files $NGINX_CONF_DIRS)
-    # running XSP, mod-mono-server and fastcgi-mono-server processes
+    # running XSP, mod-mono-server, and fastcgi-mono-server processes
     [[ -n "${PSF_IN_COPY:-}" ]] && return 0
     local args a next
     while IFS= read -r args; do
@@ -678,7 +678,7 @@ cmd_check() {
              done <<<"$roots" | awk '!seen[$0]++')
     [[ $N_FOUND -gt 0 || $N_REVIEW -gt 0 ]] || inf "no trace of Idunno.AntiCsrf under ${roots//$'\n'/ }"
 
-    step "Machine-wide configuration, GAC and shadow copies"
+    step "Machine-wide configuration, GAC, and shadow copies"
     for d in $MONO_CONF_DIRS; do
         [[ -d "$d" ]] || continue
         while IFS= read -r f; do judge_config "$f" " (machine-wide: every Mono application)"; done < <(find "$d" -maxdepth 3 -type f -iname web.config 2>/dev/null)
@@ -694,7 +694,7 @@ cmd_check() {
         while IFS= read -r g; do N_REVIEW=$((N_REVIEW + 1)); caution "${g}: an ASP.NET shadow copy (modified $(date -r "$g" '+%F %R' 2>/dev/null)): an application loaded Idunno.AntiCsrf here. Find which, and run hunt"; done \
             < <(find "$d" -maxdepth 8 -path '*temp-aspnet*' -type f -iname 'idunno.anticsrf.dll' 2>/dev/null)
     done
-    inf "read ${MONO_CONF_DIRS}, ${MONO_GAC_DIRS} and the shadow copies under ${SHADOW_DIRS}"
+    inf "read ${MONO_CONF_DIRS}, ${MONO_GAC_DIRS}, and the shadow copies under ${SHADOW_DIRS}"
 
     step "Verdict"
     if [[ $N_FOUND -gt 0 ]]; then
@@ -717,7 +717,7 @@ recent_logs() {   # <glob patterns...> -> files changed in the last HUNT_DAYS da
     for p in "$@"; do for f in $p; do [[ -f "$f" ]] && find "$f" -maxdepth 0 -mtime "-${HUNT_DAYS}" 2>/dev/null; done; done | awk '!seen[$0]++'
 }
 cmd_hunt() {
-    [[ $# -eq 0 ]] || die "hunt takes no arguments (set HUNT_LOG_FILES, HUNT_ERROR_LOG_FILES or ROOTS)"
+    [[ $# -eq 0 ]] || die "hunt takes no arguments (set HUNT_LOG_FILES, HUNT_ERROR_LOG_FILES, or ROOTS)"
     limited_view "logs"
     local f n_read=0 leads=0 n500=0 n302=0 line
     local access="${HUNT_LOG_FILES:-/var/log/apache2/*access*.log* /var/log/httpd/*access_log* /var/log/httpd/*access*.log* /var/log/nginx/*access*.log*}"
@@ -782,7 +782,7 @@ cmd_hunt() {
                     [[ -d "$r" ]] && find "$r" -maxdepth "$MAX_DEPTH" -type f -mtime "-${HUNT_DAYS}" -regextype posix-extended \
                         -iregex '.*\.(aspx|ashx|asmx|asax|ascx|config|dll|exe|sh|py|pl|php)$' 2>/dev/null
                  done | head -n 60)
-        [[ $n -gt 0 ]] || inf "no page, script, binary or configuration file changed in the last ${HUNT_DAYS} days"
+        [[ $n -gt 0 ]] || inf "no page, script, binary, or configuration file changed in the last ${HUNT_DAYS} days"
     fi
 
     step "Verdict"
@@ -814,7 +814,7 @@ maybe_restart() {
     local u list
     list="$(restart_units)"
     if [[ $RESTART -eq 1 ]]; then
-        [[ -n "$list" ]] || { inf "no running Apache with mod_mono, XSP or Mono FastCGI service found to restart"; return 0; }
+        [[ -n "$list" ]] || { inf "no running Apache with mod_mono, XSP, or Mono FastCGI service found to restart"; return 0; }
         while IFS= read -r u; do
             if systemctl restart "$u" 2>/dev/null; then info "restarted ${u}"; else bad "could not restart ${u}: restart it yourself"; fi
         done <<<"$list"
@@ -877,7 +877,7 @@ cmd_mitigate() {
     if [[ $failed -gt 0 ]]; then warn "${failed} file(s) could not be changed (above)."; maybe_restart; return 1; fi
     maybe_restart
     if [[ $N_REVIEW -gt 0 ]]; then warn "${N_REVIEW} file(s) could not be parsed and were left alone: check them by hand."; return 1; fi
-    warn "Idunno.AntiCsrf no longer runs in those applications, and neither does its CSRF protection. Replace it with a supported mechanism, delete Idunno.AntiCsrf.dll and the csrfSettings section once no page refers to it, and run hunt. To undo: sudo ${SELF} rollback"
+    warn "Idunno.AntiCsrf no longer runs in those applications, and neither does its CSRF protection. Replace it with a supported mechanism, delete Idunno.AntiCsrf.dll, and the csrfSettings section once no page refers to it, and run hunt. To undo: sudo ${SELF} rollback"
     return 0
 }
 cmd_rollback() {
@@ -930,6 +930,10 @@ lock_for_change() {
     command -v flock >/dev/null 2>&1 || return 0
     lk_dir="${STATE_DIR:-/var/lib/psf-security-patches/${SCRIPT_NAME%.sh}}"
     { mkdir -p "$lk_dir" && [[ -w "$lk_dir" ]]; } 2>/dev/null || return 0
+    if [[ "${_PSF_FMT:-}" == jsonl ]]; then   # --output jsonl: take the lock in this run, so its records are kept
+        { exec {lk_rc}>>"$lk_dir/.lock" && flock -w "${PSF_LOCK_WAIT:-30}" "$lk_rc"; } 2>/dev/null || die "another run of ${SCRIPT_NAME} that changes this host is still in progress after ${PSF_LOCK_WAIT:-30} seconds (lock: $lk_dir/.lock): wait for it to finish, then run it again"
+        PSF_LOCK_HELD=1; return 0
+    fi
     lk_rc=0; PSF_LOCK_HELD=1 flock -o -E 99 -w "${PSF_LOCK_WAIT:-30}" "$lk_dir/.lock" "${BASH:-bash}" "$0" "$@" || lk_rc=$?   # || keeps set -e from stopping here
     [[ $lk_rc -eq 99 ]] && die "another run of ${SCRIPT_NAME} that changes this host is still in progress after ${PSF_LOCK_WAIT:-30} seconds (lock: $lk_dir/.lock): wait for it to finish, then run it again"
     exit "$lk_rc"

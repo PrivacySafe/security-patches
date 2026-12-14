@@ -13,30 +13,34 @@
 # before the lookup takes its reference. The lookup then returned an unhashed request socket that
 # a SYN cookie had just rebuilt, with no listener attached, and the receive path dereferenced the
 # missing listener: a kernel panic. Anyone who can send TCP packets to a listening port can do it,
-# with no account: Nginx, Apache and SSH in their default setup were crashed on virtual machines
+# with no account: Nginx, Apache, and SSH in their default setup were crashed on virtual machines
 # in 5 seconds to 2 minutes, and a quiet physical server with 8 receive queues in about 14 hours.
 # A crash takes down the whole host, containers included. It needs packets for the same
 # connection handled at the same time on different CPUs: two or more receive queues on the
 # interface the attacker's packets arrive on, or RPS spreading them across CPUs. The researcher
-# describes a second, much harder path to a use after free; the kernel maintainers disputed it,
+# describes a second, much harder path to a use-after-free; the kernel maintainers disputed it,
 # and Red Hat states the flaw does not allow data alteration or code execution. Ratings: CVE
 # record 7.5 (kernel CVE team), Red Hat Important, Ubuntu High, CVSS 3.1 5.9 from CISA in the CVE
 # record. The researcher's own exploit is not public; an exploit tracker lists third-party proof
-# of concept code. No attacks were reported and it is not on CISA's KEV list (as of 24 November).
+# of concept code. No attacks were reported and it is not on CISA's KEV list (as of Nov. 24).
 #
 #   Affected: every kernel from 4.4 (commit 079096f103fa, October 2015) up to the fixed releases.
 #   First fixed stable release of each branch (mainline: 4e2b3ef19e0e, in 7.4-rc2):
 #     5.10.275   5.15.226   6.1.193   6.6.163   6.12.117   6.18.63   7.3.4
 #   Every other branch from 4.4 on has no upstream fix (6.19 to 7.2 included: 7.2 reached its end
 #   at 7.2.15, before the fix). Vendors that maintain such a branch backport it.
-#   Distributions, as their trackers and advisories said on 24 November:
+#   Distributions, as their trackers and advisories said on Nov. 24:
 #     Debian 12: 6.1.192-1 (DLA-4906-1; Debian carried it before upstream 6.1.193), and
 #       linux-6.12 6.12.117-1~deb12u1; Debian 13: 6.12.117-1 (DSA-6628-1)
-#     RHEL 8.8: 4.18.0-477.181.1.el8_8 (RHSA-2026:102709, 24 November)
+#     RHEL 8.8: 4.18.0-477.181.1.el8_8 (RHSA-2026:102709, Nov. 24)
 #     RHEL 8.10: 4.18.0-553.189.1.el8_10 (RHSA-2026:102218; kernel-rt RHSA-2026:102219)
 #     RHEL 9.9: 5.14.0-741.26.1.el9_9 (RHSA-2026:102167)
 #     RHEL 10.3: 6.12.0-264.19.1.el10_3 (RHSA-2026:102168)
-#     Other RHEL update streams (9.8, 10.2 and so on) had no fixed kernel listed (Red Hat's list of 25 November).
+#     RHEL 10.2: 6.12.0-211.80.1.el10_2 (RHSA-2026:109165, Dec. 5)
+#     Also fixed by Nov. 30: RHEL 8.4 4.18.0-305.222.1, 8.6 4.18.0-372.230.1,
+#     9.2 5.14.0-284.206.1, 9.4 5.14.0-427.166.1, 9.6 5.14.0-570.161.1 and
+#     10.0 6.12.0-55.121.1 (RHSA-2026:104853, 104030, 104738, 104677, 104959, 104032)
+#     Other RHEL update streams (9.8 and so on) had no fixed kernel listed (Red Hat's list of Dec. 5).
 #     Ubuntu: every release from 16.04 to 26.10 still vulnerable; fixes in progress for the main
 #       linux package (24.04 in 6.8.0-152.152, 22.04 in 5.15.0-205.215, 26.04 in 7.0.0-45.45,
 #       26.10 in 7.3.0-12.13, 20.04 in 5.4.0-248.268, 18.04 in 4.15.0-264.276, 16.04 in
@@ -45,7 +49,7 @@
 # The sibling (CVE-2026-99676). The same patch series restores the memory ordering of those
 # lockless lookups, which a 2019 change (fb041bb7c0a9, in 5.5, and a backport of it in 5.4.208)
 # removed on weakly ordered processors. x86 keeps that ordering in hardware, so on x86 it is not
-# reachable; on Arm, POWER, RISC-V and other weakly ordered processors a kernel fixed for NoisyTCP
+# reachable; on Arm, POWER, RISC-V, and other weakly ordered processors a kernel fixed for NoisyTCP
 # may still not be fixed for this. A review bot asked for both patches to be backported together
 # for that reason; no maintainer has confirmed that the crash is still reachable without it.
 #   First fixed: 6.12.118   6.18.64   7.3.5 (mainline 5b5d8f351dd9, in 7.4-rc2). The 5.4 (from
@@ -56,7 +60,7 @@
 # Why this script reads the kernel's origin first. The upstream patch level is in the release
 # string only on kernels that follow the stable series (vanilla, Arch, Alpine, most custom
 # builds). Debian puts it in `uname -v`. For RHEL itself the fixed builds above are compared
-# directly. Ubuntu, the RHEL rebuilds, SUSE and Amazon Linux backport fixes under release strings
+# directly. Ubuntu, the RHEL rebuilds, SUSE, and Amazon Linux backport fixes under release strings
 # that do not say which fixes they carry: for those the vendor changelog is the evidence, and the
 # script points to the vendor's page when it does not name the CVE. A stable release candidate
 # (-rc) is judged as the release before it.
@@ -104,7 +108,7 @@
 #      (default /etc/sysctl.d) for mitigate and rollback
 #      KERNEL_RELEASE, KERNEL_VERSION_STRING, KERNEL_ARCH   override uname -r, -v and -m
 #      KERNEL_PROC_SYS, KERNEL_SYS_NET   override /proc/sys and /sys/class/net
-#      KERNEL_LOG_FILES   kernel log files for hunt, instead of dmesg, journalctl -k and the
+#      KERNEL_LOG_FILES   kernel log files for hunt, instead of dmesg, journalctl -k, and the
 #                         usual /var/log files; KERNEL_CRASH_DIRS instead of /var/crash and
 #                         /sys/fs/pstore
 #      KERNEL_INSTALLED_RELEASES   the kernel releases installed, instead of /lib/modules/*
@@ -116,8 +120,8 @@
 set -uo pipefail
 
 SCRIPT_NAME="linux-kernel-noisytcp-check.sh"
-SCRIPT_VERSION="1.0.1"
-SCRIPT_DATE="2026-11-29"
+SCRIPT_VERSION="1.0.5"
+SCRIPT_DATE="2026-12-12"
 SELF="$0"
 STATE_DIR="${STATE_DIR:-/var/lib/psf-security-patches/linux-kernel-noisytcp}"
 CVE="CVE-2026-99288"
@@ -154,7 +158,7 @@ while (($#)); do
     esac
 done
 set -- "${_psf_a[@]+"${_psf_a[@]}"}"; unset _psf_a
-case "$_PSF_FMT" in text|jsonl) ;; *) echo "--output: unknown format '$_PSF_FMT' (text or jsonl; psf-report renders Markdown, HTML and PDF)" >&2; exit 2 ;; esac
+case "$_PSF_FMT" in text|jsonl) ;; *) echo "--output: unknown format '$_PSF_FMT' (text or jsonl; psf-report renders Markdown, HTML, and PDF)" >&2; exit 2 ;; esac
 _PSF_CMD=""; for _psf_x in "$@"; do [[ "$_psf_x" == -* ]] || { _PSF_CMD="$_psf_x"; break; }; done; unset _psf_x
 
 # A command that changes the host is refused in read-only mode, whatever else it is asked to do.
@@ -184,7 +188,7 @@ if [[ "$_PSF_FMT" == jsonl ]]; then
            esac ;;
     esac; unset _psf_d _psf_c _psf_g
 
-    _psf_s() {   # a JSON string: escapes, newlines kept, color codes and other control characters dropped
+    _psf_s() {   # a JSON string: escapes, newlines kept, color codes, and other control characters dropped
         local s="$1"
         while [[ "$s" =~ $'\e'\[[0-9\;]*[A-Za-z] ]]; do s="${s/"${BASH_REMATCH[0]}"/}"; done
         s="${s//\\/\\\\}"; s="${s//\"/\\\"}"; s="${s//$'\n'/\\n}"; s="${s//$'\r'/}"; s="${s//$'\t'/\\t}"
@@ -438,9 +442,9 @@ NT_FIXES="5.10:275 5.15:226 6.1:193 6.6:163 6.12:117 6.18:63 7.3:4"
 NT_NEWEST="7.3"
 # Debian carried the fix in its own 6.1 build before upstream 6.1.193 (DLA-4906-1: 6.1.192-1)
 NT_DEBIAN="6.1:192"
-# RHEL itself: the first fixed build of each update stream (Red Hat advisories of 23 and 24 November)
-NT_RHEL="el8_8:4.18.0-477.181.1 el8_10:4.18.0-553.189.1 el9_9:5.14.0-741.26.1 el10_3:6.12.0-264.19.1"
-# Ubuntu's main linux package: the ABI of the build it named for the fix (in progress on 23 November)
+# RHEL itself: the first fixed build of each update stream (Red Hat advisories of Nov. 23 to 30)
+NT_RHEL="el8_4:4.18.0-305.222.1 el8_6:4.18.0-372.230.1 el8_8:4.18.0-477.181.1 el8_10:4.18.0-553.189.1 el9_2:5.14.0-284.206.1 el9_4:5.14.0-427.166.1 el9_6:5.14.0-570.161.1 el9_9:5.14.0-741.26.1 el10_0:6.12.0-55.121.1 el10_2:6.12.0-211.80.1 el10_3:6.12.0-264.19.1"
+# Ubuntu's main linux package: the ABI of the build it named for the fix (in progress on Nov. 23)
 NT_UBUNTU="7.3.0:12 7.0.0:45 6.8.0:152 5.15.0:205 5.4.0:248 4.15.0:264 4.4.0:294"
 # the sibling: 5.4 from 5.4.208, then every release from 5.5 up to the fixed ones
 SIB_INTRODUCED="5.5"
@@ -640,10 +644,10 @@ cmd_check() {
                 case "$st" in
                     affected)  bad "this kernel is below the first fixed release for its branch" ;;
                     eol)       bad "upstream ${up} is on a branch with no upstream fix (end of life): move to a fixed branch or a vendor kernel that carries the fix" ;;
-                    nostream)  bad "Red Hat listed no fixed kernel for this RHEL update stream ($(cut -d' ' -f2 <<<"$origin")) as of 25 November: fixed builds exist for 8.8, 8.10, 9.9 and 10.3" ;;
+                    nostream)  bad "Red Hat listed no fixed kernel for this RHEL update stream ($(cut -d' ' -f2 <<<"$origin")) as of Dec. 5: fixed builds exist for 8.4, 8.6, 8.8, 8.10, 9.2, 9.4, 9.6, 9.9, 10.0, 10.2, and 10.3" ;;
                     ubuntu-below) bad "Ubuntu lists this release as vulnerable; the fix it has in progress is in ABI $(ubuntu_fix_abi "$(cut -d' ' -f2 <<<"$origin")") or later" ;;
-                    ubuntu-atfix) caution "this build is at or past the one Ubuntu named for its fix, which was still in progress on 23 November, and its changelog does not name ${CVE}: confirm on $(tracker_url ubuntu ubuntu "$CVE")" ;;
-                    ubuntu-none) bad "Ubuntu lists this kernel as vulnerable, with no fix in progress for it on 23 November" ;;
+                    ubuntu-atfix) caution "this build is at or past the one Ubuntu named for its fix, which was still in progress on Nov. 23, and its changelog does not name ${CVE}: confirm on $(tracker_url ubuntu ubuntu "$CVE")" ;;
+                    ubuntu-none) bad "Ubuntu lists this kernel as vulnerable, with no fix in progress for it on Nov. 23" ;;
                     unknown)   caution "cannot parse upstream version '${up}', and the vendor changelog does not name ${CVE}" ;;
                     *)         caution "the vendor changelog does not name ${CVE} (or is not readable), and this release string cannot be compared with the upstream table: check $(tracker_url "$fam" "$fid" "$CVE")" ;;
                 esac
@@ -684,7 +688,7 @@ cmd_check() {
         if [[ -n "$fixedk" ]]; then warn "The running kernel is affected, but a kernel that names ${CVE} is already installed (${fixedk}). Reboot into it."
         else warn "The running kernel is affected, or a fix could not be confirmed. Update to your vendor's fixed kernel and reboot: that is the only complete remedy."; fi
         update_advice "$fam" "$fid" "$fvid"
-        inf "Upstream first fixed releases: 5.10.275, 5.15.226, 6.1.193, 6.6.163, 6.12.117, 6.18.63 and 7.3.4 (sibling: 6.12.118, 6.18.64, 7.3.5)"
+        inf "Upstream first fixed releases: 5.10.275, 5.15.226, 6.1.193, 6.6.163, 6.12.117, 6.18.63, and 7.3.4 (sibling: 6.12.118, 6.18.64, 7.3.5)"
         inf "Until then, stopgaps only: mitigate --syncookies (in every network namespace), or mitigate --single-queue IFACE on the interfaces that face the attacker"
     fi
     return "$rc"
@@ -930,7 +934,7 @@ cmd_rollback() {
     done <"$LM_MANIFEST"
     if [[ $LM_DRY -eq 0 && $rc -eq 0 ]]; then
         mv "$LM_MANIFEST" "${LM_MANIFEST}.rolled-back-$(date +%s)" 2>/dev/null || true
-        info "Rolled back. SYN cookies, receive queues, RPS and RFS are as they were."
+        info "Rolled back. SYN cookies, receive queues, RPS, and RFS are as they were."
     fi
     return "$rc"
 }

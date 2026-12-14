@@ -8,9 +8,9 @@ Part of the [PrivacySafe Security Patches](../../README.md) collection.
 
 **Script:** [`developer/ghostaction/ghostaction-oct2026-check.sh`](ghostaction-oct2026-check.sh)
 
-The GhostAction campaign, which injects credential-stealing GitHub Actions workflows into compromised repositories, added a second stage in October 2026 that persists on a developer's own machine. Across 94 repositories it committed a VS Code `.vscode/tasks.json` with `"runOn": "folderOpen"` and hidden output (seen labeled `eslint-check`), which runs automatically when the folder is opened in VS Code and executes a file named `public/fonts/fa-solid-400.woff2`. That file is named like a normal Font Awesome asset but is not a font. It is a Node.js credential stealer that harvests AWS keys, npm and PyPI tokens, Git logins, Kubernetes credentials, SSH private keys and Anthropic Claude and Google Gemini keys. It installs a cron job that runs attacker code every five minutes and exfiltrates over plain HTTP. A backup Actions workflow runs if the stealer never does. Related phishing uses `my-github[.]com` (and `my-gitlab[.]com`) to complete a GitHub OAuth device flow for `repo`, `workflow` and `read:org` scopes. Exfiltration and C2 are at `193.32.204[.]199`.
+The GhostAction campaign, which injects credential-stealing GitHub Actions workflows into compromised repositories, added a second stage in October 2026 that persists on a developer's own machine. Across 94 repositories it committed a VS Code `.vscode/tasks.json` with `"runOn": "folderOpen"` and hidden output (seen labeled `eslint-check`), which runs automatically when the folder is opened in VS Code and executes a file named `public/fonts/fa-solid-400.woff2`. That file is named like a normal Font Awesome asset but is not a font. It is a Node.js credential stealer that harvests AWS keys, npm and PyPI tokens, Git logins, Kubernetes credentials, SSH private keys and Anthropic Claude and Google Gemini keys. It installs a cron job that runs attacker code every five minutes and exfiltrates over plain HTTP. A backup Actions workflow runs if the stealer never does. Related phishing uses `my-github[.]com` (and `my-gitlab[.]com`) to complete a GitHub OAuth device flow for `repo`, `workflow`, and `read:org` scopes. Exfiltration and C2 are at `193.32.204[.]199`.
 
-GhostAction is a supply-chain compromise, so the remedy is detection, containment and credential rotation. This script is a detector and a containment tool. The detection is deliberately content-based, to avoid false positives. The fake font is flagged by its WOFF2 magic bytes (a real font starts with `wOF2`; the stealer does not), not by its name, which is a legitimate Font Awesome file name. The malicious workflows are flagged by the C2 they carry, not by their names, which are common (`ci-check.yml`, `audit.yml` and the like). None of this undoes a stolen token: if anything matches, from a **clean device** revoke your GitHub tokens and authorized OAuth apps, change your password, rotate every credential the repositories and workflows could reach, audit the repositories, and warn anyone who cloned them. Keep VS Code workspace trust on, so opening a cloned folder does not run its tasks.
+GhostAction is a supply-chain compromise, so the remedy is detection, containment and credential rotation. This script is a detector and a containment tool. The detection is deliberately content-based, to avoid false positives. The fake font is flagged by its WOFF2 magic bytes (a real font starts with `wOF2`; the stealer does not), not by its name, which is a legitimate Font Awesome file name. The malicious workflows are flagged by the C2 they carry, not by their names, which are common (`ci-check.yml`, `audit.yml`, and the like). None of this undoes a stolen token: if anything matches, from a **clean device** revoke your GitHub tokens and authorized OAuth apps, change your password, rotate every credential the repositories and workflows could reach, audit the repositories, and warn anyone who cloned them. Keep VS Code workspace trust on, so opening a cloned folder does not run its tasks.
 
 ### GhostAction quick start
 
@@ -72,24 +72,24 @@ GhostAction is a supply-chain compromise, so the remedy is detection, containmen
 
 ## ⚠️ Important notice
 
-These scripts are used on our production systems and undergo testing, but they may require adaptation for other environments. Review the source code before running any script, test changes in a non-production environment where possible, and maintain current backups. This software is provided without warranty.
+We test these scripts and use them on our production systems, but they may require adaptation for other environments. Review the source code before running a script, test changes outside production where possible, and maintain current backups. This software is provided without warranty.
 
 ## 🏛️ Support PrivacySafe Foundation
 
 [PrivacySafe Foundation](https://privacysafe.foundation) is a 501(c)(3) nonprofit public charity supporting Free/Libre and Open Source Software (FLOSS), cybersecurity education, decentralized technology, documentation, standards work, and public-interest privacy and security research.
 
-Security work doesn't stop when a disclosure drops at midnight. If this repository helped you protect your users, please help us keep doing it:
+Security work continues long after a vulnerability is disclosed. If this repository has helped you protect your users, please support our work:
 
 * **[Donate directly to the Foundation](https://privacysafe.foundation)**
 * [Open Collective](https://opencollective.com/privacysafe)
 * [Ko-fi](https://ko-fi.com/R6R1194HN7)
 * [Liberapay](https://liberapay.com/PrivacySafe/donate)
 
-The Foundation website provides options for card donations, PayPal/Venmo, cryptocurrency, checks, and other forms of support. Donations are often tax-deductible in the USA. Federal EIN: 41-5237617.
+The Foundation website accepts donations by card, PayPal, Venmo, cryptocurrency, check, and other methods. Donations may be tax-deductible in the U.S. Federal EIN: 41-5237617.
 
 ## 🤝 Contributing
 
-Found a bug in a script, or have a mitigation that belongs here? Please fork and submit a focused pull request.
+If you find a bug or have a mitigation to contribute, please fork the repository and submit a focused pull request.
 
 ⚠️ **Do not report unpatched vulnerabilities in a public issue.** Follow our [security policy](../../SECURITY.md) instead. Never send sensitive information through ordinary direct messages or unencrypted email.
 

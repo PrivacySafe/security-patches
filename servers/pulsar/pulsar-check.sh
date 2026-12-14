@@ -10,12 +10,12 @@
 # https://privacysafe.foundation
 # Help and documentation: https://privacysafe.app/docs/security-patches/servers/pulsar/
 #
-# BROKER. The Apache Pulsar PMC published 14 advisories on 21 October 2026, all fixed in
-# 4.0.14, 4.2.5 and 5.0.0. This script covers two that depend on configuration:
+# BROKER. The Apache Pulsar PMC published 14 advisories on Oct. 21, 2026, all fixed in
+# 4.0.14, 4.2.5, and 5.0.0. This script covers two that depend on configuration:
 #
 #   CVE-2026-105869  2.8.1 before 4.0.14, and 4.1.0 before 4.2.5. With
 #                    MultiRolesTokenAuthorizationProvider and a NON-EMPTY
-#                    anonymousUserRole, HTTP and WebSocket requests whose credentials
+#                    anonymousUserRole, HTTP, and WebSocket requests whose credentials
 #                    FAIL authentication fall back to the anonymous role, and the
 #                    provider then authorizes them with the roles listed in the
 #                    UNVERIFIED bearer token. A forged or unsigned token can claim a
@@ -43,12 +43,12 @@
 # 0.1.0 through 0.4.0, which is every release. The Pulsar PMC has RETIRED it: there is no
 # fix and there will not be one. The advice is to stop using it and remove it.
 #
-# This script is read-only. It finds Pulsar brokers (by their jars), reads their
-# broker.conf and standalone.conf, scans configuration files, compose files, Helm values
-# and env files for the exposing settings, and looks for Pulsar Manager (jars, running
-# processes, listeners on 7750 and 9527, container images). It does not open the
-# container images: for containers it reads the files beside them and tells you to
-# check the tag.
+# The script makes no changes to the host. It finds Pulsar brokers (by their
+# jars), reads their broker.conf and standalone.conf, scans configuration
+# files, compose files, Helm values, and env files for the exposing settings,
+# and looks for Pulsar Manager (jars, running processes, listeners on 7750 and
+# 9527, container images). It does not open the container images: for
+# containers it reads the files beside them and tells you to check the tag.
 #
 # Usage:
 #   ./pulsar-check.sh [command] [DIR ...]
@@ -71,8 +71,8 @@
 set -uo pipefail
 
 SCRIPT_NAME="pulsar-check.sh"
-SCRIPT_VERSION="1.1.1"
-SCRIPT_DATE="2026-11-29"
+SCRIPT_VERSION="1.1.3"
+SCRIPT_DATE="2026-12-12"
 SELF="$0"
 
 # ---------- common helpers (the same block is used in every check script) ----
@@ -106,7 +106,7 @@ while (($#)); do
     esac
 done
 set -- "${_psf_a[@]+"${_psf_a[@]}"}"; unset _psf_a
-case "$_PSF_FMT" in text|jsonl) ;; *) echo "--output: unknown format '$_PSF_FMT' (text or jsonl; psf-report renders Markdown, HTML and PDF)" >&2; exit 2 ;; esac
+case "$_PSF_FMT" in text|jsonl) ;; *) echo "--output: unknown format '$_PSF_FMT' (text or jsonl; psf-report renders Markdown, HTML, and PDF)" >&2; exit 2 ;; esac
 _PSF_CMD=""; for _psf_x in "$@"; do [[ "$_psf_x" == -* ]] || { _PSF_CMD="$_psf_x"; break; }; done; unset _psf_x
 
 # A command that changes the host is refused in read-only mode, whatever else it is asked to do.
@@ -136,7 +136,7 @@ if [[ "$_PSF_FMT" == jsonl ]]; then
            esac ;;
     esac; unset _psf_d _psf_c _psf_g
 
-    _psf_s() {   # a JSON string: escapes, newlines kept, color codes and other control characters dropped
+    _psf_s() {   # a JSON string: escapes, newlines kept, color codes, and other control characters dropped
         local s="$1"
         while [[ "$s" =~ $'\e'\[[0-9\;]*[A-Za-z] ]]; do s="${s/"${BASH_REMATCH[0]}"/}"; done
         s="${s//\\/\\\\}"; s="${s//\"/\\\"}"; s="${s//$'\n'/\\n}"; s="${s//$'\r'/}"; s="${s//$'\t'/\\t}"
@@ -448,9 +448,9 @@ cmd_check_host() {
         st="$(pulsar_status "$ver")"
         case "$st" in
             fixed)   ok "${ver} has the fixes (4.0.14, 4.2.5 or 5.0.0 or newer)"; continue ;;
-            unknown) caution "cannot parse version '${ver}': check it against 4.0.14, 4.2.5 and 5.0.0"; rc=1; continue ;;
+            unknown) caution "cannot parse version '${ver}': check it against 4.0.14, 4.2.5, and 5.0.0"; rc=1; continue ;;
         esac
-        inf "version ${ver} is in an affected range of the 21 October 2026 advisories (fixed in 4.0.14, 4.2.5 and 5.0.0; 3.x and 4.1.x are end of life: move to a fixed line)"
+        inf "version ${ver} is in an affected range of the Oct. 21, 2026 advisories (fixed in 4.0.14, 4.2.5 and 5.0.0; 3.x and 4.1.x are end of life: move to a fixed line)"
         if ver_lt "$(norm_ver "$ver")" "2.8.1"; then
             caution "older than 2.8.1: the two configuration-dependent flaws checked here start at 2.8.1, but this release is unsupported and affected by other advisories in the set: upgrade"
             continue

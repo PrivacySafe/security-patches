@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: CC0-1.0
-# PrivacySafe Security Patches: the screenshots in automation/examples/screenshots/.
+# PrivacySafe Security Patches: the screenshots in automation/examples/screenshots/,
+# system/post-quantum/examples/screenshots/ and threats/agentic-attacks/examples/screenshots/.
 # Donate: https://privacysafe.foundation/donate
 #
 #   packaging/report-screenshots.py --write    take every screenshot again from the example records and reports
@@ -35,7 +36,29 @@ MANIFEST = os.path.join(SHOTS, "MANIFEST.txt")
 INPUTS = ["automation/examples/example-records.jsonl", "automation/examples/example-report.html",
           "automation/examples/example-report.pdf", "automation/psf-status.py", "automation/psf-report.py", "automation/psf-logs.py", "automation/psf-run.py",
           "packaging/report-screenshots.py", "web-apps/drupal/drupal-installer-check.sh",
-          "system/linux-kernel/linux-kernel-noisytcp-check.sh"]
+          "system/linux-kernel/linux-kernel-noisytcp-check.sh",
+          "system/post-quantum/examples/readiness-report.html", "system/post-quantum/examples/mitigation-report.html",
+          "system/post-quantum/examples/guidance-report.html", "system/post-quantum/examples/readiness-report.pdf",
+          "system/post-quantum/examples/mitigation-report.pdf", "system/post-quantum/examples/guidance-report.pdf",
+          "threats/agentic-attacks/examples/findings-report.html", "threats/agentic-attacks/examples/follow-up-report.html",
+          "threats/agentic-attacks/examples/findings-report.pdf", "threats/agentic-attacks/examples/follow-up-report.pdf"]
+PQ_EX = os.path.join(ROOT, "system", "post-quantum", "examples")
+PQ_SHOTS = os.path.join(PQ_EX, "screenshots")
+# the post-quantum example reports: (screenshot, report, color scheme, height shown)
+PQ_SHOT_FILES = [("readiness-html-light.png", "readiness-report.html", "light", 1400),
+                 ("readiness-html-dark.png", "readiness-report.html", "dark", 1400),
+                 ("mitigation-html.png", "mitigation-report.html", "light", 2000),
+                 ("guidance-html.png", "guidance-report.html", "light", 1400)]
+PQ_PDF_SHOTS = [("readiness-pdf-page-1", "readiness-report.pdf", 1), ("mitigation-pdf-page-2", "mitigation-report.pdf", 2),
+                ("guidance-pdf-page-1", "guidance-report.pdf", 1)]
+AG_EX = os.path.join(ROOT, "threats", "agentic-attacks", "examples")
+AG_SHOTS = os.path.join(AG_EX, "screenshots")
+AG_SHOT_FILES = [("findings-html-light.png", "findings-report.html", "light", 1500),
+                 ("findings-html-dark.png", "findings-report.html", "dark", 1500),
+                 ("follow-up-html.png", "follow-up-report.html", "light", 1500)]
+AG_PDF_SHOTS = [("findings-pdf-page-1", "findings-report.pdf", 1), ("follow-up-pdf-page-1", "follow-up-report.pdf", 1)]
+# each set of example reports: (folder, screenshot folder, HTML shots, PDF pages)
+REPORT_SETS = [(PQ_EX, PQ_SHOTS, PQ_SHOT_FILES, PQ_PDF_SHOTS), (AG_EX, AG_SHOTS, AG_SHOT_FILES, AG_PDF_SHOTS)]
 SHOT_FILES = ["check-drupal-installer.png", "check-noisytcp.png", "psf-status.png", "psf-status-clean.png", "psf-logs.png", "psf-run.png", "psf-report-summary.png", "html-report-light.png",
               "html-report-dark.png", "pdf-report-page-1.png", "pdf-report-last-page.png"]
 NOW = "2026-11-25T08:10:00Z"
@@ -60,14 +83,21 @@ def png_size(path):
     return struct.unpack(">II", b[16:24])
 
 
+def all_shots():
+    """Every screenshot, by its path."""
+    out = [os.path.join(SHOTS, f) for f in SHOT_FILES]
+    for _, shots, html_shots, pdf_shots in REPORT_SETS:
+        out += [os.path.join(shots, f) for f, _, _, _ in html_shots] + [os.path.join(shots, f + ".png") for f, _, _ in pdf_shots]
+    return out
+
+
 def check():
     bad = []
-    for f in SHOT_FILES:
-        p = os.path.join(SHOTS, f)
+    for p in all_shots():
         if not os.path.exists(p):
-            bad.append("missing: automation/examples/screenshots/" + f)
+            bad.append("missing: " + os.path.relpath(p, ROOT))
         elif not png_size(p) or min(png_size(p)) < 100:
-            bad.append("not a usable PNG: automation/examples/screenshots/" + f)
+            bad.append("not a usable PNG: " + os.path.relpath(p, ROOT))
     if not os.path.exists(MANIFEST):
         bad.append("missing: automation/examples/screenshots/MANIFEST.txt")
     elif open(MANIFEST, encoding="utf-8").read() != manifest_text():
@@ -79,7 +109,7 @@ def check():
     if bad:
         print("run packaging/report-screenshots.py --write")
         return 1
-    print("the %d screenshots are there and were taken from the current examples and code" % len(SHOT_FILES))
+    print("the %d screenshots are there and were taken from the current examples and code" % len(all_shots()))
     return 0
 
 
@@ -264,6 +294,14 @@ def write():
                 pg.goto("file://" + os.path.join(EX, "example-report.html"))
                 pg.screenshot(path=os.path.join(SHOTS, "html-report-%s.png" % scheme))
                 pg.close()
+            for folder, shots, html_shots, _ in REPORT_SETS:
+                os.makedirs(shots, exist_ok=True)
+                for name, report, scheme, height in html_shots:
+                    pg = b.new_page(viewport={"width": 1100, "height": 1000}, color_scheme=scheme, device_scale_factor=1)
+                    pg.goto("file://" + os.path.join(folder, report))
+                    full = pg.evaluate("document.documentElement.scrollHeight")
+                    pg.screenshot(path=os.path.join(shots, name), full_page=True, clip={"x": 0, "y": 0, "width": 1100, "height": min(height, full)})
+                    pg.close()
             b.close()
         pdf = os.path.join(EX, "example-report.pdf")
         info = subprocess.run(["pdfinfo", pdf], capture_output=True, text=True).stdout
@@ -271,10 +309,15 @@ def write():
         for page, name in ((1, "pdf-report-page-1"), (last, "pdf-report-last-page")):
             subprocess.run(["pdftoppm", "-r", "100", "-f", str(page), "-l", str(page), "-singlefile", "-png", pdf,
                             os.path.join(SHOTS, name)], check=True)
-    for f in SHOT_FILES:
-        small_png(os.path.join(SHOTS, f))
+    for folder, shots, _, pdf_shots in REPORT_SETS:
+        for name, report, page in pdf_shots:
+            subprocess.run(["pdftoppm", "-r", "100", "-f", str(page), "-l", str(page), "-singlefile", "-png", os.path.join(folder, report),
+                            os.path.join(shots, name)], check=True)
+    for p in all_shots():
+        small_png(p)
     open(MANIFEST, "w", encoding="utf-8").write(manifest_text())
-    print("took %d screenshots into automation/examples/screenshots/" % len(SHOT_FILES))
+    print("took %d screenshots into automation/examples/screenshots/, system/post-quantum/examples/screenshots/ and "
+          "threats/agentic-attacks/examples/screenshots/" % len(all_shots()))
     return 0
 
 

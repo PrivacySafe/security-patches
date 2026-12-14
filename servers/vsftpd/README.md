@@ -14,7 +14,7 @@ This tool tells you whether your vsftpd is exposed, protects it until upstream p
 
 | | |
 |---|---|
-| CVE | CVE-2026-119568 (published 30 October 2026) |
+| CVE | CVE-2026-119568 (published Oct. 30, 2026) |
 | Affected | vsftpd through 3.0.5 |
 | Severity | 9.1 Critical in the VulnCheck advisory (CVSS v4, attack complexity high). The researcher scored 7.4 High (CVSS v3.1) |
 | Remedy | Run `mitigate` now and install the upstream release that fixes it when it is published ([vendor page](https://security.appspot.com/vsftpd.html)) |
@@ -29,7 +29,7 @@ All of these have to be true (the researcher's conditions):
 2. `ssl_enable=YES` in the configuration (the default is `NO`).
 3. A standalone listener: `listen=YES` or `listen_ipv6=YES`. Debian's default configuration sets `listen_ipv6=YES`, which counts.
 4. `require_ssl_reuse=YES`, which is the default. Setting it to `NO` removes the ticket requirement entirely, so the data connection is no longer tied to the control connection at all. The script reports that as exposed too (a PrivacySafe reading, not the advisory's).
-5. The attacker shares the victim's source IP address. Passive connections must come from the control connection's address unless `pasv_promiscuous=YES`, so this means a shared NAT address, a shared proxy or the same host.
+5. The attacker shares the victim's source IP address. Passive connections must come from the control connection's address unless `pasv_promiscuous=YES`, so this means a shared NAT address, a shared proxy, or the same host.
 
 ## Quick start
 
@@ -81,11 +81,11 @@ The check also reports a second vsftpd flaw that has nothing to do with FTPS.
 
 | | |
 |---|---|
-| CVE | CVE-2025-14242 (published 14 January 2026 by Red Hat) |
+| CVE | CVE-2025-14242 (published Jan. 14, 2026 by Red Hat) |
 | Weakness | CWE-190, integer overflow in the parsing of `ls` parameters, reached through a crafted `STAT` command |
 | Severity | 6.5 Medium (CVSS v3.1: network, low complexity, low privileges, availability high). CISA's SSVC entry: exploitation none, automatable no. Not known to be exploited |
 | Needs | **A valid login.** An anonymous-only server needs the attacker to be able to log in anonymously |
-| Affected | Red Hat's own vsftpd packages (RHEL 8, 9 and 10 and their update-service streams). Fixed in RHSA-2026:0605, 0606 and 0608 and later errata, for example 3.0.3-36.el8_10.3 (RHEL 8), 3.0.5-6.el9_7.2 (RHEL 9) and 3.0.5-10.el10_1.1 (RHEL 10) |
+| Affected | Red Hat's own vsftpd packages (RHEL 8, 9 and 10 and their update-service streams). Fixed in RHSA-2026:0605, 0606 and 0608 (Jan. 14, 2026) and nine update-service advisories in March, all listed under [Red Hat advisories](#red-hat-advisories), for example 3.0.3-36.el8_10.3 (RHEL 8), 3.0.5-6.el9_7.2 (RHEL 9) and 3.0.5-10.el10_1.1 (RHEL 10) |
 | Open question | A comment on [Red Hat's bug](https://bugzilla.redhat.com/show_bug.cgi?id=2419826) asks whether the flaw comes from a patch only Red Hat carries (support for square brackets in `ls`). That is not confirmed, so **this tool does not claim that upstream 3.0.5 or Debian and Ubuntu builds are affected or safe** |
 
 What the check does: for each vsftpd it finds, it asks the package manager. A package whose changelog names CVE-2025-14242 is reported fixed. A Red Hat family package (Red Hat, AlmaLinux, Rocky, CentOS, Oracle) whose changelog does not name it is reported as affected. RHEL 7 builds are not listed by Red Hat and are noted, not reported. Anything else (Debian, Ubuntu, a source build) is not reported, with the open question above. It decides by the package, not by the version number, because Red Hat backports under old version numbers.
@@ -94,7 +94,7 @@ What to do: install your distribution's vsftpd update. Until then, `mitigate --a
 
 ## Related: CVE-2026-119567, denied commands through their X-prefixed aliases
 
-vsftpd through 3.0.5 compares `cmds_denied` against the literal command name, so an authenticated user can still run a denied command through its RFC 775 alias: `XRMD`, `XMKD`, `XCWD`, `XPWD` and `XCUP` stand for `RMD`, `MKD`, `CWD`, `PWD` and `CDUP`. Red Hat rates it Low (CVSS 3.1 3.1). It matters only on a server that relies on `cmds_denied` to stop logged-in users from deleting or creating directories. No fixed release was named in November; Red Hat's workaround is to list the aliases as well, then restart vsftpd (which ends active sessions):
+vsftpd through 3.0.5 compares `cmds_denied` against the literal command name, so an authenticated user can still run a denied command through its RFC 775 alias: `XRMD`, `XMKD`, `XCWD`, `XPWD` and `XCUP` stand for `RMD`, `MKD`, `CWD`, `PWD`, and `CDUP`. Red Hat rates it Low (CVSS 3.1 3.1). It matters only on a server that relies on `cmds_denied` to stop logged-in users from deleting or creating directories. No fixed release was named in November; Red Hat's workaround is to list the aliases as well, then restart vsftpd (which ends active sessions):
 
 ```text
 cmds_denied=RMD,MKD,CWD,PWD,CDUP,XRMD,XMKD,XCWD,XPWD,XCUP
@@ -115,7 +115,7 @@ sudo ./vsftpd-ftps-ticket-check.sh rollback
 
 | Option | What it sets | What it can break |
 |---|---|---|
-| `--baseline` | `--logging`, `--limits` and `--tls` together | See each |
+| `--baseline` | `--logging`, `--limits`, and `--tls` together | See each |
 | `--logging` | `xferlog_enable=YES` | Nothing; the log grows |
 | `--limits` | Standalone listeners: `max_clients=50`, `max_per_ip=5`. Everywhere: `idle_session_timeout=300`, `data_connection_timeout=120` | `max_per_ip` locks out many users behind one NAT address. Slow transfers can hit the timeouts. `max_clients` and `max_per_ip` are ignored when vsftpd runs once per connection, and are left alone |
 | `--tls` | Where `ssl_enable=YES`: `ssl_ciphers=HIGH`, SSLv2, SSLv3, TLSv1 and TLSv1.1 off, TLSv1.2 on (each only if the build knows it) | Very old FTPS clients |
@@ -153,11 +153,33 @@ Not automated: running vsftpd per connection from xinetd or a systemd socket (th
 
 State (backups of the first original of each file, and a manifest) is kept in `STATE_DIR`, default `/var/lib/psf-security-patches/vsftpd`. Running `mitigate` twice keeps the first original, so `rollback` always restores the real original.
 
+<!-- rhsa:begin (generated by packaging/rhsa/rhsa.py from Red Hat's advisory list: edit placement.json or the data, not this block) -->
+## Red Hat advisories
+
+Red Hat's advisory list (security advisories released 2025-12-01 to 2026-12-12) names the CVEs below. A Red Hat build is judged by its RPM release, not by the upstream version number, because Red Hat backports fixes: the advisory names the release that fixes it. A CVE with no advisory in the list has none for that period, which is not the same as not affected. The current state is on [Red Hat's CVE database](https://access.redhat.com/security/security-updates/#/cve).
+
+| Advisory | Released | Severity | Package and stream | CVEs on this page |
+|---|---|---|---|---|
+| [RHSA-2026:0605](https://access.redhat.com/errata/RHSA-2026:0605) | 2026-01-14 | Moderate | `vsftpd-3.0.5-6.el9_7.2` (RHEL 9.7) | CVE-2025-14242 |
+| [RHSA-2026:0606](https://access.redhat.com/errata/RHSA-2026:0606) | 2026-01-14 | Moderate | `vsftpd-3.0.5-10.el10_1.1` (RHEL 10.1) | CVE-2025-14242 |
+| [RHSA-2026:0608](https://access.redhat.com/errata/RHSA-2026:0608) | 2026-01-14 | Moderate | `vsftpd-3.0.3-36.el8_10.3` (RHEL 8.10) | CVE-2025-14242 |
+| [RHSA-2026:4470](https://access.redhat.com/errata/RHSA-2026:4470) | 2026-03-12 | Moderate | `vsftpd-3.0.3-31.el8_2.1` (RHEL 8.2) | CVE-2025-14242 |
+| [RHSA-2026:4477](https://access.redhat.com/errata/RHSA-2026:4477) | 2026-03-12 | Moderate | `vsftpd-3.0.3-33.el8_4.1` (RHEL 8.4) | CVE-2025-14242 |
+| [RHSA-2026:4513](https://access.redhat.com/errata/RHSA-2026:4513) | 2026-03-12 | Moderate | `vsftpd-3.0.5-6.el9_6.1` (RHEL 9.6) | CVE-2025-14242 |
+| [RHSA-2026:4522](https://access.redhat.com/errata/RHSA-2026:4522) | 2026-03-12 | Moderate | `vsftpd-3.0.5-4.el9_2.1` (RHEL 9.2) | CVE-2025-14242 |
+| [RHSA-2026:4525](https://access.redhat.com/errata/RHSA-2026:4525) | 2026-03-12 | Moderate | `vsftpd-3.0.5-5.el9_4.1` (RHEL 9.4) | CVE-2025-14242 |
+| [RHSA-2026:4543](https://access.redhat.com/errata/RHSA-2026:4543) | 2026-03-12 | Moderate | `vsftpd-3.0.3-49.el9_0.1` (RHEL 9.0) | CVE-2025-14242 |
+| [RHSA-2026:4550](https://access.redhat.com/errata/RHSA-2026:4550) | 2026-03-12 | Moderate | `vsftpd-3.0.3-35.el8_6.1` (RHEL 8.6) | CVE-2025-14242 |
+| [RHSA-2026:4553](https://access.redhat.com/errata/RHSA-2026:4553) | 2026-03-16 | Moderate | `vsftpd-3.0.5-9.el10_0.1` (RHEL 10.0) | CVE-2025-14242 |
+| [RHSA-2026:4554](https://access.redhat.com/errata/RHSA-2026:4554) | 2026-03-16 | Moderate | `vsftpd-3.0.3-35.el8_8.1` (RHEL 8.8) | CVE-2025-14242 |
+
+<!-- rhsa:end -->
+
 ## Sources
 
 - [Hackviser: vsftpd hardening guide](https://hackviser.com/tactics/hardening/vsftpd): the source of the baseline items (FTPS, anonymous login, ciphers, chroot, logging, connection limits, passive range, firewall, updates)
 - [CyRisk: mitigation instructions for vsftpd](https://cyrisk.com/security/mitigation-instructions-for-vsftpd/): generic advice written for vsftpd 2.0.6. Nothing version-specific was taken from it
-- [Rapid7 vulnerability database: CVE-2026-119568](https://www.rapid7.com/db/) and [the CVE record](https://www.cve.org/CVERecord?id=CVE-2026-119568): CVSS v4 9.1 and v3.1 7.4. Not in the CISA KEV catalog on 30 October 2026
+- [Rapid7 vulnerability database: CVE-2026-119568](https://www.rapid7.com/db/) and [the CVE record](https://www.cve.org/CVERecord?id=CVE-2026-119568): CVSS v4 9.1 and v3.1 7.4. Not in the CISA KEV catalog on Oct. 30, 2026
 - [Red Hat: CVE-2025-14242](https://access.redhat.com/security/cve/CVE-2025-14242) and [bug 2419826](https://bugzilla.redhat.com/show_bug.cgi?id=2419826): affected packages, the fixed errata and the open question about the source of the flaw. A third-party summary page of the same CVE says it was generated with AI, so its details were checked against Red Hat's data before use
 
 ## Before you run it
@@ -172,30 +194,30 @@ State (backups of the first original of each file, and a manifest) is kept in `S
 - Whether a standalone vsftpd was started by a supervisor that ignores `listen` cannot be seen from the configuration. If neither `listen` nor `listen_ipv6` is set the script reports "not exposed (per connection)". Set `listen=YES` in a copy of the file to see how it would be reported.
 - `harden` cannot start vsftpd to prove a configuration works: it relies on the build knowing each directive and on `--dry-run`. Try a login from each kind of client after a restart.
 - Whether CVE-2025-14242 affects builds that are not Red Hat family packages is unconfirmed (see above), so such builds are not reported.
-- The affected range is the one published on 30 October 2026. The CVE text names `ssl_data_accept()` and the researcher's write-up names `ssl_accept()`. They describe the same missing check.
+- The affected range is the one published on Oct. 30, 2026. The CVE text names `ssl_data_accept()` and the researcher's write-up names `ssl_accept()`. They describe the same missing check.
 
 ---
 
 ## ⚠️ Important notice
 
-These scripts are used on our production systems and undergo testing, but they may require adaptation for other environments. Review the source code before running any script, test changes in a non-production environment where possible, and maintain current backups. This software is provided without warranty.
+We test these scripts and use them on our production systems, but they may require adaptation for other environments. Review the source code before running a script, test changes outside production where possible, and maintain current backups. This software is provided without warranty.
 
 ## 🏛️ Support PrivacySafe Foundation
 
 [PrivacySafe Foundation](https://privacysafe.foundation) is a 501(c)(3) nonprofit public charity supporting Free/Libre and Open Source Software (FLOSS), cybersecurity education, decentralized technology, documentation, standards work, and public-interest privacy and security research.
 
-Security work doesn't stop when a disclosure drops at midnight. If this repository helped you protect your users, please help us keep doing it:
+Security work continues long after a vulnerability is disclosed. If this repository has helped you protect your users, please support our work:
 
 * **[Donate directly to the Foundation](https://privacysafe.foundation)**
 * [Open Collective](https://opencollective.com/privacysafe)
 * [Ko-fi](https://ko-fi.com/R6R1194HN7)
 * [Liberapay](https://liberapay.com/PrivacySafe/donate)
 
-The Foundation website provides options for card donations, PayPal/Venmo, cryptocurrency, checks, and other forms of support. Donations are often tax-deductible in the USA. Federal EIN: 41-5237617.
+The Foundation website accepts donations by card, PayPal, Venmo, cryptocurrency, check, and other methods. Donations may be tax-deductible in the U.S. Federal EIN: 41-5237617.
 
 ## 🤝 Contributing
 
-Found a bug in a script, or have a mitigation that belongs here? Please fork and submit a focused pull request.
+If you find a bug or have a mitigation to contribute, please fork the repository and submit a focused pull request.
 
 ⚠️ **Do not report unpatched vulnerabilities in a public issue.** Follow our [security policy](../../SECURITY.md) instead. Never send sensitive information through ordinary direct messages or unencrypted email.
 

@@ -12,7 +12,7 @@ rsyslog's `omfile` `dynaFile` feature builds an output file name from a template
 
 | | |
 |---|---|
-| CVE | CVE-2026-92709 (GHSA-xmp9-244p-5ggv, published 22 October 2026) |
+| CVE | CVE-2026-92709 (GHSA-xmp9-244p-5ggv, published Oct. 22, 2026) |
 | Severity | High, CVSS 8.1 (attack complexity high) |
 | Affected | rsyslog 1.15.0 through 8.2610.0, **when** a dynaFile template uses an untrusted value in a path component without secure-path handling |
 | Remedy | Run `mitigate` now and install the rsyslog release that fully patches CVE-2026-92709 when it is published |
@@ -74,14 +74,14 @@ template(name="DynFileList" type="list") {
 
 | Command | What it does |
 |---|---|
-| `audit` (default) | Reads the rsyslog version, the main configuration and everything included through `$IncludeConfig` and `include(file=...)` (files, globs and directories, with a loop guard), finds templates used by `dynaFile` and by the legacy `?Template` action, and lists every path component that comes from an untrusted property without secure-path handling. Reports whether network input modules are configured and which user `rsyslogd` runs as |
+| `audit` (default) | Reads the rsyslog version, the main configuration and everything included through `$IncludeConfig` and `include(file=...)` (files, globs, and directories, with a loop guard), finds templates used by `dynaFile` and by the legacy `?Template` action, and lists every path component that comes from an untrusted property without secure-path handling. Reports whether network input modules are configured and which user `rsyslogd` runs as |
 | `mitigate [--dry-run] [--restart]` | **Changes the host (root).** For every template that a `dynaFile` action uses, adds `secpath-replace` to each untrusted property (`%HOSTNAME%` becomes `%HOSTNAME:::secpath-replace%`; in list templates `securePath="replace"` is added to the property). Never touches a template no `dynaFile` uses, or a property that already has secure-path handling. Copies every file first, checks the configuration with `rsyslogd -N1` before and after, restores the originals at once if rsyslog rejects the result, restarts nothing unless you add `--restart`, then runs the audit again and tells you if anything was missed (a template written across lines with a backslash is not rewritten) |
 | `rollback [--dry-run] [--restart]` | Puts back every file `mitigate` changed |
 | `version` | Prints the script version |
 
 Environment: `RSYSLOG_CONF` (space separated files) replaces configuration discovery. `STATE_DIR` (default `/var/lib/psf-security-patches/rsyslog`) holds the backups and manifest.
 
-On rsyslog 8.2312.0, `rsyslogd -N1` accepts every form the rewrite produces (legacy `$template` strings, RainerScript string templates, list templates and property options such as `%msg:1:5:lowercase,secpath-replace%`). This is the defense rsyslog documents. A template used both as a file path and as a message format would have its message changed too, so look at what `mitigate --dry-run` would change first.
+On rsyslog 8.2312.0, `rsyslogd -N1` accepts every form the rewrite produces (legacy `$template` strings, RainerScript string templates, list templates, and property options such as `%msg:1:5:lowercase,secpath-replace%`). This is the defense rsyslog documents. A template used both as a file path and as a message format would have its message changed too, so look at what `mitigate --dry-run` would change first.
 
 Exit codes: `0` no unprotected untrusted value in a dynaFile path, `1` at least one was found or could not be judged, `2` bad arguments.
 
@@ -98,7 +98,7 @@ sudo ./rsyslog-dynafile-audit.sh rollback
 - Treated as untrusted: `hostname`, `source`, `fromhost`, `programname`, `app-name`, `syslogtag`, `msg`, `rawmsg`, `procid`, `msgid`, `structured-data`, `protocol-version`, and any message variable starting `$!`.
 - Treated as not controllable by a sender: `fromhost-ip`, `inputname`, `timegenerated`, `timereported`, `timestamp`, `now`, the date parts, the priority and facility properties, and `$now`, `$year`, `$month`, `$day`, `$hour`, `$minute`, `$myhostname`.
 - Unrecognized: anything else, including local variables (`$.name`). The script warns, because it cannot tell whether a sender can influence the value, and exits `1`.
-- Protected: a property whose options contain `secpath-replace`, `secpath-drop` or `securepath`, in string templates (`%name:::options%`) and list templates (`securePath=`).
+- Protected: a property whose options contain `secpath-replace`, `secpath-drop`, or `securepath`, in string templates (`%name:::options%`) and list templates (`securePath=`).
 
 ## How to read the result
 
@@ -123,28 +123,40 @@ This is a text search over the configuration, not a full parser. Unusual layouts
 - The documented defense works on every version. Use explicit secure-path handling in the template. Rsyslog usually runs as root or with broad write access to `/var/log`, which is why an escape is an arbitrary file write.
 - There is no hunt. No indicators of exploitation have been published.
 
+<!-- rhsa:begin (generated by packaging/rhsa/rhsa.py from Red Hat's advisory list: edit placement.json or the data, not this block) -->
+## Red Hat advisories
+
+Red Hat's advisory list (security advisories released 2025-12-01 to 2026-12-12) names the CVEs below. A Red Hat build is judged by its RPM release, not by the upstream version number, because Red Hat backports fixes: the advisory names the release that fixes it. A CVE with no advisory in the list has none for that period, which is not the same as not affected. The current state is on [Red Hat's CVE database](https://access.redhat.com/security/security-updates/#/cve).
+
+| Advisory | Released | Severity | Package and stream | CVEs on this page |
+|---|---|---|---|---|
+| [RHSA-2026:106286](https://access.redhat.com/errata/RHSA-2026:106286) | 2026-12-01 | Important | `rsyslog-8.2604.0-5.el10_3.4` (RHEL 10.3) | CVE-2026-92709 |
+| [RHSA-2026:106287](https://access.redhat.com/errata/RHSA-2026:106287) | 2026-12-01 | Important | `rsyslog-8.2102.0-15.el8_10.5` (RHEL 8.10) | CVE-2026-92709 |
+
+<!-- rhsa:end -->
+
 ---
 
 ## ⚠️ Important notice
 
-These scripts are used on our production systems and undergo testing, but they may require adaptation for other environments. Review the source code before running any script, test changes in a non-production environment where possible, and maintain current backups. This software is provided without warranty.
+We test these scripts and use them on our production systems, but they may require adaptation for other environments. Review the source code before running a script, test changes outside production where possible, and maintain current backups. This software is provided without warranty.
 
 ## 🏛️ Support PrivacySafe Foundation
 
 [PrivacySafe Foundation](https://privacysafe.foundation) is a 501(c)(3) nonprofit public charity supporting Free/Libre and Open Source Software (FLOSS), cybersecurity education, decentralized technology, documentation, standards work, and public-interest privacy and security research.
 
-Security work doesn't stop when a disclosure drops at midnight. If this repository helped you protect your users, please help us keep doing it:
+Security work continues long after a vulnerability is disclosed. If this repository has helped you protect your users, please support our work:
 
 * **[Donate directly to the Foundation](https://privacysafe.foundation)**
 * [Open Collective](https://opencollective.com/privacysafe)
 * [Ko-fi](https://ko-fi.com/R6R1194HN7)
 * [Liberapay](https://liberapay.com/PrivacySafe/donate)
 
-The Foundation website provides options for card donations, PayPal/Venmo, cryptocurrency, checks, and other forms of support. Donations are often tax-deductible in the USA. Federal EIN: 41-5237617.
+The Foundation website accepts donations by card, PayPal, Venmo, cryptocurrency, check, and other methods. Donations may be tax-deductible in the U.S. Federal EIN: 41-5237617.
 
 ## 🤝 Contributing
 
-Found a bug in a script, or have a mitigation that belongs here? Please fork and submit a focused pull request.
+If you find a bug or have a mitigation to contribute, please fork the repository and submit a focused pull request.
 
 ⚠️ **Do not report unpatched vulnerabilities in a public issue.** Follow our [security policy](../../SECURITY.md) instead. Never send sensitive information through ordinary direct messages or unencrypted email.
 

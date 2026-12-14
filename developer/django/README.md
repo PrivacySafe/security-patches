@@ -8,7 +8,7 @@ Part of the [PrivacySafe Security Patches](../../README.md) collection.
 
 **Script:** [`developer/django/drf-check.sh`](drf-check.sh)
 
-Django REST framework (DRF) is the standard toolkit for building web APIs on Django. Two flaws were published on 21 and 22 October 2026, and both are fixed in DRF 3.18.2. The first lets any client burn CPU with an oversized `Accept` header, on any endpoint. The second only matters if you use `rest_framework.authtoken`: deleting a token through `TokenProxy.delete()` matches no row and raises no error, so a token you believe you revoked may still exist.
+Django REST framework (DRF) is the standard toolkit for building web APIs on Django. Two flaws were published on 21 and Oct. 22, 2026, and both are fixed in DRF 3.18.2. The first lets any client burn CPU with an oversized `Accept` header, on any endpoint. The second only matters if you use `rest_framework.authtoken`: deleting a token through `TokenProxy.delete()` matches no row and raises no error, so a token you believe you revoked may still exist.
 
 | | CVE-2026-114138 | CVE-2026-114137 |
 |---|---|---|
@@ -18,7 +18,7 @@ Django REST framework (DRF) is the standard toolkit for building web APIs on Dja
 | Needs | Nothing: every API view does content negotiation, so any reachable endpoint is a target | Code, an integration or a script that revokes tokens by calling `.delete()` on a `TokenProxy` instance. DRF's own `TokenAdmin.delete_model` is not affected, and neither is deleting through `Token.objects` |
 | Fixed | 3.18.2 | 3.18.2 |
 
-**The Accept header cost also involves Django.** The Debian description says the cost comes from Django's header parameter parser together with DRF's repeated parsing. Django fixed its own quadratic-time parser separately in **5.2.18, 6.0.9 and 6.1.2**. Updating DRF alone may not remove all of the cost, so the script also reports the neighboring Django version.
+**The Accept header cost also involves Django.** The Debian description says the cost comes from Django's header parameter parser together with DRF's repeated parsing. Django fixed its own quadratic-time parser separately in **5.2.18, 6.0.9, and 6.1.2**. Updating DRF alone may not remove all of the cost, so the script also reports the neighboring Django version.
 
 ## Quick start
 
@@ -50,7 +50,7 @@ Django REST framework (DRF) is the standard toolkit for building web APIs on Dja
 | Command | What it does |
 |---|---|
 | `check [DIR ...]` (default) | Finds installed copies (`djangorestframework-*.dist-info` and `.egg-info`) and declared pins (`requirements*.txt`, `poetry.lock`, `uv.lock`, `pdm.lock`, `Pipfile.lock`). For pins it looks at the project's Python files for `rest_framework.authtoken` and `TokenProxy`; for installed copies it reads the neighboring `Django` version |
-| `mitigate [--server-name NAME] [--dir DIR] [--dry-run] [--reload] [--force]` | **Changes the host (root).** The protective measure below, applied to nginx: answers 406 to an `Accept` header of 1024 characters or more. Acts only when an affected copy is found. Adds a `map` block right after `http {` and an include at the top of every server block that proxies (`proxy_pass`, `uwsgi_pass` or `scgi_pass`; use `--server-name` to limit it to your API), checked with `nginx -t`; if nginx rejects the result, everything is undone at once. Reloads nothing unless you add `--reload`. nginx only |
+| `mitigate [--server-name NAME] [--dir DIR] [--dry-run] [--reload] [--force]` | **Changes the host (root).** The protective measure below, applied to nginx: answers 406 to an `Accept` header of 1024 characters or more. Acts only when an affected copy is found. Adds a `map` block right after `http {` and an include at the top of every server block that proxies (`proxy_pass`, `uwsgi_pass`, or `scgi_pass`; use `--server-name` to limit it to your API), checked with `nginx -t`; if nginx rejects the result, everything is undone at once. Reloads nothing unless you add `--reload`. nginx only |
 | `rollback [--dry-run] [--reload]` | Removes what `mitigate` added and restores the files it edited |
 | `version` | Prints the script version |
 
@@ -69,7 +69,7 @@ sudo ./drf-check.sh rollback
 - Affected version: upgrade (`pip install --upgrade 'djangorestframework>=3.18.2'`) and check that your Django version is supported by 3.18.x.
 - The second warning (CVE-2026-114137) appears for 3.12.0 and later. It only matters if `rest_framework.authtoken` is installed. For a project the script checks its source. For an installed copy it cannot map the environment to a project, so check the `INSTALLED_APPS` of the apps that use it.
 - `TokenProxy` found in the project: revocations made through it did nothing on an affected version. Treat those tokens as still live.
-- Neighboring Django below 5.2.18, 6.0.9 or 6.1.2: update it as well. An unsupported series (3.2, 4.2, 5.0, 5.1) was not evaluated by Django, so assume it is affected.
+- Neighboring Django below 5.2.18, 6.0.9, or 6.1.2: update it as well. An unsupported series (3.2, 4.2, 5.0, 5.1) was not evaluated by Django, so assume it is affected.
 - Look-alike packages such as `djangorestframework-simplejwt` and `djangorestframework-stubs` are not DRF and are ignored, including when they are listed before DRF in a lock file.
 - Distribution packages: the script reads the package changelog for a mention of either CVE.
 
@@ -116,9 +116,9 @@ On nginx, browser-style and `application/json` headers, an empty header and a 10
 <!-- rhsa:begin (generated by packaging/rhsa/rhsa.py from Red Hat's advisory list: edit placement.json or the data, not this block) -->
 ## Red Hat advisories
 
-Red Hat's advisory list (security advisories released 2026-04-01 to 2026-11-29) names the CVEs below. A Red Hat build is judged by its RPM release, not by the upstream version number, because Red Hat backports fixes: the advisory names the release that fixes it. A CVE with no advisory in the list has none for that period, which is not the same as not affected. The current state is on [Red Hat's CVE database](https://access.redhat.com/security/security-updates/#/cve).
+Red Hat's advisory list (security advisories released 2025-12-01 to 2026-12-12) names the CVEs below. A Red Hat build is judged by its RPM release, not by the upstream version number, because Red Hat backports fixes: the advisory names the release that fixes it. A CVE with no advisory in the list has none for that period, which is not the same as not affected. The current state is on [Red Hat's CVE database](https://access.redhat.com/security/security-updates/#/cve).
 
-These are Red Hat products that bundle Django (Satellite, Ansible Automation Platform, Discovery and ansible-creator), not a RHEL python-django package.
+These are Red Hat products that bundle Django (Satellite, Ansible Automation Platform, Discovery, and ansible-creator), not a RHEL python-django package.
 
 | Advisory | Released | Severity | Package and stream | CVEs on this page |
 |---|---|---|---|---|
@@ -128,6 +128,11 @@ These are Red Hat products that bundle Django (Satellite, Ansible Automation Pla
 | [RHSA-2026:100715](https://access.redhat.com/errata/RHSA-2026:100715) | 2026-11-19 | Important | `ansible-creator-26.11.0-1.el9ap` (RHEL 9 (el9ap)); `ansible-core-2.16.20-1.el9ap` (RHEL 9 (el9ap)); `ansible-dev-tools-26.11.0-1.el9ap` (RHEL 9 (el9ap)); and 39 more | CVE-2026-114137, CVE-2026-114138 |
 | [RHSA-2026:100749](https://access.redhat.com/errata/RHSA-2026:100749) | 2026-11-20 | Important | `ansible-automation-platform/platform-operator-bundle` (container image); `ansible-automation-platform-27/mcp-server-rhel9` (container image); `ansible-automation-platform-27/aap-must-gather-rhel9` (container image); and 28 more | CVE-2026-114137, CVE-2026-114138 |
 | [RHSA-2026:100765](https://access.redhat.com/errata/RHSA-2026:100765) | 2026-11-20 | Important | `ansible-automation-platform/platform-operator-bundle` (container image); `ansible-automation-platform-26/mcp-server-rhel9` (container image); `ansible-automation-platform-26/aap-must-gather-rhel9` (container image); and 27 more | CVE-2026-114137, CVE-2026-114138 |
+| [RHSA-2026:109836](https://access.redhat.com/errata/RHSA-2026:109836) | 2026-12-07 | Important | `ansible-automation-platform/platform-operator-bundle` (container image); `ansible-automation-platform-27/mcp-server-rhel9` (container image); `ansible-automation-platform-27/aap-must-gather-rhel9` (container image); and 28 more | CVE-2026-114138 |
+| [RHSA-2026:112931](https://access.redhat.com/errata/RHSA-2026:112931) | 2026-12-10 | Important | `rubygem-websocket-driver-0.9.2-1.el8sat` (RHEL 8 (el8sat)); `rubygem-websocket-extensions-0.3.0-1.el8sat` (RHEL 8 (el8sat)); `mosquitto-2.0.23-1.el8sat` (RHEL 8 (el8sat)); and 5 more | CVE-2026-114138 |
+| [RHSA-2026:112933](https://access.redhat.com/errata/RHSA-2026:112933) | 2026-12-10 | Important | `rubygem-websocket-driver-0.9.2-1.el9sat` (RHEL 9 (el9sat)); `rubygem-websocket-extensions-0.3.0-1.el9sat` (RHEL 9 (el9sat)); `mosquitto-2.0.23-1.el9sat` (RHEL 9 (el9sat)); and 2 more | CVE-2026-114138 |
+| [RHSA-2026:112936](https://access.redhat.com/errata/RHSA-2026:112936) | 2026-12-10 | Important | `rubygem-websocket-driver-0.9.2-1.el9sat` (RHEL 9 (el9sat)); `rubygem-websocket-extensions-0.3.0-1.el9sat` (RHEL 9 (el9sat)); `mosquitto-2.0.23-1.el9sat` (RHEL 9 (el9sat)); and 2 more | CVE-2026-114138 |
+| [RHSA-2026:112937](https://access.redhat.com/errata/RHSA-2026:112937) | 2026-12-10 | Important | `rubygem-websocket-driver-0.9.2-1.el9sat` (RHEL 9 (el9sat)); `rubygem-websocket-extensions-0.3.0-1.el9sat` (RHEL 9 (el9sat)); `mosquitto-2.0.23-1.el9sat` (RHEL 9 (el9sat)); and 2 more | CVE-2026-114138 |
 
 <!-- rhsa:end -->
 
@@ -135,24 +140,24 @@ These are Red Hat products that bundle Django (Satellite, Ansible Automation Pla
 
 ## ⚠️ Important notice
 
-These scripts are used on our production systems and undergo testing, but they may require adaptation for other environments. Review the source code before running any script, test changes in a non-production environment where possible, and maintain current backups. This software is provided without warranty.
+We test these scripts and use them on our production systems, but they may require adaptation for other environments. Review the source code before running a script, test changes outside production where possible, and maintain current backups. This software is provided without warranty.
 
 ## 🏛️ Support PrivacySafe Foundation
 
 [PrivacySafe Foundation](https://privacysafe.foundation) is a 501(c)(3) nonprofit public charity supporting Free/Libre and Open Source Software (FLOSS), cybersecurity education, decentralized technology, documentation, standards work, and public-interest privacy and security research.
 
-Security work doesn't stop when a disclosure drops at midnight. If this repository helped you protect your users, please help us keep doing it:
+Security work continues long after a vulnerability is disclosed. If this repository has helped you protect your users, please support our work:
 
 * **[Donate directly to the Foundation](https://privacysafe.foundation)**
 * [Open Collective](https://opencollective.com/privacysafe)
 * [Ko-fi](https://ko-fi.com/R6R1194HN7)
 * [Liberapay](https://liberapay.com/PrivacySafe/donate)
 
-The Foundation website provides options for card donations, PayPal/Venmo, cryptocurrency, checks, and other forms of support. Donations are often tax-deductible in the USA. Federal EIN: 41-5237617.
+The Foundation website accepts donations by card, PayPal, Venmo, cryptocurrency, check, and other methods. Donations may be tax-deductible in the U.S. Federal EIN: 41-5237617.
 
 ## 🤝 Contributing
 
-Found a bug in a script, or have a mitigation that belongs here? Please fork and submit a focused pull request.
+If you find a bug or have a mitigation to contribute, please fork the repository and submit a focused pull request.
 
 ⚠️ **Do not report unpatched vulnerabilities in a public issue.** Follow our [security policy](../../SECURITY.md) instead. Never send sensitive information through ordinary direct messages or unencrypted email.
 

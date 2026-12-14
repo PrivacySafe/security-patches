@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: CC0-1.0
 # =============================================================================
-# Jenkins plugin security advisory of 16 September 2026 (20 CVEs): read-only checker  (v1)
+# Jenkins plugin security advisory of Sept. 16, 2026 (20 CVEs): read-only checker  (v1)
 # CVE-2026-92122 to CVE-2026-92141
 #
 # If this software is helpful, consider a donation to our 501c3 nonprofit:
 # https://privacysafe.foundation
 # Help and documentation: https://privacysafe.app/docs/security-patches/developer/jenkins/
 #
-# Jenkins published a security advisory on 16 September 2026 covering 20 vulnerabilities
+# Jenkins published a security advisory on Sept. 16, 2026 covering 20 vulnerabilities
 # in 13 widely deployed plugins. Eight are High-severity flaws in Script Security, the
 # plugin that sandboxes Groovy for Pipelines and is present on nearly every Jenkins
 # server: ways around the sandbox (interface coercion, calls on a null receiver,
@@ -31,7 +31,7 @@
 #   gitee                               1304.v2702f1d71cde         92140        High
 #   keycloak                            2.4.2                      92141        Medium
 #
-# What the High ones allow: Script Security, sandbox bypass and code execution in the
+# What the High ones allow: Script Security, sandbox bypass, and code execution in the
 # controller JVM; Robot Framework (92137), arbitrary file creation or replacement on the
 # controller, which can lead to code execution; Warnings, Coverage, Dependency-Check and
 # Gitee, stored cross-site scripting. Credentials can leak through Pipeline: Multibranch
@@ -45,7 +45,7 @@
 # reported as such. A plugin that is disabled does not run and is reported as such.
 # The 13 short names were checked against each plugin's own project file.
 #
-# This script is read-only.
+# The script makes no changes to the host.
 #
 # Usage:
 #   ./jenkins-check.sh [command] [JENKINS_HOME ...]
@@ -63,8 +63,8 @@
 set -uo pipefail
 
 SCRIPT_NAME="jenkins-check.sh"
-SCRIPT_VERSION="1.1.1"
-SCRIPT_DATE="2026-11-29"
+SCRIPT_VERSION="1.1.3"
+SCRIPT_DATE="2026-12-12"
 SELF="$0"
 
 # ---------- common helpers (the same block is used in every check script) ----
@@ -98,7 +98,7 @@ while (($#)); do
     esac
 done
 set -- "${_psf_a[@]+"${_psf_a[@]}"}"; unset _psf_a
-case "$_PSF_FMT" in text|jsonl) ;; *) echo "--output: unknown format '$_PSF_FMT' (text or jsonl; psf-report renders Markdown, HTML and PDF)" >&2; exit 2 ;; esac
+case "$_PSF_FMT" in text|jsonl) ;; *) echo "--output: unknown format '$_PSF_FMT' (text or jsonl; psf-report renders Markdown, HTML, and PDF)" >&2; exit 2 ;; esac
 _PSF_CMD=""; for _psf_x in "$@"; do [[ "$_psf_x" == -* ]] || { _PSF_CMD="$_psf_x"; break; }; done; unset _psf_x
 
 # A command that changes the host is refused in read-only mode, whatever else it is asked to do.
@@ -128,7 +128,7 @@ if [[ "$_PSF_FMT" == jsonl ]]; then
            esac ;;
     esac; unset _psf_d _psf_c _psf_g
 
-    _psf_s() {   # a JSON string: escapes, newlines kept, color codes and other control characters dropped
+    _psf_s() {   # a JSON string: escapes, newlines kept, color codes, and other control characters dropped
         local s="$1"
         while [[ "$s" =~ $'\e'\[[0-9\;]*[A-Za-z] ]]; do s="${s/"${BASH_REMATCH[0]}"/}"; done
         s="${s//\\/\\\\}"; s="${s//\"/\\\"}"; s="${s//$'\n'/\\n}"; s="${s//$'\r'/}"; s="${s//$'\t'/\\t}"
@@ -400,7 +400,7 @@ cmd_check() {
     if [[ $rc -eq 0 ]]; then info "No plugin below its fixed version."
     else
         warn "${exposed} plugin(s) below their fixed version. Update them in Manage Jenkins, Plugins, then restart Jenkins."
-        inf "If an affected Script Security, GitLab, Gradle or Bitbucket plugin was installed while users you do not fully trust could define Pipelines or edit jobs, treat the credentials those plugins could reach as possibly exposed and rotate them"
+        inf "If an affected Script Security, GitLab, Gradle, or Bitbucket plugin was installed while users you do not fully trust could define Pipelines or edit jobs, treat the credentials those plugins could reach as possibly exposed and rotate them"
         inf "Until then (the project's suggestion, not Jenkins's): limit who holds Pipeline authoring and Item/Configure permissions"
         inf "Advisory: https://www.jenkins.io/security/advisory/2026-09-16/"
     fi
@@ -412,7 +412,7 @@ main() {
     case "$CMD" in -V|--version|version) echo "${SCRIPT_NAME} ${SCRIPT_VERSION} (${SCRIPT_DATE})"; exit 0 ;; esac
     case "$CMD" in -h|--help|help) print_help; exit 0 ;; esac
     echo "${SCRIPT_NAME} ${SCRIPT_VERSION} (${SCRIPT_DATE}) - ${CMD} on $(hostname 2>/dev/null || echo '?') at $(date -u +%FT%TZ)"
-    echo "Jenkins plugin advisory of 16 September 2026 (CVE-2026-92122 to CVE-2026-92141)"
+    echo "Jenkins plugin advisory of Sept. 16, 2026 (CVE-2026-92122 to CVE-2026-92141)"
     case "$CMD" in
         check) cmd_check "$@" ;;
         *) die "Unknown command: ${CMD} (check|version)" ;;

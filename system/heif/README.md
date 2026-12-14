@@ -18,7 +18,7 @@ git pull
 ./launcher rebuild app
 ```
 
-Fixed-version information varies across upstream releases and distribution packages. The upstream heap-write class was fixed across 1.21.0, 1.22.0 and 1.22.1, with security releases continuing into the 1.23.x line. Debian fixed a batch in [DSA-6417-1](https://lists.debian.org/debian-security-announce/2026/msg00328.html) (`libheif 1.19.8-1+deb13u1`, trixie, 8 August 2026), and other distributions backport under their own version strings, so a package can carry the fixes under an older-looking upstream number. This script accounts for that: a distribution build is judged by `FIXED_BUILDS` and its package changelog first, and only falls back to the upstream version floor when it is not a distribution package.
+Fixed-version information varies across upstream releases and distribution packages. The upstream heap-write class was fixed across 1.21.0, 1.22.0, and 1.22.1, with security releases continuing into the 1.23.x line. Debian fixed a batch in [DSA-6417-1](https://lists.debian.org/debian-security-announce/2026/msg00328.html) (`libheif 1.19.8-1+deb13u1`, trixie, Aug. 8, 2026), and other distributions backport under their own version strings, so a package can carry the fixes under an older-looking upstream number. This script accounts for that: a distribution build is judged by `FIXED_BUILDS` and its package changelog first, and only falls back to the upstream version floor when it is not a distribution package.
 
 This is a separate issue from the Ruby Regexp and case-conversion CVEs. For Ruby and GitLab, use [`runtimes/ruby/ruby-regexp-oct2026-check.sh`](../../runtimes/ruby/README.md#ruby-and-gitlab-regexp-and-case-conversion-check) instead.
 
@@ -79,7 +79,7 @@ curl -fsSL https://codeberg.org/PrivacySafe/security-patches/raw/branch/main/sys
 | `policy` | Read-only. Checks whether ImageMagick's `policy.xml` still lets HEIC, HEIF or AVIF through, and prints the lines that block them. Exits `0` if HEIF is blocked everywhere a policy was found, `1` if it is still allowed, `2` if no policy was found |
 | `harden` | Writes a managed block into ImageMagick's `policy.xml` that refuses the HEIC, HEIF and AVIF coders, so a crafted upload never reaches `libheif` through ImageMagick. Backs the file up first, is idempotent, and is the one thing this script changes. Needs root. Defense in depth, not a substitute for updating `libheif` |
 | `unharden` | Removes the managed block and restores. Needs root. Only touches a block this script wrote; a block added by hand is left alone |
-| `mw-harden` | Blocks HEIF, HEIC and AVIF uploads in every MediaWiki found, by adding those MIME types to `$wgMimeTypeExclusions` in `LocalSettings.php`, so a crafted upload is rejected by its detected type before the scaler runs. Backs the file up first, is idempotent, checks the result still parses as PHP before saving, and is reversible. Needs root. Application-level defense, not a substitute for updating `libheif` |
+| `mw-harden` | Blocks HEIF, HEIC, and AVIF uploads in every MediaWiki found, by adding those MIME types to `$wgMimeTypeExclusions` in `LocalSettings.php`, so a crafted upload is rejected by its detected type before the scaler runs. Backs the file up first, is idempotent, checks the result still parses as PHP before saving, and is reversible. Needs root. Application-level defense, not a substitute for updating `libheif` |
 | `mw-unharden` | Removes the MediaWiki block and restores. Needs root. Only touches a block this script wrote |
 | `hunt` | Read-only log triage for image-processor crashes: ImageMagick, `libheif` and `libde265` segfaults, HEIF decoder frames in backtraces, services killed by a crash signal, and repeated HEIF decode errors. Exits `0` if nothing matched, `1` if it found something, `2` if no journal or log could be read (nothing was searched) |
 | `version` | Prints the script version. Every other command prints it on its first line too |
@@ -103,7 +103,7 @@ For each `libheif` the checks run in order, and the first that applies decides:
 
 ### libheif disabling the coder as defense in depth
 
-Even after `libheif` is patched, more decoder bugs in this format are likely, so it is worth refusing untrusted HEIF and AVIF at the converter. `policy` reports whether ImageMagick already does, and prints the lines to add inside `<policymap>` in `policy.xml`:
+Even after `libheif` is patched, more decoder bugs in this format are likely, so consider refusing untrusted HEIF and AVIF at the converter. `policy` reports whether ImageMagick already does, and prints the lines to add inside `<policymap>` in `policy.xml`:
 
 ```xml
 <policy domain="coder" rights="none" pattern="HEIC" />
@@ -159,30 +159,30 @@ A match tells you exactly where to look. Image decoders crash on genuinely broke
 - `libde265` is reported, not judged. It has its own fixed versions. Update it from your distribution.
 - Containers need their own fix. Each image carries its own `libheif`. Rebuild on a fixed base. The script reads the library inside running containers but can't see one that was installed in an unusual way.
 - GNU/Linux only. Library discovery and container inspection assume it.
-- Every backup has its own private directory. `harden`, `unharden`, `mw-harden` and `mw-unharden` keep the file they are about to change in a new directory under `BACKUP_ROOT` (mode `0700`), so two runs in the same second cannot overwrite the original, and a `LocalSettings.php` backup, which holds database credentials, is not world-readable.
+- Every backup has its own private directory. `harden`, `unharden`, `mw-harden`, and `mw-unharden` keep the file they are about to change in a new directory under `BACKUP_ROOT` (mode `0700`), so two runs in the same second cannot overwrite the original, and a `LocalSettings.php` backup, which holds database credentials, is not world-readable.
 
 ---
 
 ## ⚠️ Important notice
 
-These scripts are used on our production systems and undergo testing, but they may require adaptation for other environments. Review the source code before running any script, test changes in a non-production environment where possible, and maintain current backups. This software is provided without warranty.
+We test these scripts and use them on our production systems, but they may require adaptation for other environments. Review the source code before running a script, test changes outside production where possible, and maintain current backups. This software is provided without warranty.
 
 ## 🏛️ Support PrivacySafe Foundation
 
 [PrivacySafe Foundation](https://privacysafe.foundation) is a 501(c)(3) nonprofit public charity supporting Free/Libre and Open Source Software (FLOSS), cybersecurity education, decentralized technology, documentation, standards work, and public-interest privacy and security research.
 
-Security work doesn't stop when a disclosure drops at midnight. If this repository helped you protect your users, please help us keep doing it:
+Security work continues long after a vulnerability is disclosed. If this repository has helped you protect your users, please support our work:
 
 * **[Donate directly to the Foundation](https://privacysafe.foundation)**
 * [Open Collective](https://opencollective.com/privacysafe)
 * [Ko-fi](https://ko-fi.com/R6R1194HN7)
 * [Liberapay](https://liberapay.com/PrivacySafe/donate)
 
-The Foundation website provides options for card donations, PayPal/Venmo, cryptocurrency, checks, and other forms of support. Donations are often tax-deductible in the USA. Federal EIN: 41-5237617.
+The Foundation website accepts donations by card, PayPal, Venmo, cryptocurrency, check, and other methods. Donations may be tax-deductible in the U.S. Federal EIN: 41-5237617.
 
 ## 🤝 Contributing
 
-Found a bug in a script, or have a mitigation that belongs here? Please fork and submit a focused pull request.
+If you find a bug or have a mitigation to contribute, please fork the repository and submit a focused pull request.
 
 ⚠️ **Do not report unpatched vulnerabilities in a public issue.** Follow our [security policy](../../SECURITY.md) instead. Never send sensitive information through ordinary direct messages or unencrypted email.
 

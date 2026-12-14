@@ -14,7 +14,7 @@
 # (CVE-2026-96655), and a file write into the Codecs directory that drops and
 # runs an ELF shared object (CVE-2026-96656); CVE-2026-96651 was fixed in the
 # same release. Plex fixed all of them in Plex Media Server 1.43.3.10861 (3
-# August 2026). A public proof-of-concept landed on 16 October 2026 and
+# August 2026). A public proof-of-concept landed on Oct. 16, 2026 and
 # exploitation began the next day: attackers drop an XMRig miner (seen as
 # "mylovelyminer", fetched as "x12345") and a reverse-proxy backdoor
 # ("myawesomeproxy"), with mining and proxy traffic to proxystream[.]st.
@@ -27,7 +27,7 @@
 # exposed and unpatched, treat it as compromised: rebuild from a clean install,
 # rotate the Plex account credentials and server token, and remove
 # any router port-forwarding to Plex until it is updated. Attackers rotate file
-# names, domains and ports, so a clean hunt means none of the published indicators were found; the version is the reliable signal.
+# names, domains, and ports, so a clean hunt means none of the published indicators were found; the version is the reliable signal.
 #
 # Usage:
 #   ./plex2shell-oct2026-check.sh [command]
@@ -74,8 +74,8 @@ IOC_NAMES='x12345|mylovelyminer|myawesomeproxy'
 IOC_NET='proxystream\.st|217\.60\.194\.116|91\.92\.40\.202|176\.65\.139\.228|45\.194\.92\.222'
 IOC_BANNER='agree to the potential external use of your internet traffic'
 SCRIPT_NAME="plex2shell-oct2026-check.sh"
-SCRIPT_VERSION="1.1.1"
-SCRIPT_DATE="2026-11-29"
+SCRIPT_VERSION="1.1.2"
+SCRIPT_DATE="2026-12-12"
 SELF="$0"
 
 # ---------- output -----------------------------------------------------------
@@ -109,7 +109,7 @@ while (($#)); do
     esac
 done
 set -- "${_psf_a[@]+"${_psf_a[@]}"}"; unset _psf_a
-case "$_PSF_FMT" in text|jsonl) ;; *) echo "--output: unknown format '$_PSF_FMT' (text or jsonl; psf-report renders Markdown, HTML and PDF)" >&2; exit 2 ;; esac
+case "$_PSF_FMT" in text|jsonl) ;; *) echo "--output: unknown format '$_PSF_FMT' (text or jsonl; psf-report renders Markdown, HTML, and PDF)" >&2; exit 2 ;; esac
 _PSF_CMD=""; for _psf_x in "$@"; do [[ "$_psf_x" == -* ]] || { _PSF_CMD="$_psf_x"; break; }; done; unset _psf_x
 
 # A command that changes the host is refused in read-only mode, whatever else it is asked to do.
@@ -139,7 +139,7 @@ if [[ "$_PSF_FMT" == jsonl ]]; then
            esac ;;
     esac; unset _psf_d _psf_c _psf_g
 
-    _psf_s() {   # a JSON string: escapes, newlines kept, color codes and other control characters dropped
+    _psf_s() {   # a JSON string: escapes, newlines kept, color codes, and other control characters dropped
         local s="$1"
         while [[ "$s" =~ $'\e'\[[0-9\;]*[A-Za-z] ]]; do s="${s/"${BASH_REMATCH[0]}"/}"; done
         s="${s//\\/\\\\}"; s="${s//\"/\\\"}"; s="${s//$'\n'/\\n}"; s="${s//$'\r'/}"; s="${s//$'\t'/\\t}"
@@ -343,7 +343,7 @@ cmd_check() {
     [[ $rc -eq 0 && $unknownz -eq 1 ]] && rc=2
     case $rc in
         0) info "No vulnerable Plex Media Server found where this could read a version" ;;
-        1) warn "A vulnerable Plex Media Server is present and Plex2Shell is exploited in the wild. Upgrade to ${PLEX_FIXED} or later (NAS, Docker and VM installs too) and restart. Until then, remove any router port-forwarding to Plex so it is not reachable from the internet. Then run 'hunt'." ;;
+        1) warn "A vulnerable Plex Media Server is present and Plex2Shell is exploited in the wild. Upgrade to ${PLEX_FIXED} or later (NAS, Docker, and VM installs too) and restart. Until then, remove any router port-forwarding to Plex so it is not reachable from the internet. Then run 'hunt'." ;;
         *) warn "A Plex version couldn't be read. Confirm the running build is ${PLEX_FIXED} or later, especially on Docker and NAS" ;;
     esac
     return "$rc"

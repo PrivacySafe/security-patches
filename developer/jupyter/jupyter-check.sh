@@ -30,11 +30,12 @@
 #                  the victim can write to. Needs the victim to convert the notebook
 #                  (user interaction). CVSS 8.8 (some trackers 9.0). Fixed: 7.17.2.
 #
-# This script is read-only. It finds installed copies (dist-info and egg-info) and
-# declared pins (requirements, poetry.lock, uv.lock, pdm.lock, Pipfile.lock), and for
-# Jupyter Server reads the Jupyter configuration files for GatewayClient.url and
-# authorizer_class. It cannot see settings given only on the command line or in the
-# environment (JUPYTER_GATEWAY_URL, --gateway-url): it reads the arguments of running
+# The script makes no changes to the host. It finds installed copies (dist-info
+# and egg-info) and declared pins (requirements, poetry.lock, uv.lock,
+# pdm.lock, Pipfile.lock), and for Jupyter Server reads the Jupyter
+# configuration files for GatewayClient.url and authorizer_class. It cannot see
+# settings given only on the command line or in the environment
+# (JUPYTER_GATEWAY_URL, --gateway-url): it reads the arguments of running
 # jupyter processes for those, and says so when it cannot.
 #
 # Usage:
@@ -56,8 +57,8 @@
 set -uo pipefail
 
 SCRIPT_NAME="jupyter-check.sh"
-SCRIPT_VERSION="1.1.1"
-SCRIPT_DATE="2026-11-29"
+SCRIPT_VERSION="1.1.3"
+SCRIPT_DATE="2026-12-12"
 SELF="$0"
 
 # ---------- common helpers (the same block is used in every check script) ----
@@ -91,7 +92,7 @@ while (($#)); do
     esac
 done
 set -- "${_psf_a[@]+"${_psf_a[@]}"}"; unset _psf_a
-case "$_PSF_FMT" in text|jsonl) ;; *) echo "--output: unknown format '$_PSF_FMT' (text or jsonl; psf-report renders Markdown, HTML and PDF)" >&2; exit 2 ;; esac
+case "$_PSF_FMT" in text|jsonl) ;; *) echo "--output: unknown format '$_PSF_FMT' (text or jsonl; psf-report renders Markdown, HTML, and PDF)" >&2; exit 2 ;; esac
 _PSF_CMD=""; for _psf_x in "$@"; do [[ "$_psf_x" == -* ]] || { _PSF_CMD="$_psf_x"; break; }; done; unset _psf_x
 
 # A command that changes the host is refused in read-only mode, whatever else it is asked to do.
@@ -121,7 +122,7 @@ if [[ "$_PSF_FMT" == jsonl ]]; then
            esac ;;
     esac; unset _psf_d _psf_c _psf_g
 
-    _psf_s() {   # a JSON string: escapes, newlines kept, color codes and other control characters dropped
+    _psf_s() {   # a JSON string: escapes, newlines kept, color codes, and other control characters dropped
         local s="$1"
         while [[ "$s" =~ $'\e'\[[0-9\;]*[A-Za-z] ]]; do s="${s/"${BASH_REMATCH[0]}"/}"; done
         s="${s//\\/\\\\}"; s="${s//\"/\\\"}"; s="${s//$'\n'/\\n}"; s="${s//$'\r'/}"; s="${s//$'\t'/\\t}"
@@ -321,7 +322,7 @@ report() {   # kind label version src projdir
     esac
     inf "source: ${src}"
     if [[ "$kind" == nbconvert ]]; then
-        bad "${label}: nbconvert ${ver} is affected by CVE-2026-114140 (fixed in 7.17.2): converting a malicious notebook to markdown, LaTeX, reST or AsciiDoc can write attacker-controlled data to arbitrary paths"
+        bad "${label}: nbconvert ${ver} is affected by CVE-2026-114140 (fixed in 7.17.2): converting a malicious notebook to markdown, LaTeX, reST, or AsciiDoc can write attacker-controlled data to arbitrary paths"
         inf "this only matters if you convert notebooks you did not write (including JupyterLab's Download as on a shared hub or a notebook-rendering service)"
         AFFECTED_NB=$((AFFECTED_NB+1)); return 1
     fi

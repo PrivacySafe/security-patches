@@ -8,7 +8,7 @@ Part of the [PrivacySafe Security Patches](../../README.md) collection.
 
 **Script:** [`web-apps/nextcloud/collabora-code-oct2026-mitigate.sh`](collabora-code-oct2026-mitigate.sh)
 
-[CVE-2026-110447](https://github.com/CollaboraOnline/online/security/advisories/GHSA-g3vx-3m76-fghh) is an unauthenticated OS command injection in Nextcloud's optional "Collabora Online - Built-in CODE Server" app (package `richdocumentscode`), which downloads a copy of Collabora Online Development Edition and runs it on the Nextcloud server itself. The app's `proxy.php` starts that local server when a request arrives and nothing is listening. Before 26.4.303 it built the start command by placing text from the request, including its path, inside a double-quoted bash string, so a request with `$(...)` in its path ran commands as the web server account. It is reachable only while the local CODE server is down (a restart, upgrade or crash), which is exactly when `proxy.php` tries to start it. The flaw has been exploited in the wild since September 2026 to plant PHP web shells under `apps/richdocumentscode/` (files named `shx*.php`), which then search for credential stores and wallets.
+[CVE-2026-110447](https://github.com/CollaboraOnline/online/security/advisories/GHSA-g3vx-3m76-fghh) is an unauthenticated OS command injection in Nextcloud's optional "Collabora Online - Built-in CODE Server" app (package `richdocumentscode`), which downloads a copy of Collabora Online Development Edition and runs it on the Nextcloud server itself. The app's `proxy.php` starts that local server when a request arrives and nothing is listening. Before 26.4.303 it built the start command by placing text from the request, including its path, inside a double-quoted bash string, so a request with `$(...)` in its path ran commands as the web server account. It is reachable only while the local CODE server is down (a restart, upgrade, or crash), which is exactly when `proxy.php` tries to start it. The flaw has been exploited in the wild since September 2026 to plant PHP web shells under `apps/richdocumentscode/` (files named `shx*.php`), which then search for credential stores and wallets.
 
 The key operational point, from Collabora's advisory: **disabling the app is not enough.** `proxy.php` is a plain PHP file the web server runs directly, outside Nextcloud's code, so it stays reachable whether or not the app is enabled. The fix is to update `richdocumentscode` to 26.4.303 or later, or remove the app. The fixed app requires Nextcloud 30 or later. On Nextcloud 29 and older (end of life), upgrade Nextcloud or remove the app. Standalone Collabora Online servers, and Nextcloud Office (`richdocuments`) without the built-in app, are not affected.
 
@@ -99,24 +99,24 @@ Because disabling the app does nothing: the web server serves `proxy.php` direct
 
 ## ⚠️ Important notice
 
-These scripts are used on our production systems and undergo testing, but they may require adaptation for other environments. Review the source code before running any script, test changes in a non-production environment where possible, and maintain current backups. This software is provided without warranty.
+We test these scripts and use them on our production systems, but they may require adaptation for other environments. Review the source code before running a script, test changes outside production where possible, and maintain current backups. This software is provided without warranty.
 
 ## 🏛️ Support PrivacySafe Foundation
 
 [PrivacySafe Foundation](https://privacysafe.foundation) is a 501(c)(3) nonprofit public charity supporting Free/Libre and Open Source Software (FLOSS), cybersecurity education, decentralized technology, documentation, standards work, and public-interest privacy and security research.
 
-Security work doesn't stop when a disclosure drops at midnight. If this repository helped you protect your users, please help us keep doing it:
+Security work continues long after a vulnerability is disclosed. If this repository has helped you protect your users, please support our work:
 
 * **[Donate directly to the Foundation](https://privacysafe.foundation)**
 * [Open Collective](https://opencollective.com/privacysafe)
 * [Ko-fi](https://ko-fi.com/R6R1194HN7)
 * [Liberapay](https://liberapay.com/PrivacySafe/donate)
 
-The Foundation website provides options for card donations, PayPal/Venmo, cryptocurrency, checks, and other forms of support. Donations are often tax-deductible in the USA. Federal EIN: 41-5237617.
+The Foundation website accepts donations by card, PayPal, Venmo, cryptocurrency, check, and other methods. Donations may be tax-deductible in the U.S. Federal EIN: 41-5237617.
 
 ## 🤝 Contributing
 
-Found a bug in a script, or have a mitigation that belongs here? Please fork and submit a focused pull request.
+If you find a bug or have a mitigation to contribute, please fork the repository and submit a focused pull request.
 
 ⚠️ **Do not report unpatched vulnerabilities in a public issue.** Follow our [security policy](../../SECURITY.md) instead. Never send sensitive information through ordinary direct messages or unencrypted email.
 

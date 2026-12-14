@@ -38,10 +38,18 @@ import sys
 import tempfile
 import zlib
 
-NAME, VERSION, DATE = "psf-report.py", "1.0.0", "2026-11-25"
+NAME, VERSION, DATE = "psf-report.py", "1.1.3", "2026-12-12"
 LEVELS = ("crit", "warn", "error", "ok", "info")
 RANK = {"crit": 0, "error": 1, "warn": 2, "info": 3, "ok": 4}
 KIND_RANK = {"compromise": 0, "indicator": 1, "vulnerability": 2, "exposure": 3, "config": 4}
+# A warning of kind "limit" names a transitional limitation: no stronger supported configuration exists on the host
+# yet (a tool still warns, uses the strongest supported option, and lists it). It is shown under "Transitional
+# limitations", not counted as needing attention.
+LIMIT = "limit"
+CHANGES_NOTE = "What each command that changes the host reported doing, in the order the runs started."
+FIXED_NOTE = "Findings the first run of a check reported that its newest run on the same host no longer reports."
+PLAN_NOTE = "The changes each run listed, in its order; each is also shown under its finding."
+LIMIT_NOTE = ("Findings for which no stronger supported configuration is available on this host yet: the tool already uses the strongest supported option. Reassess as new releases arrive. Not counted as needing attention.")
 LABEL = {"crit": "CRIT", "warn": "WARN", "error": "ERROR", "ok": "OK", "info": "INFO"}
 BRAND_NAME = "PrivacySafe Security Patches"
 SITE_URL = "https://privacysafe.app/docs/security-patches/"
@@ -59,6 +67,11 @@ MAX_FILE = 256 * 1024 * 1024   # a records file larger than this is skipped, so 
 CONTROL = re.compile("[\x00-\x08\x0b-\x1f\x7f-\x9f]")
 
 
+def count(n, word):
+    """'1 run', '2 runs': a number with its noun."""
+    return "%d %s%s" % (n, word, "" if n == 1 else "s")
+
+
 def clip(s):
     """Record text made safe to show: no control characters (a terminal would act on them), and not too long."""
     s = CONTROL.sub("?", str(s)).replace("\n", " ").replace("\t", " ")
@@ -74,7 +87,11 @@ STATUS_TEXT = {
     "incomplete": "Incomplete",
     "clean": "Clean",
     "empty": "No checks ran",
+    "info": "Information only",
 }
+# the commands that change a host (the same list the scripts' output block refuses in read-only mode)
+CHANGE_COMMANDS = ("mitigate", "rollback", "harden", "fix", "apply", "restore", "remove", "uninstall", "install", "enable", "disable",
+                   "quarantine", "purge", "revert", "undo")
 
 
 # ---------- reading ----------------------------------------------------------------------------
@@ -131,7 +148,7 @@ def read_inputs(paths):
 
 def parse_time(v):
     """A time as an aware UTC datetime, read leniently, so records from any release or any pipeline work: an RFC 3339 or
-    ISO 8601 string (Z or an offset such as +00:00 or +0200, any number of fraction digits, T or a space between date
+    ISO 8601 string (Z or an offset such as +00:00 or +0200, any number of fraction digits, T, or a space between date
     and time; no zone means UTC), or a number of seconds or milliseconds since 1970. None when it cannot be read."""
     if isinstance(v, bool) or v is None:
         return None
@@ -294,7 +311,7 @@ def accepted_reason(r):
 
 def accepted_items(runs):
     """Every accepted finding, with its run."""
-    return [(run, r) for run in runs for r in run["events"] if r.get("accepted")]
+    return [(run, r) for run in latest_runs(runs) for r in run["events"] if r.get("accepted")]
 
 
 def summarize(recs):
@@ -302,15 +319,36 @@ def summarize(recs):
     first = recs[0]
     start = next((r for r in recs if r["type"] == "start"), {})
     verdict = next((r for r in recs if r["type"] == "verdict"), None)
-    events = [r for r in recs if r["type"] in ("event", "section", "text", "applicable")]
+    events = [r for r in recs if r["type"] in ("event", "section", "text", "applicable", "action")]
     counts = {k: 0 for k in LEVELS}
     counts["accepted"] = 0
+    counts["limit"] = 0
+    plan, target = [], None
     for r in recs:
+        if r["type"] == "action":
+            # a change to make: it belongs to the run's list of changes, and to the finding written just before it
+            # (passing over transitional limitations, which have no change to make)
+            msg = r.get("msg", "")
+            if target is not None:
+                acts = target.setdefault("actions", [])
+                if msg not in acts:
+                    acts.append(msg)
+            if msg and msg not in plan:
+                plan.append(msg)
+            continue
+        if r["type"] == "event" and r.get("level") in ("crit", "warn"):
+            if r.get("kind") != LIMIT:
+                target = r
+        else:
+            target = None
         if r["type"] == "event" and r.get("level") in counts:
             why = accepted_reason(r)
             if why:
                 r["accepted"] = why
                 counts["accepted"] += 1
+            elif r.get("kind") == LIMIT and r["level"] == "warn":
+                r.pop("accepted", None)
+                counts["limit"] += 1
             else:
                 r.pop("accepted", None)
                 counts[r["level"]] += 1
@@ -336,16 +374,52 @@ def summarize(recs):
         "applicable": applicable,
         "counts": counts,
         "events": events,
+        "plan": plan,
+        "limits": [r for r in recs if r["type"] == "event" and r.get("kind") == LIMIT and r.get("level") == "warn" and not r.get("accepted")],
         "records": recs,
     }
 
 
-def attention(runs):
-    """Every warning, critical finding and error, the most serious first."""
+def plan_runs(runs):
+    """The runs that list changes to make (the newest run of each check)."""
+    return [run for run in latest_runs(runs) if run["plan"]]
+
+
+def limit_items(runs):
+    """Every transitional limitation, with its run (the newest run of each check)."""
+    return [(run, r) for run in latest_runs(runs) for r in run["limits"]]
+
+
+def result_text(run, runs):
+    """A run's result, marked when a later run of the same check replaces it."""
+    return run["result"] + ("" if run in latest_runs(runs) else " (earlier run)")
+
+
+def fixed_items(runs):
+    """Findings the first run of a check reported that the newest run of the same check on the same host no longer
+    reports: what a fix in between resolved."""
     out = []
-    for run in runs:
+    for new in latest_runs(runs):
+        same = [r for r in runs if (r["host"], r["tool"], r["command"]) == (new["host"], new["tool"], new["command"])]
+        if len(same) < 2:
+            continue
+        first = min(same, key=_start_key)
+        now = {r["msg"] for r in new["events"] if r["type"] == "event"}
+        seen = set()
+        for r in first["events"]:
+            if (r["type"] == "event" and r.get("level") in ("crit", "warn") and r.get("kind") != LIMIT and not r.get("accepted")
+                    and r["msg"] not in now and r["msg"] not in seen):
+                seen.add(r["msg"])
+                out.append((first, r))
+    return out
+
+
+def attention(runs):
+    """Every warning, critical finding, and error, the most serious first."""
+    out = []
+    for run in latest_runs(runs):           # a rerun after a fix replaces the earlier result
         for r in run["events"]:
-            if r["type"] == "event" and r.get("level") in ("crit", "warn", "error") and not r.get("accepted"):
+            if r["type"] == "event" and r.get("level") in ("crit", "warn", "error") and not r.get("accepted") and r.get("kind") != LIMIT:
                 out.append((run, r))
     out.sort(key=lambda x: (x[1].get("kind") != "compromise", RANK.get(x[1].get("level"), 9),
                             KIND_RANK.get(x[1].get("kind", ""), 5), x[0]["host"], x[0]["tool"]))
@@ -360,11 +434,26 @@ def overall(runs):
         return "compromise"
     if any(r.get("level") == "crit" for _, r in items):
         return "action"
-    if any(r.get("level") == "warn" for _, r in items) or any(x["result"] == "findings" for x in runs):
+    if any(r.get("level") == "warn" for _, r in items) or any(x["result"] == "findings" for x in latest_runs(runs)):
         return "review"
-    if any(x["result"] in ("undecided", "incomplete") for x in runs):
+    if any(x["result"] in ("undecided", "incomplete") for x in latest_runs(runs)):
         return "incomplete"
+    if all(not any(r["type"] == "event" for r in x["events"]) and not x["plan"] for x in latest_runs(runs)):
+        return "info"                       # runs that printed information only (a guidance command, say)
     return "clean"
+
+
+def nothing_text(st):
+    """What the Needs attention section says when nothing needs attention."""
+    if st == "info":
+        return "Nothing. These runs printed information only; it is under Details."
+    return "Nothing. No run reported a warning, a critical finding or an error."
+
+
+def changes_made(runs):
+    """The runs of commands that change a host, each with what it reported doing (its OK lines)."""
+    return [(run, [r for r in run["events"] if r["type"] == "event" and r.get("level") == "ok"])
+            for run in runs if run["command"] in CHANGE_COMMANDS]
 
 
 def cve_index(runs):
@@ -598,12 +687,13 @@ def render_summary(runs, title, details):
     st = overall(runs)
     hosts = sorted({r["host"] for r in runs})
     lines = ["%s: %s" % (clip(title), STATUS_TEXT[st]),
-             "%d run(s) on %d host(s) (%s); generated %s" % (len(runs), len(hosts), clip(", ".join(hosts)), now_utc())]
+             "%s on %s (%s); generated %s" % (count(len(runs), "run"), count(len(hosts), "host"), clip(", ".join(hosts)), now_utc())]
     hw = min(max(len(r["host"]) for r in runs), 24)
+    cw = min(max([6] + [len(r["command"]) for r in runs]), 10)
     for run in runs:
         c = run["counts"]
-        lines.append("  %-*s %-26s %-6s %-10s crit %d  warn %d%s" % (
-            hw, clip(run["host"])[:hw], clip(run["tool"] + " " + run["version"])[:26], clip(run["command"])[:6], clip(run["result"]),
+        lines.append("  %-*s %-26s %-*s %-10s crit %d  warn %d%s" % (
+            hw, clip(run["host"])[:hw], clip(run["tool"] + " " + run["version"])[:26], cw, clip(run["command"])[:cw], clip(result_text(run, runs)),
             c["crit"], c["warn"], "  (nothing to check here)" if run["applicable"] is False else ""))
     items = attention(runs)
     if items:
@@ -611,6 +701,24 @@ def render_summary(runs, title, details):
         for run, r in items:
             k = (" [%s]" % r["kind"]) if r.get("kind") else ""
             lines.append("  %s%s %s/%s: %s" % (LABEL[r["level"]], clip(k), clip(run["host"]), clip(run["tool"]), clip(r["msg"])))
+    for run, done in changes_made(runs):
+        lines.append("Changes made (%s/%s %s, %s):" % (clip(run["host"]), clip(run["tool"]), clip(run["command"]), clip(run["result"])))
+        for r in done:
+            lines.append("  %s" % clip(r["msg"])[:160])
+    fx = fixed_items(runs)
+    if fx:
+        lines.append("Fixed since an earlier run (%d):" % len(fx))
+        for run, r in fx:
+            lines.append("  %s/%s: %s" % (clip(run["host"]), clip(run["tool"]), clip(r["msg"])[:160]))
+    for run in plan_runs(runs):
+        lines.append("Changes to make (%s/%s %s):" % (clip(run["host"]), clip(run["tool"]), clip(run["command"])))
+        for i, a in enumerate(run["plan"], 1):
+            lines.append("  %d. %s" % (i, clip(a)))
+    lim = limit_items(runs)
+    if lim:
+        lines.append("Transitional limitations (%d), not counted:" % len(lim))
+        for run, r in lim:
+            lines.append("  %s/%s: %s" % (clip(run["host"]), clip(run["tool"]), clip(r["msg"])[:160]))
     acc = accepted_items(runs)
     if acc:
         lines.append("Accepted (%d, from %s), not counted:" % (len(acc), clip(ACCEPT["source"])))
@@ -622,7 +730,7 @@ def render_summary(runs, title, details):
 
 # ---------- plain text -------------------------------------------------------------------------
 def render_text(runs, title, details):
-    """The whole report as plain text: for a log folder, a mail, less or grep. No markup, no control characters."""
+    """The whole report as plain text: for a log folder, a mail, less, or grep. No markup, no control characters."""
     import textwrap
     W = 100
     st = overall(runs)
@@ -634,11 +742,11 @@ def render_text(runs, title, details):
 
     out = [clip(title).upper(), "=" * min(W, len(title)), "",
            "Status: %s" % STATUS_TEXT[st],
-           para("%d run(s) on %d host(s): %s. Generated %s by %s %s." % (len(runs), len(hosts), ", ".join(hosts), now_utc(), NAME, VERSION)),
+           para("%s on %s: %s. Generated %s by %s %s." % (count(len(runs), "run"), count(len(hosts), "host"), ", ".join(hosts), now_utc(), NAME, VERSION)),
            "", "RUNS", "----"]
     rows = [("Host", "Tool", "Command", "Result", "Crit", "Warn", "Applies", "Time")]
     for r in runs:
-        rows.append((clip(r["host"]), clip(r["tool"] + " " + r["version"]), clip(r["command"] or "-"), clip(r["result"]),
+        rows.append((clip(r["host"]), clip(r["tool"] + " " + r["version"]), clip(r["command"] or "-"), clip(result_text(r, runs)),
                      str(r["counts"]["crit"]), str(r["counts"]["warn"]), applic(r), "%ss" % r["duration"] if r["duration"] is not None else "-"))
     wid = [min(max(len(row[i]) for row in rows), 28) for i in range(8)]
     for row in rows:
@@ -650,7 +758,7 @@ def render_text(runs, title, details):
     out += ["", "NEEDS ATTENTION", "---------------"]
     items = attention(runs)
     if not items:
-        out.append("Nothing. No run reported a warning, a critical finding or an error.")
+        out.append(nothing_text(st))
     for run, r in items:
         out.append("[%s]%s %s, %s %s" % (LABEL[r["level"]], (" (%s)" % clip(r["kind"])) if r.get("kind") else "",
                                          clip(run["host"]), clip(run["tool"]), clip(run["command"])))
@@ -664,8 +772,41 @@ def render_text(runs, title, details):
             extra.append("path " + clip(r["path"]))
         if extra:
             out.append(para("; ".join(extra), "    "))
+        for a in r.get("actions", []):
+            out.append(para("Change: " + a, "    "))
         if fix_url(r):
             out.append("    What to do: " + fix_url(r))
+        out.append("")
+    cm = changes_made(runs)
+    if cm:
+        out += ["CHANGES MADE", "------------", para(CHANGES_NOTE), ""]
+        for run, done in cm:
+            out.append("%s, %s %s, %s: %s" % (clip(run["host"]), clip(run["tool"]), clip(run["command"]), clip(run["started"]), clip(run["result"])))
+            for r in done:
+                out.append(para("[OK] " + r["msg"], "    "))
+            out.append("")
+    fx = fixed_items(runs)
+    if fx:
+        out += ["FIXED SINCE AN EARLIER RUN (%d)" % len(fx), "-" * 30, para(FIXED_NOTE), ""]
+        for run, r in fx:
+            out.append("[FIXED] %s, %s %s, first run %s" % (clip(run["host"]), clip(run["tool"]), clip(run["command"]), clip(run["started"])))
+            out.append(para(r["msg"], "    "))
+        out.append("")
+    pr = plan_runs(runs)
+    if pr:
+        out += ["CHANGES TO MAKE", "---------------", para(PLAN_NOTE), ""]
+        for run in pr:
+            out.append("%s, %s %s" % (clip(run["host"]), clip(run["tool"]), clip(run["command"])))
+            for i, a in enumerate(run["plan"], 1):
+                out.append(textwrap.fill(clip(a), W, initial_indent="  %d. " % i, subsequent_indent="      ",
+                                         break_on_hyphens=False, break_long_words=True))
+            out.append("")
+    lim = limit_items(runs)
+    if lim:
+        out += ["NO STRONGER OPTION YET (%d)" % len(lim), "-" * 26, para(LIMIT_NOTE), ""]
+        for run, r in lim:
+            out.append("[%s] %s, %s %s" % (LABEL["warn"], clip(run["host"]), clip(run["tool"]), clip(run["command"])))
+            out.append(para(r["msg"], "    "))
         out.append("")
     acc = accepted_items(runs)
     if acc:
@@ -695,6 +836,8 @@ def render_text(runs, title, details):
                     out.append(para("N/A   " + r["msg"], "    "))
                 elif r["type"] == "text":
                     out.append(para(r["msg"], "      "))
+                elif r["type"] == "action":
+                    out.append(para("Change: " + r["msg"], "      "))
             out.append("")
     out += ["-" * W, para("%s, %s. Help and documentation: %s. %s" % (BRAND_NAME, HOME_URL, SITE_URL, CAUTION)), para(STANDARDS_NOTE),
             para("Questions and other issues: %s (GPG %s). Report security issues in these tools to %s (GPG %s)." % (
@@ -735,20 +878,20 @@ def render_md(runs, title, details):
     st = overall(runs)
     hosts = sorted({r["host"] for r in runs})
     out = ["# %s" % md_text(title), "",
-           "**Status: %s.** %d run(s) on %d host(s): %s. Generated %s by %s %s." % (
-               STATUS_TEXT[st], len(runs), len(hosts), md_text(", ".join(hosts)), now_utc(), md_code(NAME), VERSION), ""]
+           "**Status: %s.** %s on %s: %s. Generated %s by %s %s." % (
+               STATUS_TEXT[st], count(len(runs), "run"), count(len(hosts), "host"), md_text(", ".join(hosts)), now_utc(), md_code(NAME), VERSION), ""]
     out += ["## Runs", "", "| Host | Tool | Command | Result | Crit | Warn | Applies here | Time |",
             "|---|---|---|---|---:|---:|---|---:|"]
     for run in runs:
         c = run["counts"]
         out.append("| %s | %s %s | %s | %s | %d | %d | %s | %s |" % (
             md_text(run["host"]), "[%s](%s)" % (md_text(run["tool"]), run.get("docs") or SITE_URL), md_text(run["version"]), md_text(run["command"] or "-"),
-            run["result"], c["crit"], c["warn"], applic(run), "%ss" % run["duration"] if run["duration"] is not None else "-"))
+            result_text(run, runs), c["crit"], c["warn"], applic(run), "%ss" % run["duration"] if run["duration"] is not None else "-"))
     out.append("")
     items = attention(runs)
     out += ["## Needs attention", ""]
     if not items:
-        out += ["Nothing. No run reported a warning, a critical finding or an error.", ""]
+        out += [nothing_text(st), ""]
     for run, r in items:
         kind = " (%s)" % r["kind"] if r.get("kind") else ""
         out.append("- **%s%s** on %s, %s %s: %s" % (LABEL[r["level"]], kind, md_text(run["host"]), md_text(run["tool"]),
@@ -764,7 +907,39 @@ def render_md(runs, title, details):
             extra.append("what to do: <%s>" % fix_url(r))
         if extra:
             out.append("  " + "; ".join(extra))
+        for a in r.get("actions", []):
+            out.append("  - Change: %s" % md_code(clip(a)))
     out.append("")
+    cm = changes_made(runs)
+    if cm:
+        out += ["## Changes made", "", CHANGES_NOTE, ""]
+        for run, done in cm:
+            out += ["**%s, %s %s** (%s): %s" % (md_text(run["host"]), md_text(run["tool"]), md_text(run["command"]), md_text(run["started"]),
+                                                md_text(run["result"])), ""]
+            for r in done:
+                out.append("- OK: %s" % md_text(r["msg"]))
+            out.append("")
+    fx = fixed_items(runs)
+    if fx:
+        out += ["## Fixed since an earlier run", "", FIXED_NOTE, ""]
+        for run, r in fx:
+            out.append("- **FIXED** on %s, %s %s (first run %s): %s" % (md_text(run["host"]), md_text(run["tool"]), md_text(run["command"]),
+                                                                        md_text(run["started"]), md_text(r["msg"])))
+        out.append("")
+    pr = plan_runs(runs)
+    if pr:
+        out += ["## Changes to make", "", PLAN_NOTE, ""]
+        for run in pr:
+            out += ["**%s, %s %s**" % (md_text(run["host"]), md_text(run["tool"]), md_text(run["command"])), ""]
+            for i, a in enumerate(run["plan"], 1):
+                out.append("%d. %s" % (i, md_code(clip(a))))
+            out.append("")
+    lim = limit_items(runs)
+    if lim:
+        out += ["## Transitional limitations", "", LIMIT_NOTE, ""]
+        for run, r in lim:
+            out.append("- **WARN** on %s, %s %s: %s" % (md_text(run["host"]), md_text(run["tool"]), md_text(run["command"]), md_text(r["msg"])))
+        out.append("")
     acc = accepted_items(runs)
     if acc:
         out += ["## Accepted risks", "", "Listed in %s; not counted as needing attention." % md_code(ACCEPT["source"]), ""]
@@ -795,6 +970,8 @@ def render_md(runs, title, details):
                     out.append("- NOT APPLICABLE: %s" % md_text(r["msg"]))
                 elif r["type"] == "text":
                     out.append("- %s" % md_text(r["msg"]))
+                elif r["type"] == "action":
+                    out.append("  - Change: %s" % md_code(clip(r["msg"])))
             out.append("")
     out += ["---", "", "**%s** (<%s>). Help and documentation: <%s>, where each tool has its page. %s" % (BRAND_NAME, HOME_URL, SITE_URL, CAUTION), "",
             "%s %s" % (STANDARDS_NOTE, "See the automation guide for how they line up."), "",
@@ -807,7 +984,7 @@ def render_md(runs, title, details):
 CSS = """
 :root{--brand-bg:#1A1916;--brand-fg:#FAF9F5;--brand-muted:#C2C0B6;--brand-orange:#FB521F;--link:#C23D0E;--link-hover:#9E300A;--bg:#fff;--fg:#1b1b1f;--muted:#5d5d66;--line:#dcdce2;--panel:#f6f6f8;--crit:#b3261e;--warn:#8a5a00;--ok:#1e6b34;--error:#6b1e9e;--info:#28509b;color-scheme:light}
 @media (prefers-color-scheme:dark){:root{--link:#D9824F;--link-hover:#FF8A5C;--bg:#141417;--fg:#ececf1;--muted:#a3a3ad;--line:#34343c;--panel:#1d1d22;--crit:#ff8a80;--warn:#ffcf70;--ok:#7ed69a;--error:#d7a6ff;--info:#9ab8ff;color-scheme:dark}}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;font-feature-settings:"calt" 0}
 main{max-width:1000px;margin:0 auto;padding:4px 20px 48px;overflow-wrap:anywhere}.scroll td,.scroll th{overflow-wrap:normal}h1{font-size:26px;margin:0 0 4px}
 .brand{background:var(--brand-bg);color:var(--brand-fg);border-bottom:4px solid var(--brand-orange)}.brand-in{max-width:1000px;margin:0 auto;padding:22px 20px 18px}
 .brand .ps-logo{display:block;height:30px;width:auto;max-width:100%;margin:0 0 14px}.brand h1{color:var(--brand-fg)}.brand .meta{color:var(--brand-muted);margin:0}
@@ -824,7 +1001,10 @@ td.n{text-align:right;font-variant-numeric:tabular-nums}.item{border-left:4px so
 .sub{color:var(--muted);font-size:13px}code{font:13px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;overflow-wrap:anywhere}
 a{color:var(--link);text-decoration-thickness:1px;text-underline-offset:2px}a:hover{color:var(--link-hover);text-decoration-thickness:2px}
 a:focus-visible{outline:2px solid var(--link);outline-offset:2px;border-radius:2px}
-ul.ev{list-style:none;padding:0;margin:0}ul.ev li{padding:2px 0}details{margin:10px 0}summary{cursor:pointer;font-weight:600}footer{margin-top:36px;padding-top:14px;border-top:1px solid var(--line);color:var(--muted);font-size:13px}footer p{margin:6px 0}
+.act{margin:6px 0 2px;font-size:14px;display:flex;gap:8px;align-items:baseline}.act code{background:var(--bg);border:1px solid var(--line);border-radius:4px;padding:2px 6px;white-space:pre-wrap}
+.ak{flex:none;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--ok)}.item.limit{border-color:var(--muted)}.item.fixed{border-color:var(--ok)}
+ol.plan{margin:6px 0 14px;padding-left:28px}ol.plan li{margin:5px 0}ol.plan code{display:block;background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:3px 8px;white-space:pre-wrap}
+ul.ev{list-style:none;padding:0;margin:0}ul.ev li.tx{color:var(--fg)}.s-info .v{background:#28509b}ul.ev li{padding:2px 0}details{margin:10px 0}summary{cursor:pointer;font-weight:600}footer{margin-top:36px;padding-top:14px;border-top:1px solid var(--line);color:var(--muted);font-size:13px}footer p{margin:6px 0}
 @media print{body{background:#fff;color:#000}.brand{-webkit-print-color-adjust:exact;print-color-adjust:exact}details{display:block}details>summary{display:none}.item{break-inside:avoid}a{color:#C23D0E}}
 """
 
@@ -839,19 +1019,19 @@ def render_html(runs, title, details):
          "<title>%s</title><style>%s</style></head><body>" % (e(title), CSS),
          '<header class="brand"><div class="brand-in"><a href="%s" aria-label="PrivacySafe">%s</a><h1>%s</h1>' % (e(HOME_URL, quote=True), LOGO_SVG, e(title)),
          '<div class="status s-%s" role="status"><span class="k">Status</span><span class="v">%s</span></div>'
-         '<p class="meta">%d run(s) on %d host(s): %s. Generated %s by %s %s.</p></div></header><main>' % (
-             st, e(STATUS_TEXT[st]), len(runs), len(hosts), e(", ".join(hosts)), e(now_utc()), NAME, VERSION),
+         '<p class="meta">%s on %s: %s. Generated %s by %s %s.</p></div></header><main>' % (
+             st, e(STATUS_TEXT[st]), count(len(runs), "run"), count(len(hosts), "host"), e(", ".join(hosts)), e(now_utc()), NAME, VERSION),
          "<h2>Runs</h2><div class=\"scroll\"><table><thead><tr><th>Host</th><th>Tool</th><th>Command</th><th>Result</th>"
          "<th>Crit</th><th>Warn</th><th>Applies here</th><th>Time</th></tr></thead><tbody>"]
     for run in runs:
         c = run["counts"]
         o.append("<tr><td>%s</td><td><a href=\"%s\">%s</a> <span class=\"sub\">%s</span></td><td>%s</td><td>%s</td><td class=\"n\">%d</td><td class=\"n\">%d</td><td>%s</td><td class=\"n\">%s</td></tr>" % (
-            e(run["host"]), e(run.get("docs") or SITE_URL, quote=True), e(run["tool"]), e(run["version"]), e(run["command"] or "-"), e(run["result"]), c["crit"], c["warn"],
+            e(run["host"]), e(run.get("docs") or SITE_URL, quote=True), e(run["tool"]), e(run["version"]), e(run["command"] or "-"), e(result_text(run, runs)), c["crit"], c["warn"],
             applic(run), e("%ss" % run["duration"]) if run["duration"] is not None else "-"))
     o.append("</tbody></table></div><h2>Needs attention</h2>")
     items = attention(runs)
     if not items:
-        o.append("<p>Nothing. No run reported a warning, a critical finding or an error.</p>")
+        o.append("<p>%s</p>" % e(nothing_text(st)))
     for run, r in items:
         lv = r["level"]
         kind = " <em>(%s)</em>" % e(r["kind"]) if r.get("kind") else ""
@@ -864,8 +1044,38 @@ def render_html(runs, title, details):
             sub.append("path <code>%s</code>" % e(r["path"]))
         if fix_url(r):
             sub.append('<a href="%s">what to do</a>' % e(fix_url(r), quote=True))
-        o.append('<div class="item %s"><span class="lvl %s">%s</span>%s %s<div class="sub">%s</div></div>' % (
-            lv, lv, LABEL[lv], kind, e(clip(r["msg"])), " &middot; ".join(sub)))
+        acts = "".join('<div class="act"><span class="ak">Change</span><code>%s</code></div>' % e(clip(a)) for a in r.get("actions", []))
+        o.append('<div class="item %s"><span class="lvl %s">%s</span>%s %s%s<div class="sub">%s</div></div>' % (
+            lv, lv, LABEL[lv], kind, e(clip(r["msg"])), acts, " &middot; ".join(sub)))
+    cm = changes_made(runs)
+    if cm:
+        o.append("<h2>Changes made</h2><p class=\"sub\">%s</p>" % e(CHANGES_NOTE))
+        for run, done in cm:
+            o.append('<h3>%s <span class="sub">%s %s, %s: %s</span></h3><ul class="ev">' % (
+                e(run["host"]), e(run["tool"]), e(run["command"]), e(run["started"]), e(run["result"])))
+            for r in done:
+                o.append('<li><span class="lvl ok">OK</span> %s</li>' % e(clip(r["msg"])))
+            o.append("</ul>")
+    fx = fixed_items(runs)
+    if fx:
+        o.append("<h2>Fixed since an earlier run</h2><p class=\"sub\">%s</p>" % e(FIXED_NOTE))
+        for run, r in fx:
+            o.append('<div class="item fixed"><span class="lvl ok">FIXED</span> %s<div class="sub">%s %s on <strong>%s</strong>, first run %s</div></div>' % (
+                e(clip(r["msg"])), e(run["tool"]), e(run["command"]), e(run["host"]), e(run["started"])))
+    pr = plan_runs(runs)
+    if pr:
+        o.append("<h2>Changes to make</h2><p class=\"sub\">%s</p>" % e(PLAN_NOTE))
+        for run in pr:
+            o.append('<h3>%s <span class="sub">%s %s</span></h3><ol class="plan">' % (e(run["host"]), e(run["tool"]), e(run["command"])))
+            for a in run["plan"]:
+                o.append("<li><code>%s</code></li>" % e(clip(a)))
+            o.append("</ol>")
+    lim = limit_items(runs)
+    if lim:
+        o.append("<h2>Transitional limitations</h2><p class=\"sub\">%s</p>" % e(LIMIT_NOTE))
+        for run, r in lim:
+            o.append('<div class="item limit"><span class="lvl warn">WARN</span> %s<div class="sub">%s %s on <strong>%s</strong></div></div>' % (
+                e(clip(r["msg"])), e(run["tool"]), e(run["command"]), e(run["host"])))
     acc = accepted_items(runs)
     if acc:
         o.append("<h2>Accepted risks</h2><p>Listed in <code>%s</code>; not counted as needing attention.</p><ul>" % e(ACCEPT["source"]))
@@ -883,7 +1093,7 @@ def render_html(runs, title, details):
         o.append("<h2>Details</h2>")
         for run in runs:
             o.append("<details%s><summary>%s %s %s on %s: %s</summary>" % (
-                " open" if run["counts"]["crit"] or run["counts"]["warn"] else "", e(run["tool"]), e(run["version"]),
+                " open" if run["counts"]["crit"] or run["counts"]["warn"] or len(runs) == 1 else "", e(run["tool"]), e(run["version"]),
                 e(run["command"] or ""), e(run["host"]), e(run["result"])))
             o.append('<p class="sub">Started %s; exit %s%s.</p><ul class="ev">' % (
                 e(run["started"]), e(str(run["exit"])), "; nothing to check on this host" if run["applicable"] is False else ""))
@@ -896,7 +1106,9 @@ def render_html(runs, title, details):
                 elif r["type"] == "applicable":
                     o.append('<li><span class="lvl info">N/A</span> %s</li>' % e(r["msg"]))
                 elif r["type"] == "text":
-                    o.append('<li class="sub">%s</li>' % e(r["msg"]))
+                    o.append('<li class="tx">%s</li>' % e(r["msg"]))
+                elif r["type"] == "action":
+                    o.append('<li class="act"><span class="ak">Change</span><code>%s</code></li>' % e(clip(r["msg"])))
             o.append("</ul></details>")
     o.append('<footer><p><strong>%s</strong>, <a href="%s">privacysafe.app</a>. Help and documentation: <a href="%s">privacysafe.app/docs/security-patches</a>, where each tool has its page. %s</p>' % (
         e(BRAND_NAME), e(HOME_URL, quote=True), e(SITE_URL, quote=True), e(CAUTION)))
@@ -1012,6 +1224,7 @@ class PDF:
         # decoration is an artifact, and every link annotation belongs to a Link element
         self.root = {"tag": "Document", "kids": [], "attrs": {}}
         self.stack = [self.root]
+        self.marks = []          # bookmarks: (level, title, page index, top of the heading)
         self.new_page(first=True)
 
     def begin(self, tag, **attrs):
@@ -1093,9 +1306,14 @@ class PDF:
         el["kids"].append(("objr", len(self.pages) - 1, len(links)))
         links.append((x, y, x + w, y + h, uri, el))
 
+    def mark(self, title, level=1, top=None):
+        """A bookmark for the outline pane: level 1 for a section, level 2 for an entry under the last section."""
+        self.marks.append((level, pdf_ascii(title), len(self.pages) - 1, self.y if top is None else top))
+
     def heading(self, s, size=14):
         self.need(size + 30)
         self.y -= 12
+        self.mark(s, 1, self.y + 4)
         self.begin("H2")
         self.text(self.m, self.y - size, "F2", size, pdf_ascii(s))
         self.end()
@@ -1113,8 +1331,22 @@ class PDF:
         self.end()
         self.y -= gap
 
+    def numbered(self, n, s, size=8.5):
+        """One numbered change: the number, then the command in Courier, wrapped under itself."""
+        lead = size * 1.3
+        indent = 22
+        self.begin("P")
+        for j, line in enumerate(wrap(clip(s), "F3", size, self.w - 2 * self.m - indent)):
+            self.need(lead)
+            if j == 0:
+                self.text(self.m + 4, self.y - size, "F2", size, "%d." % n)
+            self.text(self.m + indent, self.y - size, "F3", size, line)
+            self.y -= lead
+        self.end()
+        self.y -= 3
+
     def linked(self, segments, size=9, color=COLORS["text"]):
-        """Segments (text, link or None[, keep whole]) on as few lines as fit; a linked segment is blue and clickable
+        """Segments (text, link, or None[, keep whole]) on as few lines as fit; a linked segment is blue and clickable
         where it stands, and a linked or kept segment is never broken across lines."""
         lead = size * 1.35
         width = self.w - 2 * self.m
@@ -1141,13 +1373,17 @@ class PDF:
         self.end()
         self.y -= 4
 
-    def item(self, level, title, msg, sub, url=None):
-        """A finding: a colored bar, its level, the message, a line of details and a link."""
+    def item(self, level, title, msg, sub, url=None, actions=None):
+        """A finding: a colored bar, its level, the message, the changes to make, a line of details, and a link."""
         size, lead = 10, 13.2
         width = self.w - 2 * self.m - 14
         mlines = wrap(clip(msg), "F1", size, width)
+        alines = []
+        for a in actions or []:
+            for j, line in enumerate(wrap(clip(a), "F3", 8, width - 44)):
+                alines.append((j == 0, line))
         slines = wrap(sub, "F1", 8.5, width) if sub else []
-        height = 15 + len(mlines) * lead + len(slines) * 11 + (11 if url else 0) + 8
+        height = 15 + len(mlines) * lead + (len(alines) * 10.5 + 4 if alines else 0) + len(slines) * 11 + (11 if url else 0) + 8
         self.need(min(height, self.h - 2 * self.m - 40))
         top = self.y
         self.rect(self.m, top - height + 2, self.w - 2 * self.m, height - 2, COLORS["panel"])
@@ -1162,6 +1398,16 @@ class PDF:
             self.text(x, y - size, "F1", size, line)
             y -= lead
         self.end()
+        if alines:
+            y -= 2
+            self.begin("P")
+            for first, line in alines:
+                if first:
+                    self.text(x, y - 8, "F2", 7, "CHANGE", COLORS["ok"])
+                self.text(x + 44, y - 8, "F3", 8, line)
+                y -= 10.5
+            self.end()
+            y -= 2
         if slines:
             self.begin("P")
             for line in slines:
@@ -1313,17 +1559,46 @@ class PDF:
         objs[tree_root - 1] = ("<< /Type /StructTreeRoot /K %d 0 R /ParentTree %d 0 R /ParentTreeNextKey %d >>" % (
             ids[id(self.root)], ptree, len(self.pages) + len(annot_parent))).encode("latin-1")
         objs[pages_id - 1] = ("<< /Type /Pages /Kids [%s] /Count %d >>" % (" ".join("%d 0 R" % k for k in kids), len(kids))).encode()
+        # the outline (bookmarks): the report's sections, each run under Details, and a document's own sections under its run
+        outline = ""
+        if self.marks:
+            tree = []                                     # [title, page, top, children]
+            for lv, t, pi, y in self.marks:
+                kids_at = tree
+                for _ in range(lv - 1):
+                    if not kids_at:
+                        break
+                    kids_at = kids_at[-1][3]
+                kids_at.append([t, pi, y, []])
+            top_id = add(b"")
+            def items(entries, parent):
+                nums = [add(b"") for _ in entries]
+                for k, (t, pi, y, sub) in enumerate(entries):
+                    rel = " /Parent %d 0 R" % parent
+                    if k:
+                        rel += " /Prev %d 0 R" % nums[k - 1]
+                    if k + 1 < len(nums):
+                        rel += " /Next %d 0 R" % nums[k + 1]
+                    if sub:
+                        kid = items(sub, nums[k])
+                        rel += " /First %d 0 R /Last %d 0 R /Count -%d" % (kid[0], kid[-1], len(kid))
+                    objs[nums[k] - 1] = ("<< /Title %s%s /Dest [%d 0 R /XYZ 0 %.2f null] >>" % (
+                        pdf_str(t), rel, kids[pi], min(y + 14, self.h))).encode("latin-1")
+                return nums
+            first = items(tree, top_id)
+            objs[top_id - 1] = ("<< /Type /Outlines /First %d 0 R /Last %d 0 R /Count %d >>" % (first[0], first[-1], len(first))).encode()
+            outline = " /Outlines %d 0 R /PageMode /UseOutlines" % top_id
         meta = meta or {}
         now = report_time()
         stamp = now.strftime("D:%Y%m%d%H%M%S+00'00'")
         iso = now.strftime("%Y-%m-%dT%H:%M:%SZ")
         fields = {
             "Title": self.title,
-            "Author": "%s (%s)" % (BRAND_NAME, HOME_URL),
+            "Author": BRAND_NAME,
             "Subject": meta.get("subject", "Security check report"),
-            "Keywords": meta.get("keywords", "PrivacySafe, security, vulnerability"),
-            "Creator": "%s %s, %s (%s)" % (NAME, VERSION, BRAND_NAME, SITE_URL),
-            "Producer": "%s %s (%s)" % (NAME, VERSION, HOME_URL),
+            "Keywords": meta.get("keywords", "PrivacySafe, PrivacySafe Security Patches, security report"),
+            "Creator": "%s %s (%s, %s)" % (NAME, VERSION, BRAND_NAME, SITE_URL),
+            "Producer": "%s %s %s" % (BRAND_NAME, NAME, VERSION),
         }
         x = lambda v: html.escape(pdf_ascii(v), quote=False)
         xmp = ('<?xpacket begin="" id="W5M0MpCehiHzreSzNTczkc9d"?>'
@@ -1336,16 +1611,18 @@ class PDF:
                '<dc:description><rdf:Alt><rdf:li xml:lang="x-default">%s</rdf:li></rdf:Alt></dc:description>'
                '<dc:publisher><rdf:Bag><rdf:li>%s</rdf:li></rdf:Bag></dc:publisher>'
                '<dc:language><rdf:Bag><rdf:li>en-US</rdf:li></rdf:Bag></dc:language>'
+               '<dc:subject><rdf:Bag>%s</rdf:Bag></dc:subject>'
                '<xmp:CreatorTool>%s</xmp:CreatorTool><xmp:CreateDate>%s</xmp:CreateDate><xmp:ModifyDate>%s</xmp:ModifyDate>'
                '<xmp:MetadataDate>%s</xmp:MetadataDate><pdf:Producer>%s</pdf:Producer><pdf:Keywords>%s</pdf:Keywords>'
                '<xmpRights:WebStatement>%s</xmpRights:WebStatement>'
                '</rdf:Description></rdf:RDF></x:xmpmeta><?xpacket end="w"?>') % (
-            x(fields["Title"]), x(fields["Author"]), x(fields["Subject"]), x(BRAND_NAME), x(fields["Creator"]),
+            x(fields["Title"]), x(fields["Author"]), x(fields["Subject"]), x(BRAND_NAME),
+            "".join("<rdf:li>%s</rdf:li>" % x(k.strip()) for k in fields["Keywords"].split(",") if k.strip()), x(fields["Creator"]),
             iso, iso, iso, x(fields["Producer"]), x(fields["Keywords"]), x(HOME_URL))
         xb = xmp.encode("utf-8")
         mid = add(b"<< /Type /Metadata /Subtype /XML /Length %d >>\nstream\n" % len(xb) + xb + b"\nendstream")
         objs[catalog - 1] = ("<< /Type /Catalog /Pages %d 0 R /Metadata %d 0 R /Lang (en-US) /MarkInfo << /Marked true >> "
-                             "/StructTreeRoot %d 0 R /ViewerPreferences << /DisplayDocTitle true >> >>" % (pages_id, mid, tree_root)).encode()
+                             "/StructTreeRoot %d 0 R /ViewerPreferences << /DisplayDocTitle true >>%s >>" % (pages_id, mid, tree_root, outline)).encode()
         info = add(("<< %s /CreationDate (%s) /ModDate (%s) >>" % (
             " ".join("/%s %s" % (k, pdf_str(pdf_ascii(v))) for k, v in fields.items()), stamp, stamp)).encode("latin-1"))
         out = bytearray(b"%PDF-1.7\n%\xe2\xe3\xcf\xd3\n")
@@ -1365,12 +1642,12 @@ def render_pdf(runs, title, details, paper):
     st = overall(runs)
     hosts = sorted({r["host"] for r in runs})
     d = PDF(paper, title)
-    color = {"compromise": "crit", "action": "crit", "review": "warn", "incomplete": "error", "clean": "ok", "empty": "muted"}[st]
+    color = {"compromise": "crit", "action": "crit", "review": "warn", "incomplete": "error", "clean": "ok", "empty": "muted", "info": "info"}[st]
     d.text(d.m, d.y - 14, "F2", 14, "Status: " + STATUS_TEXT[st], COLORS.get(color, COLORS["muted"]))
     d.y -= 22
-    d.para("%d run(s) on %d host(s): %s." % (len(runs), len(hosts), ", ".join(hosts)), color=COLORS["muted"])
+    d.para("%s on %s: %s." % (count(len(runs), "run"), count(len(hosts), "host"), ", ".join(hosts)), color=COLORS["muted"])
     d.heading("Runs")
-    rows = [[r["host"], "%s %s" % (r["tool"], r["version"]), r["command"] or "-", r["result"], str(r["counts"]["crit"]),
+    rows = [[r["host"], "%s %s" % (r["tool"], r["version"]), r["command"] or "-", result_text(r, runs), str(r["counts"]["crit"]),
              str(r["counts"]["warn"]), applic(r), "%ss" % r["duration"] if r["duration"] is not None else "-"] for r in runs]
     d.table(["Host", "Tool", "Command", "Result", "Crit", "Warn", "Applies", "Time"], rows,
             [13, 27, 10, 11, 6, 6, 9, 8], ["l", "l", "l", "l", "r", "r", "l", "r"])
@@ -1380,7 +1657,7 @@ def render_pdf(runs, title, details, paper):
     d.heading("Needs attention")
     items = attention(runs)
     if not items:
-        d.para("Nothing. No run reported a warning, a critical finding or an error.")
+        d.para(nothing_text(st))
     for run, r in items:
         title_s = LABEL[r["level"]] + ("  (%s)" % r["kind"] if r.get("kind") else "") + "  |  %s %s on %s" % (run["tool"], run["command"], run["host"])
         sub = []
@@ -1391,7 +1668,37 @@ def render_pdf(runs, title, details, paper):
         if r.get("path"):
             sub.append("path " + r["path"])
         url = fix_url(r)
-        d.item(r["level"], title_s, r["msg"], "; ".join(sub), url)
+        d.item(r["level"], title_s, r["msg"], "; ".join(sub), url, r.get("actions"))
+    cm = changes_made(runs)
+    if cm:
+        d.heading("Changes made")
+        d.para(CHANGES_NOTE, size=9, color=COLORS["muted"])
+        for run, done in cm:
+            d.para("%s, %s %s, %s: %s" % (run["host"], run["tool"], run["command"], run["started"], run["result"]), font="F2", size=10, gap=2)
+            for r in done:
+                d.para("OK  " + r["msg"], size=9, indent=12, gap=1, color=COLORS["ok"])
+            d.y -= 4
+    fx = fixed_items(runs)
+    if fx:
+        d.heading("Fixed since an earlier run")
+        d.para(FIXED_NOTE, size=9, color=COLORS["muted"])
+        for run, r in fx:
+            d.item("ok", "FIXED  |  %s %s on %s, first run %s" % (run["tool"], run["command"], run["host"], run["started"]), r["msg"], "", None)
+    pr = plan_runs(runs)
+    if pr:
+        d.heading("Changes to make")
+        d.para(PLAN_NOTE, size=9, color=COLORS["muted"])
+        for run in pr:
+            d.para("%s, %s %s" % (run["host"], run["tool"], run["command"]), font="F2", size=10, gap=2)
+            for i, a in enumerate(run["plan"], 1):
+                d.numbered(i, a)
+            d.y -= 4
+    lim = limit_items(runs)
+    if lim:
+        d.heading("Transitional limitations")
+        d.para(LIMIT_NOTE, size=9, color=COLORS["muted"])
+        for run, r in lim:
+            d.item("muted", "WARN  |  %s %s on %s" % (run["tool"], run["command"], run["host"]), r["msg"], "", None)
     acc = accepted_items(runs)
     if acc:
         d.para("Accepted risks (%d), listed in %s and not counted as needing attention:" % (len(acc), ACCEPT["source"]))
@@ -1406,11 +1713,22 @@ def render_pdf(runs, title, details, paper):
     if details:
         d.heading("Details")
         for run in runs:
+            d.need(40)
+            d.mark("%s %s on %s, %s" % (run["tool"], run["command"], run["host"], str(run["started"]).replace("T", " ").replace("Z", " UTC")), 2, d.y + 4)
             d.para("%s %s %s on %s: %s (exit %s)%s" % (run["tool"], run["version"], run["command"], run["host"], run["result"], run["exit"],
                                                         "; nothing to check on this host" if run["applicable"] is False else ""),
                    font="F2", size=10.5, gap=2)
+            doc = not any(r["type"] == "event" for r in run["events"])    # information only: set as a document
             for r in run["events"]:
-                if r["type"] == "section":
+                if doc and r["type"] == "section":
+                    d.y -= 6
+                    d.need(40)
+                    d.mark(r["msg"], 3, d.y + 4)
+                    d.para(r["msg"], font="F2", size=11.5, gap=3)
+                elif doc and r["type"] == "text":
+                    d.para(r["msg"], font="F3" if r["msg"].startswith(("http://", "https://")) else "F1",
+                           size=8 if r["msg"].startswith(("http://", "https://")) else 10, gap=4)
+                elif r["type"] == "section":
                     d.para(r["msg"], font="F2", size=9, color=COLORS["muted"], indent=6, gap=1)
                 elif r["type"] == "event":
                     lv = r.get("level", "info")
@@ -1418,6 +1736,10 @@ def render_pdf(runs, title, details, paper):
                            color=COLORS["text"] if lv in ("ok", "info") else COLORS.get(lv, COLORS["text"]))
                 elif r["type"] == "applicable":
                     d.para("N/A  " + r["msg"], size=9, indent=12, gap=1, color=COLORS["muted"])
+                elif r["type"] == "action":
+                    d.para("Change: " + r["msg"], font="F3", size=8, indent=24, gap=1, color=COLORS["ok"])
+                elif r["type"] == "text":
+                    d.para(r["msg"], size=9, indent=12, gap=1, color=COLORS["muted"])
             d.y -= 6
     d.heading("About this report", size=12)
     d.para("%s made this report from the records its tools wrote with --output jsonl. %s" % (BRAND_NAME, CAUTION), size=9)
@@ -1427,8 +1749,8 @@ def render_pdf(runs, title, details, paper):
               ("(GPG %s)." % CONTACT_GPG, None, True)])
     d.linked([("Help and documentation, with every tool's page: ", None), (SITE_URL, SITE_URL)])
     cves = list(cve_index(runs))
-    meta = {"subject": "%s: %d run(s) on %d host(s) (%s), generated %s" % (STATUS_TEXT[st], len(runs), len(hosts), ", ".join(hosts), now_utc()),
-            "keywords": ", ".join(["PrivacySafe", "security check", "vulnerability"] + sorted({r["tool"] for r in runs}) + cves[:20])}
+    meta = {"subject": "%s: %s on %s (%s), generated %s" % (STATUS_TEXT[st], count(len(runs), "run"), count(len(hosts), "host"), ", ".join(hosts), now_utc()),
+            "keywords": ", ".join(["PrivacySafe", "PrivacySafe Security Patches", "security report", STATUS_TEXT[st]] + sorted({r["tool"] for r in runs}) + cves[:20])}
     return d.build(meta)
 
 
@@ -1463,7 +1785,7 @@ def main(argv):
             i += 2
             if a == "--format":
                 if v not in ("summary", "text", "md", "html", "pdf", "jsonl", "ecs"):
-                    print("--format: summary, text, md, html, pdf, jsonl or ecs", file=sys.stderr)
+                    print("--format: summary, text, md, html, pdf, jsonl, or ecs", file=sys.stderr)
                     return 2
                 fmt = v
             elif a == "--out":
@@ -1527,7 +1849,7 @@ def main(argv):
         sys.stdout.buffer.write(data)
     if fail_on:
         levels = ("crit",) if fail_on == "crit" else ("crit", "warn")
-        if any(run["counts"][lv] for run in runs for lv in levels):
+        if any(run["counts"][lv] for run in latest_runs(runs) for lv in levels):
             return 1
     return 0
 

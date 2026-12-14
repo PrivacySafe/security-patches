@@ -23,7 +23,7 @@
 # This script is read-only: it checks the WordPress version, probes for XSS
 # reflection (a non-destructive POST to wp-login.php that generates only an
 # authentication failure), audits defensive posture, and searches logs and
-# plugin directories for signs of exploitation. It does NOT exercise the RCE
+# plugin directories for signs of exploitation. It does not exercise the RCE
 # chain or upload anything.
 #
 # Usage:
@@ -72,8 +72,8 @@ HUNT_LOGS="${HUNT_LOGS:-}"
 CURL_OPTS="${CURL_OPTS:-}"
 read -ra CURL_ARR <<<"$CURL_OPTS"   # split once, without globbing; used as "${CURL_ARR[@]}"
 SCRIPT_NAME="wordpress-xss2shell-check.sh"
-SCRIPT_VERSION="1.1.1"
-SCRIPT_DATE="2026-11-29"
+SCRIPT_VERSION="1.1.3"
+SCRIPT_DATE="2026-12-12"
 SELF="$0"
 # one private temp file (mode 0600, from mktemp) for HTTP response bodies; removed on every exit path
 P2S_TMP=""
@@ -108,7 +108,7 @@ while (($#)); do
     esac
 done
 set -- "${_psf_a[@]+"${_psf_a[@]}"}"; unset _psf_a
-case "$_PSF_FMT" in text|jsonl) ;; *) echo "--output: unknown format '$_PSF_FMT' (text or jsonl; psf-report renders Markdown, HTML and PDF)" >&2; exit 2 ;; esac
+case "$_PSF_FMT" in text|jsonl) ;; *) echo "--output: unknown format '$_PSF_FMT' (text or jsonl; psf-report renders Markdown, HTML, and PDF)" >&2; exit 2 ;; esac
 _PSF_CMD=""; for _psf_x in "$@"; do [[ "$_psf_x" == -* ]] || { _PSF_CMD="$_psf_x"; break; }; done; unset _psf_x
 
 # A command that changes the host is refused in read-only mode, whatever else it is asked to do.
@@ -138,7 +138,7 @@ if [[ "$_PSF_FMT" == jsonl ]]; then
            esac ;;
     esac; unset _psf_d _psf_c _psf_g
 
-    _psf_s() {   # a JSON string: escapes, newlines kept, color codes and other control characters dropped
+    _psf_s() {   # a JSON string: escapes, newlines kept, color codes, and other control characters dropped
         local s="$1"
         while [[ "$s" =~ $'\e'\[[0-9\;]*[A-Za-z] ]]; do s="${s/"${BASH_REMATCH[0]}"/}"; done
         s="${s//\\/\\\\}"; s="${s//\"/\\\"}"; s="${s//$'\n'/\\n}"; s="${s//$'\r'/}"; s="${s//$'\t'/\\t}"

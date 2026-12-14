@@ -21,9 +21,9 @@
 # code execution.
 #
 # SOURCES AND WHAT IS NOT SETTLED.
-#   - CVE-2026-119568 was published on 30 October 2026. The VulnCheck advisory
+#   - CVE-2026-119568 was published on Oct. 30, 2026. The VulnCheck advisory
 #     scores it 9.1 Critical (CVSS v4, attack complexity high). The researcher
-#     (Abraxas Labs, 12 October 2026) scored it 7.4 High (CVSS v3.1) and reproduced
+#     (Abraxas Labs, Oct. 12, 2026) scored it 7.4 High (CVSS v3.1) and reproduced
 #     it on the official 3.0.5 tarball in a lab. The CVE text names
 #     ssl_data_accept(); the researcher's write-up names ssl_accept() in ssl.c.
 #     They describe the same missing check.
@@ -94,7 +94,7 @@
 #                    loosened, and every file is copied first (rollback restores it).
 #                    Options (the first six come from the common vsftpd hardening
 #                    guides):
-#                      --baseline       --logging, --limits and --tls together
+#                      --baseline       --logging, --limits, and --tls together
 #                      --logging        xferlog_enable=YES
 #                      --limits         standalone only: max_clients=50 and
 #                                       max_per_ip=5 (a generic suggestion from a
@@ -133,7 +133,7 @@
 #   STATE_DIR=/var/lib/psf-security-patches/vsftpd           where mitigate keeps its
 #                    backups and manifest
 # Two CVEs are covered. CVE-2026-119568 (FTPS data channel hijack, through 3.0.5, no
-# fixed upstream release; CISA SSVC on 30 October 2026: exploitation none, automatable
+# fixed upstream release; CISA SSVC on Oct. 30, 2026: exploitation none, automatable
 # no, technical impact total; not in the KEV catalog). CVE-2025-14242 (authenticated
 # denial of service, integer overflow in ls parameter parsing reached through STAT,
 # CVSS 6.5): Red Hat lists its own vsftpd packages as affected and fixed them in
@@ -153,8 +153,8 @@
 set -uo pipefail
 
 SCRIPT_NAME="vsftpd-ftps-ticket-check.sh"
-SCRIPT_VERSION="1.2.1"
-SCRIPT_DATE="2026-11-29"
+SCRIPT_VERSION="1.2.2"
+SCRIPT_DATE="2026-12-12"
 SELF="$0"
 STATE_DIR="${STATE_DIR:-/var/lib/psf-security-patches/vsftpd}"
 CVE="CVE-2026-119568"
@@ -195,7 +195,7 @@ while (($#)); do
     esac
 done
 set -- "${_psf_a[@]+"${_psf_a[@]}"}"; unset _psf_a
-case "$_PSF_FMT" in text|jsonl) ;; *) echo "--output: unknown format '$_PSF_FMT' (text or jsonl; psf-report renders Markdown, HTML and PDF)" >&2; exit 2 ;; esac
+case "$_PSF_FMT" in text|jsonl) ;; *) echo "--output: unknown format '$_PSF_FMT' (text or jsonl; psf-report renders Markdown, HTML, and PDF)" >&2; exit 2 ;; esac
 _PSF_CMD=""; for _psf_x in "$@"; do [[ "$_psf_x" == -* ]] || { _PSF_CMD="$_psf_x"; break; }; done; unset _psf_x
 
 # A command that changes the host is refused in read-only mode, whatever else it is asked to do.
@@ -225,7 +225,7 @@ if [[ "$_PSF_FMT" == jsonl ]]; then
            esac ;;
     esac; unset _psf_d _psf_c _psf_g
 
-    _psf_s() {   # a JSON string: escapes, newlines kept, color codes and other control characters dropped
+    _psf_s() {   # a JSON string: escapes, newlines kept, color codes, and other control characters dropped
         local s="$1"
         while [[ "$s" =~ $'\e'\[[0-9\;]*[A-Za-z] ]]; do s="${s/"${BASH_REMATCH[0]}"/}"; done
         s="${s//\\/\\\\}"; s="${s//\"/\\\"}"; s="${s//$'\n'/\\n}"; s="${s//$'\r'/}"; s="${s//$'\t'/\\t}"
@@ -537,7 +537,7 @@ cmd_check() {
             if ver_lt "$n" "3.0.6"; then
                 bad "vsftpd ${raw} is in the affected range of ${CVE} (through 3.0.5)"
             else
-                ok "vsftpd ${raw} is newer than 3.0.5, outside the range of ${CVE} as published on 30 October 2026"
+                ok "vsftpd ${raw} is newer than 3.0.5, outside the range of ${CVE} as published on Oct. 30, 2026"
                 inf "install the upstream release that fixes it when it is published: https://security.appspot.com/vsftpd.html"
                 affected=0
             fi
@@ -981,6 +981,10 @@ lock_for_change() {
     command -v flock >/dev/null 2>&1 || return 0
     lk_dir="${STATE_DIR:-/var/lib/psf-security-patches/${SCRIPT_NAME%.sh}}"
     { mkdir -p "$lk_dir" && [[ -w "$lk_dir" ]]; } 2>/dev/null || return 0
+    if [[ "${_PSF_FMT:-}" == jsonl ]]; then   # --output jsonl: take the lock in this run, so its records are kept
+        { exec {lk_rc}>>"$lk_dir/.lock" && flock -w "${PSF_LOCK_WAIT:-30}" "$lk_rc"; } 2>/dev/null || die "another run of ${SCRIPT_NAME} that changes this host is still in progress after ${PSF_LOCK_WAIT:-30} seconds (lock: $lk_dir/.lock): wait for it to finish, then run it again"
+        PSF_LOCK_HELD=1; return 0
+    fi
     lk_rc=0; PSF_LOCK_HELD=1 flock -o -E 99 -w "${PSF_LOCK_WAIT:-30}" "$lk_dir/.lock" "${BASH:-bash}" "$0" "$@" || lk_rc=$?   # || keeps set -e from stopping here
     [[ $lk_rc -eq 99 ]] && die "another run of ${SCRIPT_NAME} that changes this host is still in progress after ${PSF_LOCK_WAIT:-30} seconds (lock: $lk_dir/.lock): wait for it to finish, then run it again"
     exit "$lk_rc"

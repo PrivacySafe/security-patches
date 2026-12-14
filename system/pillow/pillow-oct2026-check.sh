@@ -9,13 +9,13 @@
 # https://privacysafe.foundation
 # Help and documentation: https://privacysafe.app/docs/security-patches/system/pillow/
 #
-# Pillow 13.0.0 (announced 21 October 2026) fixes a long list of memory-safety and
+# Pillow 13.0.0 (announced Oct. 21, 2026) fixes a long list of memory-safety and
 # parsing bugs in the most widely installed Python imaging library. Two of
 # them are covered here.
 #
 #   CVE-2026-96639  Multi-frame loaders can keep an allocation made for a narrow
 #                   frame mode while a later frame of the same size switches to
-#                   wider RGB or CMYK data. Crafted PSD, MPO, DCX or MIC files
+#                   wider RGB or CMYK data. Crafted PSD, MPO, DCX, or MIC files
 #                   then write past the allocation. The MPO path can also read
 #                   out of bounds and, in demonstrated runtime-specific cases,
 #                   run commands. Affected: 11.0.0 up to 13.0.0.
@@ -27,7 +27,7 @@
 #                   the referenced text file. Affected: 2.6.0 up to 13.0.0.
 #
 # Pillow 13.0.0 fixed many more flaws than these two, and they reach far older
-# copies. Ubuntu backported 39 of them in USN-9064-1 (12 November 2026), down to
+# copies. Ubuntu backported 39 of them in USN-9064-1 (Nov. 12, 2026), down to
 # its 14.04 build of Pillow 2.3.0. Among them are heap writes that can run code:
 # CVE-2026-112393 (saving compressed TIFF), CVE-2026-112398 (FlashPix JPEG tiles)
 # and CVE-2026-112403 (JPEG draft scale). Every copy older than 13.0.0 is reported
@@ -62,8 +62,8 @@
 set -uo pipefail
 
 SCRIPT_NAME="pillow-oct2026-check.sh"
-SCRIPT_VERSION="1.2.1"
-SCRIPT_DATE="2026-11-29"
+SCRIPT_VERSION="1.2.2"
+SCRIPT_DATE="2026-12-12"
 SELF="$0"
 
 # ---------- common helpers (the same block is used in every check script) ----
@@ -97,7 +97,7 @@ while (($#)); do
     esac
 done
 set -- "${_psf_a[@]+"${_psf_a[@]}"}"; unset _psf_a
-case "$_PSF_FMT" in text|jsonl) ;; *) echo "--output: unknown format '$_PSF_FMT' (text or jsonl; psf-report renders Markdown, HTML and PDF)" >&2; exit 2 ;; esac
+case "$_PSF_FMT" in text|jsonl) ;; *) echo "--output: unknown format '$_PSF_FMT' (text or jsonl; psf-report renders Markdown, HTML, and PDF)" >&2; exit 2 ;; esac
 _PSF_CMD=""; for _psf_x in "$@"; do [[ "$_psf_x" == -* ]] || { _PSF_CMD="$_psf_x"; break; }; done; unset _psf_x
 
 # A command that changes the host is refused in read-only mode, whatever else it is asked to do.
@@ -127,7 +127,7 @@ if [[ "$_PSF_FMT" == jsonl ]]; then
            esac ;;
     esac; unset _psf_d _psf_c _psf_g
 
-    _psf_s() {   # a JSON string: escapes, newlines kept, color codes and other control characters dropped
+    _psf_s() {   # a JSON string: escapes, newlines kept, color codes, and other control characters dropped
         local s="$1"
         while [[ "$s" =~ $'\e'\[[0-9\;]*[A-Za-z] ]]; do s="${s/"${BASH_REMATCH[0]}"/}"; done
         s="${s//\\/\\\\}"; s="${s//\"/\\\"}"; s="${s//$'\n'/\\n}"; s="${s//$'\r'/}"; s="${s//$'\t'/\\t}"
@@ -308,7 +308,7 @@ affects_96639()  { ver_ge "$1" "11.0.0" && ver_lt "$1" "13.0.0"; }
 affects_112900() { ver_ge "$1" "2.6.0"  && ver_lt "$1" "13.0.0"; }
 # other 13.0.0 fixes that distributions list as reaching every older release (Ubuntu: back to 2.3.0)
 BATCH_CVES=(CVE-2026-112393 CVE-2026-112398 CVE-2026-112403)
-BATCH_TEXT="CVE-2026-112393, CVE-2026-112398 and CVE-2026-112403 (heap writes in the TIFF, FlashPix and JPEG code that can run code), also fixed in 13.0.0"
+BATCH_TEXT="CVE-2026-112393, CVE-2026-112398, and CVE-2026-112403 (heap writes in the TIFF, FlashPix, and JPEG code that can run code), also fixed in 13.0.0"
 
 GS_STATE=""
 gs_info() {
@@ -491,9 +491,9 @@ cmd_check() {
         info "No affected Pillow found (${found} copy or pin checked)"
     else
         warn "Affected Pillow found. Upgrade: pip install --upgrade 'Pillow>=13.0.0'  (check your Python version is supported by 13.x)"
-        inf "Protection for CVE-2026-96639: open untrusted files with an allowlist, Image.open(f, formats=['JPEG','PNG','GIF','WEBP']), which keeps PSD, MPO, DCX and MIC out."
+        inf "Protection for CVE-2026-96639: open untrusted files with an allowlist, Image.open(f, formats=['JPEG','PNG','GIF','WEBP']), which keeps PSD, MPO, DCX, and MIC out."
         inf "Protection for CVE-2026-112900: refuse EPS input, or refuse any filename that starts with '-' or '@' before it reaches Pillow, or remove Ghostscript."
-        inf "Distribution packages: Ubuntu shipped the 13.0.0 fixes in USN-9064-1 (12 November 2026) for every release back to 14.04 (Ubuntu Pro), and USN-9064-2 (16 November) fixes a regression the first update caused in resizing. Install both. Debian, Fedora and Red Hat publish their own advisories."
+        inf "Distribution packages: Ubuntu shipped the 13.0.0 fixes in USN-9064-1 (Nov. 12, 2026) for every release back to 14.04 (Ubuntu Pro), and USN-9064-2 (Nov. 16) fixes a regression the first update caused in resizing. Install both. Debian, Fedora, and Red Hat publish their own advisories."
         inf "Pillow 13.0.0 notes: https://github.com/python-pillow/Pillow/blob/main/docs/releasenotes/13.0.0.rst"
     fi
     return "$rc"

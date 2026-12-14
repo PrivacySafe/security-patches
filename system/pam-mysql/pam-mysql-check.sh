@@ -8,13 +8,13 @@
 # https://privacysafe.foundation
 # Help and documentation: https://privacysafe.app/docs/security-patches/system/pam-mysql/
 #
-# pam-mysql checks Linux logins against a MySQL table. When a service asks PAM to refuse
+# pam-mysql checks GNU/Linux logins against a MySQL table. When a service asks PAM to refuse
 # accounts with no password (PAM_DISALLOW_NULL_AUTHTOK, which sshd sets with its default
 # PermitEmptyPasswords no), pam-mysql does the opposite: anyone can log in, typing any password,
 # as an account whose stored password is NULL (0.8.x) or NULL or empty (the 1.0.0 betas). Every
-# release is affected. Debian fixed it on 19 November 2026 (Debian 12: 0.8.2-2+deb12u1, DLA-4919-1;
+# release is affected. Debian fixed it on Nov. 19, 2026 (Debian 12: 0.8.2-2+deb12u1, DLA-4919-1;
 # Debian 13: 0.8.2-2.1+deb13u1, DSA-6643-1), adding a nullok option that is off by default.
-# Ubuntu, Fedora, Gentoo and Debian testing had no fix on 21 November. Do NOT set
+# Ubuntu, Fedora, Gentoo, and Debian testing had no fix on Nov. 21. Do NOT set
 # PermitEmptyPasswords yes as a fix: that opens a different hole.
 #
 # Usage:
@@ -52,8 +52,8 @@
 set -uo pipefail
 
 SCRIPT_NAME="pam-mysql-check.sh"
-SCRIPT_VERSION="1.1.1"
-SCRIPT_DATE="2026-11-29"
+SCRIPT_VERSION="1.1.3"
+SCRIPT_DATE="2026-12-12"
 SELF="$0"
 CVE="CVE-2026-124749"
 PAM_DIR="${PAM_DIR:-/etc/pam.d}"
@@ -91,7 +91,7 @@ while (($#)); do
     esac
 done
 set -- "${_psf_a[@]+"${_psf_a[@]}"}"; unset _psf_a
-case "$_PSF_FMT" in text|jsonl) ;; *) echo "--output: unknown format '$_PSF_FMT' (text or jsonl; psf-report renders Markdown, HTML and PDF)" >&2; exit 2 ;; esac
+case "$_PSF_FMT" in text|jsonl) ;; *) echo "--output: unknown format '$_PSF_FMT' (text or jsonl; psf-report renders Markdown, HTML, and PDF)" >&2; exit 2 ;; esac
 _PSF_CMD=""; for _psf_x in "$@"; do [[ "$_psf_x" == -* ]] || { _PSF_CMD="$_psf_x"; break; }; done; unset _psf_x
 
 # A command that changes the host is refused in read-only mode, whatever else it is asked to do.
@@ -121,7 +121,7 @@ if [[ "$_PSF_FMT" == jsonl ]]; then
            esac ;;
     esac; unset _psf_d _psf_c _psf_g
 
-    _psf_s() {   # a JSON string: escapes, newlines kept, color codes and other control characters dropped
+    _psf_s() {   # a JSON string: escapes, newlines kept, color codes, and other control characters dropped
         local s="$1"
         while [[ "$s" =~ $'\e'\[[0-9\;]*[A-Za-z] ]]; do s="${s/"${BASH_REMATCH[0]}"/}"; done
         s="${s//\\/\\\\}"; s="${s//\"/\\\"}"; s="${s//$'\n'/\\n}"; s="${s//$'\r'/}"; s="${s//$'\t'/\\t}"
@@ -296,10 +296,10 @@ pkg_state() {   # -> "<rc>|<text>": 0 fixed, 1 not fixed, 2 unknown
         codename="$(sed -nE 's/^VERSION_CODENAME=//p' "$OS_RELEASE_FILE" 2>/dev/null)"
         case "$codename" in bookworm) fixed="0.8.2-2+deb12u1" ;; trixie) fixed="0.8.2-2.1+deb13u1" ;; *) fixed="" ;; esac
         if [[ -n "$fixed" ]] && have dpkg && dpkg --compare-versions "$v" ge "$fixed"; then echo "0|libpam-mysql ${v} (fixed: ${fixed} or later, with the new nullok option off)"; return; fi
-        if [[ -z "$fixed" ]]; then echo "1|libpam-mysql ${v}: ${codename:-this release} has no fixed package as of 21 November 2026"; return; fi
+        if [[ -z "$fixed" ]]; then echo "1|libpam-mysql ${v}: ${codename:-this release} has no fixed package as of Nov. 21, 2026"; return; fi
         echo "1|libpam-mysql ${v} is before ${fixed}"; return
     fi
-    if have rpm && rpm -q pam_mysql >/dev/null 2>&1; then echo "1|$(rpm -q pam_mysql): no fixed Fedora or RHEL package as of 21 November 2026"; return; fi
+    if have rpm && rpm -q pam_mysql >/dev/null 2>&1; then echo "1|$(rpm -q pam_mysql): no fixed Fedora or RHEL package as of Nov. 21, 2026"; return; fi
     echo "2|the pam-mysql package version could not be read (built from source?): every released version is affected"
 }
 mysql_client() { if have mysql; then echo mysql; elif have mariadb; then echo mariadb; fi; }

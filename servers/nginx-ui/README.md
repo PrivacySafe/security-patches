@@ -8,7 +8,7 @@ Part of the [PrivacySafe Security Patches](../../README.md) collection.
 
 **Script:** [`servers/nginx-ui/nginx-ui-check.sh`](nginx-ui-check.sh)
 
-nginx-ui is a web interface for managing nginx. Its security control, `ValidateConfigFile`, refuses configuration that contains directives able to run code or raise privileges: `load_module` of the njs or Perl modules, `js_import`, `js_content`, `perl_*`, and `user root`. Four advisories published on 12 October 2026 describe ways around that control for a logged-in user. Where nginx loads the njs, Perl or Lua module, which the official Docker image does, the injected configuration runs code in the nginx worker.
+nginx-ui is a web interface for managing nginx. Its security control, `ValidateConfigFile`, refuses configuration that contains directives able to run code or raise privileges: `load_module` of the njs or Perl modules, `js_import`, `js_content`, `perl_*`, and `user root`. Four advisories published on Oct. 12, 2026 describe ways around that control for a logged-in user. Where nginx loads the njs, Perl or Lua module, which the official Docker image does, the injected configuration runs code in the nginx worker.
 
 | CVE | CVSS | What |
 |---|---|---|
@@ -86,24 +86,24 @@ Review nginx configuration written since the exposure for restricted directives 
 
 ## ⚠️ Important notice
 
-These scripts are used on our production systems and undergo testing, but they may require adaptation for other environments. Review the source code before running any script, test changes in a non-production environment where possible, and maintain current backups. This software is provided without warranty.
+We test these scripts and use them on our production systems, but they may require adaptation for other environments. Review the source code before running a script, test changes outside production where possible, and maintain current backups. This software is provided without warranty.
 
 ## 🏛️ Support PrivacySafe Foundation
 
 [PrivacySafe Foundation](https://privacysafe.foundation) is a 501(c)(3) nonprofit public charity supporting Free/Libre and Open Source Software (FLOSS), cybersecurity education, decentralized technology, documentation, standards work, and public-interest privacy and security research.
 
-Security work doesn't stop when a disclosure drops at midnight. If this repository helped you protect your users, please help us keep doing it:
+Security work continues long after a vulnerability is disclosed. If this repository has helped you protect your users, please support our work:
 
 * **[Donate directly to the Foundation](https://privacysafe.foundation)**
 * [Open Collective](https://opencollective.com/privacysafe)
 * [Ko-fi](https://ko-fi.com/R6R1194HN7)
 * [Liberapay](https://liberapay.com/PrivacySafe/donate)
 
-The Foundation website provides options for card donations, PayPal/Venmo, cryptocurrency, checks, and other forms of support. Donations are often tax-deductible in the USA. Federal EIN: 41-5237617.
+The Foundation website accepts donations by card, PayPal, Venmo, cryptocurrency, check, and other methods. Donations may be tax-deductible in the U.S. Federal EIN: 41-5237617.
 
 ## 🤝 Contributing
 
-Found a bug in a script, or have a mitigation that belongs here? Please fork and submit a focused pull request.
+If you find a bug or have a mitigation to contribute, please fork the repository and submit a focused pull request.
 
 ⚠️ **Do not report unpatched vulnerabilities in a public issue.** Follow our [security policy](../../SECURITY.md) instead. Never send sensitive information through ordinary direct messages or unencrypted email.
 

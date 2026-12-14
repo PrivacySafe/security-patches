@@ -2,13 +2,13 @@
 # SPDX-License-Identifier: CC0-1.0
 # =============================================================================
 # BTCPay Server November 2026: check, recover, preserve, hunt, harden, tor  (v1)
-# No CVE (hot wallet thefts on BTCPay Server 2.4.1 and earlier, 1 November 2026)
+# No CVE (hot wallet thefts on BTCPay Server 2.4.1 and earlier, Nov. 1, 2026)
 #
 # If this software is helpful, consider a donation to our 501c3 nonprofit:
 # https://privacysafe.foundation
 # Help and documentation: https://privacysafe.app/docs/security-patches/web-apps/btcpayserver/
 #
-# On 1 November 2026 the BTCPay Server project reported Bitcoin and Litecoin
+# On Nov. 1, 2026 the BTCPay Server project reported Bitcoin and Litecoin
 # stolen from hot wallets on servers running 2.4.1 or earlier. It says the
 # attackers used a different method against the flaw that 2.4.2 fixed in
 # August, and that it has seen no impact on servers that were already on
@@ -49,15 +49,15 @@
 set -uo pipefail
 
 SCRIPT_NAME="btcpayserver-nov2026-check.sh"
-SCRIPT_VERSION="1.4.1"
-SCRIPT_DATE="2026-11-29"
+SCRIPT_VERSION="1.4.2"
+SCRIPT_DATE="2026-12-12"
 NEWEST="2.4.7"                      # newest release at the time of writing
 WARNED_AT="2026-11-01T22:25:00Z"    # the project's warning to operators
 LOG_TAIL="${LOG_TAIL:-200000}"
 SCAN_CONTAINERS="${SCAN_CONTAINERS:-1}"
 PROFILE_FILE="${BTCPAY_FRAGMENTS_PROFILE:-/etc/profile.d/btcpay-env.sh}"
 
-# Destination addresses the project lists as "identified in the incident reports" (post of 2 November 2026).
+# Destination addresses the project lists as "identified in the incident reports" (post of Nov. 2, 2026).
 # The project says some activity at them predates the thefts, so they are indicators, not a confirmed total.
 IOC_ADDRESSES=(
     "bc1p0f7wmcnesrapznymf9ljdn04pudgmh96sqtrm9vmgqxdh666fh8qvn63r7"
@@ -106,7 +106,7 @@ while (($#)); do
     esac
 done
 set -- "${_psf_a[@]+"${_psf_a[@]}"}"; unset _psf_a
-case "$_PSF_FMT" in text|jsonl) ;; *) echo "--output: unknown format '$_PSF_FMT' (text or jsonl; psf-report renders Markdown, HTML and PDF)" >&2; exit 2 ;; esac
+case "$_PSF_FMT" in text|jsonl) ;; *) echo "--output: unknown format '$_PSF_FMT' (text or jsonl; psf-report renders Markdown, HTML, and PDF)" >&2; exit 2 ;; esac
 _PSF_CMD=""; for _psf_x in "$@"; do [[ "$_psf_x" == -* ]] || { _PSF_CMD="$_psf_x"; break; }; done; unset _psf_x
 
 # A command that changes the host is refused in read-only mode, whatever else it is asked to do.
@@ -136,7 +136,7 @@ if [[ "$_PSF_FMT" == jsonl ]]; then
            esac ;;
     esac; unset _psf_d _psf_c _psf_g
 
-    _psf_s() {   # a JSON string: escapes, newlines kept, color codes and other control characters dropped
+    _psf_s() {   # a JSON string: escapes, newlines kept, color codes, and other control characters dropped
         local s="$1"
         while [[ "$s" =~ $'\e'\[[0-9\;]*[A-Za-z] ]]; do s="${s/"${BASH_REMATCH[0]}"/}"; done
         s="${s//\\/\\\\}"; s="${s//\"/\\\"}"; s="${s//$'\n'/\\n}"; s="${s//$'\r'/}"; s="${s//$'\t'/\\t}"
@@ -286,7 +286,7 @@ root_note() {
 
 banner() {
     printf '%s %s (%s) - %s on %s at %s\n' "$SCRIPT_NAME" "$SCRIPT_VERSION" "$SCRIPT_DATE" "$1" "$(hostname 2>/dev/null || echo '?')" "$(date -u +%FT%TZ)"
-    printf 'No CVE (hot wallet thefts on BTCPay Server 2.4.1 and earlier, 1 November 2026)\n'
+    printf 'No CVE (hot wallet thefts on BTCPay Server 2.4.1 and earlier, Nov. 1, 2026)\n'
 }
 
 verdict() {
@@ -307,12 +307,12 @@ verdict() {
 print_help() {
     cat <<'USAGE'
 BTCPay Server November 2026: check, recover, preserve, hunt, harden, tor  (v1)
-No CVE (hot wallet thefts on BTCPay Server 2.4.1 and earlier, 1 November 2026)
+No CVE (hot wallet thefts on BTCPay Server 2.4.1 and earlier, Nov. 1, 2026)
 
 If this software is helpful, consider a donation to our 501c3 nonprofit:
 https://privacysafe.foundation
 
-On 1 November 2026 the BTCPay Server project reported Bitcoin and Litecoin
+On Nov. 1, 2026 the BTCPay Server project reported Bitcoin and Litecoin
 stolen from hot wallets on servers running 2.4.1 or earlier. It says the
 attackers used a different method against the flaw that 2.4.2 fixed in
 August, and that it has seen no impact on servers that were already on
@@ -448,7 +448,7 @@ is_btcpay_image() {
     [[ "$base" == btcpayserver/btcpayserver || "$base" == */btcpayserver/btcpayserver ]]
 }
 
-ADVICE_MSG="Treat a host that ran 2.4.1 or earlier as untrusted, even if no theft was noticed and even if it was updated after the project's 1 November warning: updating cannot remove access an attacker may already have, and an unchanged balance does not rule out an earlier attack. The project's steps: (1) create a NEW wallet with a NEW seed on a trusted device and sweep any remaining hot-wallet funds into it; reusing the old seed leaves funds at risk. (2) Take the old server offline and keep its logs and transaction records. (3) Provision a FRESH server, install the latest release from trusted sources and connect the new wallet; do not restore the whole old server onto it. (4) From a trusted device, replace the credentials the old server could reach: hosting, SSH, application, API and Lightning, and never enter new ones on the old machine. Wallets whose spending keys are held off the server, including hardware wallets, were not affected. If your hosting provider took the instance offline, ask it for help moving to a fresh VM. To report a loss or unauthorized activity: security@btcpayserver.org, with the version you ran, when you noticed, and public transaction IDs and addresses. Never send seeds, keys or passwords. Update the new host to $NEWEST. Run recover for the plan on this host and preserve to save the evidence first."
+ADVICE_MSG="Treat a host that ran 2.4.1 or earlier as untrusted, even if no theft was noticed and even if it was updated after the project's Nov. 1 warning: updating cannot remove access an attacker may already have, and an unchanged balance does not rule out an earlier attack. The project's steps: (1) create a NEW wallet with a NEW seed on a trusted device and sweep any remaining hot-wallet funds into it; reusing the old seed leaves funds at risk. (2) Take the old server offline and keep its logs and transaction records. (3) Provision a FRESH server, install the latest release from trusted sources and connect the new wallet; do not restore the whole old server onto it. (4) From a trusted device, replace the credentials the old server could reach: hosting, SSH, application, API and Lightning, and never enter new ones on the old machine. Wallets whose spending keys are held off the server, including hardware wallets, were not affected. If your hosting provider took the instance offline, ask it for help moving to a fresh VM. To report a loss or unauthorized activity: security@btcpayserver.org, with the version you ran, when you noticed, and public transaction IDs and addresses. Never send seeds, keys or passwords. Update the new host to $NEWEST. Run recover for the plan on this host and preserve to save the evidence first."
 
 advice_short() {
     if [ "$JSON" -eq 1 ]; then printf 'ADVICE  %s\n' "This host ran 2.4.1 or earlier. The project's advice is a fresh server and a new wallet, not an update. Run recover for the plan."; return; fi
@@ -460,7 +460,7 @@ advice_block() {
     cat <<ADV
 
       Treat a host that ran 2.4.1 or earlier as untrusted, even if no theft
-      was noticed and even if it was updated after the project's 1 November
+      was noticed and even if it was updated after the project's Nov. 1
       warning. Updating cannot remove access an attacker may already have,
       and an unchanged balance does not rule out an earlier attack.
 
@@ -473,7 +473,7 @@ advice_block() {
            trusted sources, and connect the new wallet. Do not restore
            the whole old server onto it.
         4. From a trusted device, replace the credentials the old server
-           could reach: hosting, SSH, application, API and Lightning.
+           could reach: hosting, SSH, application, API, and Lightning.
            Never enter new ones on the old machine.
 
       Wallets whose spending keys are held off the server, including
@@ -542,7 +542,7 @@ created_note() {
     warned=$(date -u -d "$WARNED_AT" +%s)
     if [ "$ts" -gt "$warned" ]; then
         CREATED_AFTER=1; CREATED_LINES+=("$name created $(date -u -d "@$ts" +%Y-%m-%dT%H:%M)Z")
-        caution "container $name was created $(date -u -d "@$ts" +%Y-%m-%dT%H:%M) UTC, after the project's warning of 1 November. If this host ran 2.4.1 or earlier and was updated after the warning, the project still recommends a fresh server and a new wallet. If it was already on 2.4.2 or later when the warning went out, the project has seen no impact."
+        caution "container $name was created $(date -u -d "@$ts" +%Y-%m-%dT%H:%M) UTC, after the project's warning of Nov. 1. If this host ran 2.4.1 or earlier and was updated after the warning, the project still recommends a fresh server and a new wallet. If it was already on 2.4.2 or later when the warning went out, the project has seen no impact."
         [ "$IN_RECOVER" -eq 1 ] || tip "$SCRIPT_NAME recover"
     fi
 }
@@ -757,7 +757,7 @@ hunt_stream() {
             fi
     done
     if [ "${2:-}" = lnd ] && printf '%s\n' "$data" | LC_ALL=C grep -aqi 'invalid passphrase'; then
-        caution "$label: LND logged 'invalid passphrase'. The project says some Docker nodes were left locked after updates on 11 to 14 September, so this is often that and not an attack. It can also follow a wrong-password or probe attempt on the unauthenticated routes. Read the LND and web logs around it. Recovery guide: $URL_LOCKED"
+        caution "$label: LND logged 'invalid passphrase'. The project says some Docker nodes were left locked after updates on Sept. 11 to 14, so this is often that and not an attack. It can also follow a wrong-password or probe attempt on the unauthenticated routes. Read the LND and web logs around it. Recovery guide: $URL_LOCKED"
     fi
 }
 
@@ -913,7 +913,7 @@ harden_ports() {
         esac
     done < <(listeners)
     [ "$shown" -eq 0 ] && inf "No network-reachable listeners were reported (or this user cannot see them; run as root)."
-    inf "The default Docker stack publishes only 80, 443 and the Lightning peer port when Lightning is enabled."
+    inf "The default Docker stack publishes only 80, 443, and the Lightning peer port when Lightning is enabled."
 }
 
 harden_fragments() {
@@ -957,7 +957,7 @@ harden_retired() {
             flagged=1
             case "$f" in
                 opt-add-fireflyiii) reason="reuses a fixed application encryption key across every deployment that enables it" ;;
-                opt-add-tallycoin-connect) reason="exposes LND administrative credentials to Tallycoin, which shut down on 1 June 2024" ;;
+                opt-add-tallycoin-connect) reason="exposes LND administrative credentials to Tallycoin, which shut down on June 1, 2024" ;;
                 opt-add-joinmarket) reason="ships a hardcoded RPC password shared by every deployment that enables it" ;;
                 opt-add-chatwoot) reason="pins Chatwoot v1.7.0 and Redis 5.0.2, both years out of date, and does not persist attachment storage" ;;
                 opt-add-bluewallet-lndhub) reason="BlueWallet sunset its hosted Lndhub service" ;;
@@ -986,9 +986,9 @@ harden_retired() {
                 btg) flagged=1; caution "BTCPAYGEN_CRYPTOS includes btg (Bitcoin Gold): removed in 2.4.5; its LND integration used an unpinned 'latest' image from a stale fork." ;;
                 via) flagged=1; caution "BTCPAYGEN_CRYPTOS includes via (Viacoin): removed in 2.4.5, no current verified Docker build path." ;;
                 eth) flagged=1; inf "BTCPAYGEN_CRYPTOS includes eth: the old Ethereum fragment was removed in 2.4.5 (BTCPay Server does not natively support ETH/ERC-20; that needs a plugin)." ;;
-                ftc) inf "BTCPAYGEN_CRYPTOS includes ftc (Feathercoin): kept for now, several releases behind upstream. The project may remove it after 24 January 2027 without an active maintainer." ;;
-                grs) inf "BTCPAYGEN_CRYPTOS includes grs (Groestlcoin): kept for now, its Lightning integrations are substantially outdated. The project may remove it after 24 January 2027 without an active maintainer." ;;
-                mona) inf "BTCPAYGEN_CRYPTOS includes mona (Monacoin): kept for now, trails upstream. The project may remove it after 24 January 2027 without an active maintainer." ;;
+                ftc) inf "BTCPAYGEN_CRYPTOS includes ftc (Feathercoin): kept for now, several releases behind upstream. The project may remove it after Jan. 24, 2027 without an active maintainer." ;;
+                grs) inf "BTCPAYGEN_CRYPTOS includes grs (Groestlcoin): kept for now, its Lightning integrations are substantially outdated. The project may remove it after Jan. 24, 2027 without an active maintainer." ;;
+                mona) inf "BTCPAYGEN_CRYPTOS includes mona (Monacoin): kept for now, trails upstream. The project may remove it after Jan. 24, 2027 without an active maintainer." ;;
             esac
         done
     fi
@@ -1062,7 +1062,7 @@ MANUAL_STEPS=(
     "Backups. Run btcpay-backup.sh (it stops the stack while it runs), keep the archive off the host and encrypted, and test a restore. A static channel backup is not the channel state: read the backup guide before relying on it."
     "Updates. Watch the project's announcements, update promptly, and confirm the version string in the page footer afterwards."
     "Firewall. Default deny inbound. Allow 80 and 443, the Lightning peer port if you use Lightning, and SSH from your own addresses only."
-    "Monitoring. Alert on new administrator logins, new API keys, new store users and unexpected outbound transactions."
+    "Monitoring. Alert on new administrator logins, new API keys, new store users, and unexpected outbound transactions."
 )
 
 harden_manual() {
@@ -1343,7 +1343,7 @@ update_history_report() {
         inf "No update records were found. btcpay-update.sh keeps its five newest log archives in btcpay-update-logs."
     fi
     if [ "$UPDATED_AFTER" -eq 1 ]; then
-        caution "An update ran after the project's warning (22:25 UTC on 1 November). If this host was on 2.4.1 or earlier before it, the project still recommends a fresh server and a new wallet. If it was already on 2.4.2 or later, the project has seen no impact."
+        caution "An update ran after the project's warning (22:25 UTC on Nov. 1). If this host was on 2.4.1 or earlier before it, the project still recommends a fresh server and a new wallet. If it was already on 2.4.2 or later, the project has seen no impact."
         [ "$IN_RECOVER" -eq 1 ] || tip "$SCRIPT_NAME recover"
     fi
 }
@@ -1560,7 +1560,7 @@ cmd_recover() {
         report_block
     elif [ "$CREATED_AFTER" -eq 1 ] || [ "$UPDATED_AFTER" -eq 1 ]; then
         caution "The version is fixed, but this host was updated, or a container was created, after the project's warning. Decide which of these is true."
-        inf "Already on 2.4.2 or later when the warning went out (22:25 UTC on 1 November): the project has seen no impact on those servers. Update to $NEWEST if you are behind, then run '$SCRIPT_NAME harden'."
+        inf "Already on 2.4.2 or later when the warning went out (22:25 UTC on Nov. 1): the project has seen no impact on those servers. Update to $NEWEST if you are behind, then run '$SCRIPT_NAME harden'."
         inf "On 2.4.1 or earlier, or you do not know: follow the plan below. This also applies if you updated after the warning."
         host_access_review
         step "Plan"
@@ -1577,7 +1577,7 @@ cmd_recover() {
     else
         ok "Nothing in the version data says this host ran 2.4.1 or earlier. The project has seen no impact on servers that were on 2.4.2 or later when it warned."
         inf "An empty list of old images tells you little: btcpay-update.sh removes unused images by default."
-        inf "If you ran an older version at any time before 1 November 22:25 UTC and updated after it, treat the host as exposed and follow '$SCRIPT_NAME recover' on a copy of that history, or ask the project."
+        inf "If you ran an older version at any time before Nov. 1 22:25 UTC and updated after it, treat the host as exposed and follow '$SCRIPT_NAME recover' on a copy of that history, or ask the project."
         inf "Next: update if you are behind, then '$SCRIPT_NAME harden'."
         host_access_review
     fi
@@ -1865,6 +1865,10 @@ lock_for_change() {
     command -v flock >/dev/null 2>&1 || return 0
     lk_dir="${STATE_DIR:-/var/lib/psf-security-patches/${SCRIPT_NAME%.sh}}"
     { mkdir -p "$lk_dir" && [[ -w "$lk_dir" ]]; } 2>/dev/null || return 0
+    if [[ "${_PSF_FMT:-}" == jsonl ]]; then   # --output jsonl: take the lock in this run, so its records are kept
+        { exec {lk_rc}>>"$lk_dir/.lock" && flock -w "${PSF_LOCK_WAIT:-30}" "$lk_rc"; } 2>/dev/null || die "another run of ${SCRIPT_NAME} that changes this host is still in progress after ${PSF_LOCK_WAIT:-30} seconds (lock: $lk_dir/.lock): wait for it to finish, then run it again"
+        PSF_LOCK_HELD=1; return 0
+    fi
     lk_rc=0; PSF_LOCK_HELD=1 flock -o -E 99 -w "${PSF_LOCK_WAIT:-30}" "$lk_dir/.lock" "${BASH:-bash}" "$0" "$@" || lk_rc=$?   # || keeps set -e from stopping here
     [[ $lk_rc -eq 99 ]] && die "another run of ${SCRIPT_NAME} that changes this host is still in progress after ${PSF_LOCK_WAIT:-30} seconds (lock: $lk_dir/.lock): wait for it to finish, then run it again"
     exit "$lk_rc"

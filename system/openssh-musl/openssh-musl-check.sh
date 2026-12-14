@@ -4,12 +4,12 @@
 # OpenSSH password authentication bypass on musl Linux without PAM: check, hunt
 # and a reversible mitigation  (v1)
 # CVE-2026-123158
-# Reported 5 November 2026 by Ozgun Kultekin of Wakefield; advisories from
+# Reported Nov. 5, 2026 by Ozgun Kultekin of Wakefield; advisories from
 # Alpine Linux and the OpenSSH project the same day. CVE-2026-123158 was
 # assigned the same week, nicknamed "sshole" by the finder; CVSS 3.1 8.1
 # (High, not Critical, despite the name's resemblance to other "2Shell"-style
 # critical bugs in this collection). CISA added it to the Known Exploited
-# Vulnerabilities catalog on 9 November 2026 (due 12 November); multiple
+# Vulnerabilities catalog on Nov. 9, 2026 (due Nov. 12); multiple
 # independent reports describe exploitation attempts within hours of
 # disclosure, including one claim of a successful root compromise on an
 # Alpine honeypot via the passwordless doas path described below. The README
@@ -50,7 +50,7 @@
 # directly. A system using PAM with UsePAM yes, or glibc, or any non-Linux
 # system, is not affected: the bug is in musl's crypt(), not in OpenSSH.
 #
-# The fix is OpenSSH 10.6p2 (released 5 November 2026), which stops relying on
+# The fix is OpenSSH 10.6p2 (released Nov. 5, 2026), which stops relying on
 # the comparison in sshd itself and is safe even on an unpatched musl. Alpine
 # has published fixed openssh packages for every release still receiving
 # updates and several that no longer do (3.16 through edge; see the README).
@@ -118,8 +118,8 @@
 set -uo pipefail
 SELF="$0"
 SCRIPT_NAME="openssh-musl-check.sh"
-SCRIPT_VERSION="1.1.1"
-SCRIPT_DATE="2026-11-29"
+SCRIPT_VERSION="1.1.2"
+SCRIPT_DATE="2026-12-12"
 STATE_DIR="${STATE_DIR:-/var/lib/psf-security-patches/openssh-musl}"
 SSHD_CONFIG="${SSHD_CONFIG:-/etc/ssh/sshd_config}"
 SSHD_CONFIG_D="${SSHD_CONFIG_D:-/etc/ssh/sshd_config.d}"
@@ -157,7 +157,7 @@ while (($#)); do
     esac
 done
 set -- "${_psf_a[@]+"${_psf_a[@]}"}"; unset _psf_a
-case "$_PSF_FMT" in text|jsonl) ;; *) echo "--output: unknown format '$_PSF_FMT' (text or jsonl; psf-report renders Markdown, HTML and PDF)" >&2; exit 2 ;; esac
+case "$_PSF_FMT" in text|jsonl) ;; *) echo "--output: unknown format '$_PSF_FMT' (text or jsonl; psf-report renders Markdown, HTML, and PDF)" >&2; exit 2 ;; esac
 _PSF_CMD=""; for _psf_x in "$@"; do [[ "$_psf_x" == -* ]] || { _PSF_CMD="$_psf_x"; break; }; done; unset _psf_x
 
 # A command that changes the host is refused in read-only mode, whatever else it is asked to do.
@@ -187,7 +187,7 @@ if [[ "$_PSF_FMT" == jsonl ]]; then
            esac ;;
     esac; unset _psf_d _psf_c _psf_g
 
-    _psf_s() {   # a JSON string: escapes, newlines kept, color codes and other control characters dropped
+    _psf_s() {   # a JSON string: escapes, newlines kept, color codes, and other control characters dropped
         local s="$1"
         while [[ "$s" =~ $'\e'\[[0-9\;]*[A-Za-z] ]]; do s="${s/"${BASH_REMATCH[0]}"/}"; done
         s="${s//\\/\\\\}"; s="${s//\"/\\\"}"; s="${s//$'\n'/\\n}"; s="${s//$'\r'/}"; s="${s//$'\t'/\\t}"
@@ -312,7 +312,7 @@ case "$_PSF_CMD" in
         psf_refuse_change "$_PSF_CMD" ;;
 esac
 # ---------- end of structured output and read-only mode ----------
-# Nothing to check on this host: say so in a Verdict section, record "not applicable" and stop with exit 0.
+# Nothing to check on this host: say so in a Verdict section, record "not applicable", and stop with exit 0.
 na_exit() { psf_not_applicable "$1"; echo; echo "===== Verdict ====="; echo "[i] Not applicable: $1."; exit 0; }
 have()    { command -v "$1" >/dev/null 2>&1; }
 # Temporary files are registered here and removed when the script ends, however it ends.
@@ -698,6 +698,10 @@ lock_for_change() {
     command -v flock >/dev/null 2>&1 || return 0
     lk_dir="${STATE_DIR:-/var/lib/psf-security-patches/${SCRIPT_NAME%.sh}}"
     { mkdir -p "$lk_dir" && [[ -w "$lk_dir" ]]; } 2>/dev/null || return 0
+    if [[ "${_PSF_FMT:-}" == jsonl ]]; then   # --output jsonl: take the lock in this run, so its records are kept
+        { exec {lk_rc}>>"$lk_dir/.lock" && flock -w "${PSF_LOCK_WAIT:-30}" "$lk_rc"; } 2>/dev/null || die "another run of ${SCRIPT_NAME} that changes this host is still in progress after ${PSF_LOCK_WAIT:-30} seconds (lock: $lk_dir/.lock): wait for it to finish, then run it again"
+        PSF_LOCK_HELD=1; return 0
+    fi
     lk_rc=0; PSF_LOCK_HELD=1 flock -o -E 99 -w "${PSF_LOCK_WAIT:-30}" "$lk_dir/.lock" "${BASH:-bash}" "$0" "$@" || lk_rc=$?   # || keeps set -e from stopping here
     [[ $lk_rc -eq 99 ]] && die "another run of ${SCRIPT_NAME} that changes this host is still in progress after ${PSF_LOCK_WAIT:-30} seconds (lock: $lk_dir/.lock): wait for it to finish, then run it again"
     exit "$lk_rc"

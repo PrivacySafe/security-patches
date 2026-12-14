@@ -24,8 +24,8 @@
 #
 #   Affected: 8.0.0 through 8.1.11, 9.0.0 through 9.2.15, 10.0.0 through 10.1.4, 10.2.0
 #             (the magick plugin from 8.0.1)
-#   Fixed:    9.2.16, 10.1.5 and 10.2.1 (released 20 October 2026)
-#   Move to:  a fixed branch. 8.x, 9.0, 9.1 and 10.0 are end of life branches
+#   Fixed:    9.2.16, 10.1.5, and 10.2.1 (released Oct. 20, 2026)
+#   Move to:  a fixed branch. 8.x, 9.0, 9.1, and 10.0 are end of life branches
 #
 # Both flaws only matter when the plugin is LOADED. The script therefore reads the
 # configuration (plugin.config and the remap files) for magick.so and tsmemcache.so
@@ -35,9 +35,10 @@
 # The same release fixes thirteen other flaws (request smuggling, cache poisoning,
 # denial of service) that only the update fixes.
 #
-# This script is read-only. It finds traffic_server (PATH, usual locations and running
-# processes), reads its version from "traffic_server -V", reads the configuration
-# directory, and checks the owning package's changelog for a backported fix.
+# The script makes no changes to the host. It finds traffic_server (PATH, usual
+# locations and running processes), reads its version from "traffic_server -V",
+# reads the configuration directory, and checks the owning package's changelog
+# for a backported fix.
 #
 # Usage:
 #   ./trafficserver-check.sh [command] [PATH-TO-traffic_server ...]
@@ -60,8 +61,8 @@
 set -uo pipefail
 
 SCRIPT_NAME="trafficserver-check.sh"
-SCRIPT_VERSION="1.1.1"
-SCRIPT_DATE="2026-11-29"
+SCRIPT_VERSION="1.1.3"
+SCRIPT_DATE="2026-12-12"
 SELF="$0"
 
 # ---------- common helpers (the same block is used in every check script) ----
@@ -95,7 +96,7 @@ while (($#)); do
     esac
 done
 set -- "${_psf_a[@]+"${_psf_a[@]}"}"; unset _psf_a
-case "$_PSF_FMT" in text|jsonl) ;; *) echo "--output: unknown format '$_PSF_FMT' (text or jsonl; psf-report renders Markdown, HTML and PDF)" >&2; exit 2 ;; esac
+case "$_PSF_FMT" in text|jsonl) ;; *) echo "--output: unknown format '$_PSF_FMT' (text or jsonl; psf-report renders Markdown, HTML, and PDF)" >&2; exit 2 ;; esac
 _PSF_CMD=""; for _psf_x in "$@"; do [[ "$_psf_x" == -* ]] || { _PSF_CMD="$_psf_x"; break; }; done; unset _psf_x
 
 # A command that changes the host is refused in read-only mode, whatever else it is asked to do.
@@ -125,7 +126,7 @@ if [[ "$_PSF_FMT" == jsonl ]]; then
            esac ;;
     esac; unset _psf_d _psf_c _psf_g
 
-    _psf_s() {   # a JSON string: escapes, newlines kept, color codes and other control characters dropped
+    _psf_s() {   # a JSON string: escapes, newlines kept, color codes, and other control characters dropped
         local s="$1"
         while [[ "$s" =~ $'\e'\[[0-9\;]*[A-Za-z] ]]; do s="${s/"${BASH_REMATCH[0]}"/}"; done
         s="${s//\\/\\\\}"; s="${s//\"/\\\"}"; s="${s//$'\n'/\\n}"; s="${s//$'\r'/}"; s="${s//$'\t'/\\t}"
@@ -462,7 +463,7 @@ cmd_check_host() {
             fixed)   ok "Traffic Server ${ver} has the fix (9.2.16, 10.1.5, 10.2.1 or newer)"; continue ;;
             outside) caution "Traffic Server ${ver} is older than 8.0: outside the stated range of this CVE, but long end of life and not confirmed clear of other issues: update regardless"; rc=1; continue ;;
             unknown) caution "cannot parse version '${ver}'; treating it as not confirmed fixed"; rc=1; continue ;;
-            eol)     bad "Traffic Server ${ver} is on an end-of-life branch (8.x, 9.0, 9.1 or 10.0): in the affected range and Apache will not patch it. Move to 9.2.16, 10.1.5 or 10.2.1 or newer." ;;
+            eol)     bad "Traffic Server ${ver} is on an end-of-life branch (8.x, 9.0, 9.1, or 10.0): in the affected range and Apache will not patch it. Move to 9.2.16, 10.1.5 or 10.2.1 or newer." ;;
             vulnerable) bad "Traffic Server ${ver} is in the affected range (fixed in 9.2.16, 10.1.5 and 10.2.1)" ;;
         esac
         if distro_mentions "$b" CVE-2026-111813 CVE-2026-111811; then
@@ -507,7 +508,7 @@ cmd_check_host() {
     elif [[ $rc -eq 0 ]]; then
         info "No exposed Traffic Server found (${found} checked). An affected version without these two plugins still needs the update."
     else
-        warn "Exposed or unverifiable Traffic Server found. Upgrade to 9.2.16, 10.1.5 or 10.2.1 (or a distribution build that carries the fix)."
+        warn "Exposed or unverifiable Traffic Server found. Upgrade to 9.2.16, 10.1.5, or 10.2.1 (or a distribution build that carries the fix)."
         inf "PrivacySafe recommendation: remove magick.so and tsmemcache.so from plugin.config and the remap files and restart Traffic Server; neither plugin is enabled by default and both are experimental."
         inf "Advisory: https://trafficserver.apache.org/security-2026-10.html"
     fi
@@ -520,7 +521,7 @@ main() {
     case "$CMD" in -V|--version|version) echo "${SCRIPT_NAME} ${SCRIPT_VERSION} (${SCRIPT_DATE})"; exit 0 ;; esac
     case "$CMD" in -h|--help|help) print_help; exit 0 ;; esac
     echo "${SCRIPT_NAME} ${SCRIPT_VERSION} (${SCRIPT_DATE}) - ${CMD} on $(hostname 2>/dev/null || echo '?') at $(date -u +%FT%TZ)"
-    echo "CVE-2026-111813 and CVE-2026-111811; fixed in Apache Traffic Server 9.2.16, 10.1.5 and 10.2.1"
+    echo "CVE-2026-111813 and CVE-2026-111811; fixed in Apache Traffic Server 9.2.16, 10.1.5, and 10.2.1"
     case "$CMD" in
         check) cmd_check "$@" ;;
         *) die "Unknown command: ${CMD} (check|version)" ;;

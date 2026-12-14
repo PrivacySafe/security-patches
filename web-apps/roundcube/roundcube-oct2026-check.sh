@@ -8,7 +8,7 @@
 # https://privacysafe.foundation
 # Help and documentation: https://privacysafe.app/docs/security-patches/web-apps/roundcube/
 #
-# Roundcube released 1.6.20 (LTS) and 1.7.5 (mainline) on 19 October 2026. Both
+# Roundcube released 1.6.20 (LTS) and 1.7.5 (mainline) on Oct. 19, 2026. Both
 # carry the same 20 security fixes, the largest batch since 1.7.0: IMAP command
 # injection, four mail header injection flaws, XSS, SSRF, CSRF, an object
 # injection primitive in session handling and ImageMagick limit bypasses.
@@ -19,14 +19,14 @@
 # inline image). A header injection lets an attacker add or alter headers of an
 # outgoing message, which feeds phishing and mail forgery from a trusted host.
 #
-# A second, separate round followed on 9 November 2026: 1.6.21 (LTS) and 1.7.6
+# A second, separate round followed on Nov. 9, 2026: 1.6.21 (LTS) and 1.7.6
 # (mainline), 17 more fixes with no CVE numbers assigned to any of them. The
 # release notes name an open redirect through IMAP error recovery on an
 # attachment fetch, a fix so the Received header only ever carries a trusted
 # hostname and a forwarded IP taken from a trusted proxy, a managesieve bug
 # where a destructive filter action could run without the confirmation it
 # requires, and further CSRF, SSRF and injection fixes credited mostly to a
-# reporting group using the names Squirt1e, Atum, N0b0dy and Gh0u1L5, who have
+# reporting group using the names Squirt1e, Atum, N0b0dy, and Gh0u1L5, who have
 # reported several of the preceding rounds too. The project has said the 1.6
 # LTS branch, now four years old, will be retired, citing how error-prone its
 # own backports have become; no end date was given as of this release.
@@ -37,10 +37,11 @@
 # Roundcube is bundled by hosting panels. cPanel and Plesk ship their own copy
 # and update it with the panel, so the panel's changelog decides when it is safe.
 #
-# This script is read-only. It finds Roundcube installs, reads the version from
-# program/include/iniset.php, and can search web server logs for CRLF probing
-# of the _uid and _flag parameters (the IMAP injection that the same release
-# fixes), which is a sign someone has been testing your webmail.
+# The script makes no changes to the host. It finds Roundcube installs, reads
+# the version from program/include/iniset.php, and can search web server logs
+# for CRLF probing of the _uid and _flag parameters (the IMAP injection that
+# the same release fixes), which is a sign someone has been testing your
+# webmail.
 #
 # Usage:
 #   ./roundcube-oct2026-check.sh [command] [DIR ...]
@@ -67,8 +68,8 @@
 set -uo pipefail
 
 SCRIPT_NAME="roundcube-oct2026-check.sh"
-SCRIPT_VERSION="1.2.1"
-SCRIPT_DATE="2026-11-29"
+SCRIPT_VERSION="1.2.3"
+SCRIPT_DATE="2026-12-12"
 SELF="$0"
 
 # ---------- common helpers (the same block is used in every check script) ----
@@ -102,7 +103,7 @@ while (($#)); do
     esac
 done
 set -- "${_psf_a[@]+"${_psf_a[@]}"}"; unset _psf_a
-case "$_PSF_FMT" in text|jsonl) ;; *) echo "--output: unknown format '$_PSF_FMT' (text or jsonl; psf-report renders Markdown, HTML and PDF)" >&2; exit 2 ;; esac
+case "$_PSF_FMT" in text|jsonl) ;; *) echo "--output: unknown format '$_PSF_FMT' (text or jsonl; psf-report renders Markdown, HTML, and PDF)" >&2; exit 2 ;; esac
 _PSF_CMD=""; for _psf_x in "$@"; do [[ "$_psf_x" == -* ]] || { _PSF_CMD="$_psf_x"; break; }; done; unset _psf_x
 
 # A command that changes the host is refused in read-only mode, whatever else it is asked to do.
@@ -132,7 +133,7 @@ if [[ "$_PSF_FMT" == jsonl ]]; then
            esac ;;
     esac; unset _psf_d _psf_c _psf_g
 
-    _psf_s() {   # a JSON string: escapes, newlines kept, color codes and other control characters dropped
+    _psf_s() {   # a JSON string: escapes, newlines kept, color codes, and other control characters dropped
         local s="$1"
         while [[ "$s" =~ $'\e'\[[0-9\;]*[A-Za-z] ]]; do s="${s/"${BASH_REMATCH[0]}"/}"; done
         s="${s//\\/\\\\}"; s="${s//\"/\\\"}"; s="${s//$'\n'/\\n}"; s="${s//$'\r'/}"; s="${s//$'\t'/\\t}"

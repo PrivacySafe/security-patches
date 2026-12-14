@@ -8,7 +8,7 @@ Part of the [PrivacySafe Security Patches](../../README.md) collection.
 
 **Script:** [`web-apps/wordpress-upgrade/wordpress-upgrade-check.sh`](wordpress-upgrade-check.sh)
 
-CVE-2026-119977 is a race condition in the way WordPress applies a core update (CWE-367). While a full-package update runs, the new release is unpacked into a folder under `wp-content/upgrade/`, and on most servers that folder can be reached over HTTP. The unpacked copy is a second WordPress with its own `setup-config.php` installer. It cannot see the live `wp-config.php`, so it offers to set itself up, and anyone on the network can finish that setup during the update. The updater then copies the `wp-config.php` that was just written over the live one. The site now connects to the attacker's database, the attacker creates the first administrator, and uploading a plugin runs PHP as the web server user. WordPress 7.1.4 fixed it on 28 October 2026, and CISA added it to its Known Exploited Vulnerabilities catalog on 3 November 2026.
+CVE-2026-119977 is a race condition in the way WordPress applies a core update (CWE-367). While a full-package update runs, the new release is unpacked into a folder under `wp-content/upgrade/`, and on most servers that folder can be reached over HTTP. The unpacked copy is a second WordPress with its own `setup-config.php` installer. It cannot see the live `wp-config.php`, so it offers to set itself up, and anyone on the network can finish that setup during the update. The updater then copies the `wp-config.php` that was just written over the live one. The site now connects to the attacker's database, the attacker creates the first administrator, and uploading a plugin runs PHP as the web server user. WordPress 7.1.4 fixed it on Oct. 28, 2026, and CISA added it to its Known Exploited Vulnerabilities catalog on Nov. 3, 2026.
 
 | | |
 |---|---|
@@ -16,13 +16,13 @@ CVE-2026-119977 is a race condition in the way WordPress applies a core update (
 | Severity | 8.1 High (CVSS 3.1, the CVE Numbering Authority, Wordfence). The WordPress project rates it low |
 | Authentication | None. It needs a core update to be running, which is seconds on most sites, and a staging folder that the web server serves |
 | Affected | WordPress 4.7.0 through 7.1.3, on every branch (the CVE record). The researcher reports the same updater behavior since 2.7 and no fix for 4.6 and older |
-| Fixed | 7.1.4 and the matching branch releases, listed below, all dated 28 October 2026 |
-| Exploited | Yes (CISA KEV, 3 November 2026). Wordfence recorded more than 18,500 requests for staged installer paths in the first 21 hours |
+| Fixed | 7.1.4 and the matching branch releases, listed below, all dated Oct. 28, 2026 |
+| Exploited | Yes (CISA KEV, Nov. 3, 2026). Wordfence recorded more than 18,500 requests for staged installer paths in the first 21 hours |
 | Reported by | Umut Bayram (Picus Security) |
 
 ## Fixed releases
 
-The CVE record lists the last affected release of each branch. The first fixed release is the next one. WordPress said on 28 October that the older backports were in progress and would ship as they became ready, so a number below may not exist for a branch you run; the check then tells you to update to the newest release.
+The CVE record lists the last affected release of each branch. The first fixed release is the next one. WordPress said on Oct. 28 that the older backports were in progress and would ship as they became ready, so a number below may not exist for a branch you run; the check then tells you to update to the newest release.
 
 | Branch | Last affected | First fixed |
 |---|---|---|
@@ -100,9 +100,9 @@ The update that installs the fix is still exposed. The old updater, already on t
 
 | Command | What it does |
 |---|---|
-| `check [DIR ...]` (default) | Read-only. Finds WordPress by `wp-includes/version.php` under the directories you name (or `/var/www`, `/srv`, `/home`, `/opt` and the usual package folders), judges each version against the table, reads two source files for the fixes, looks for a web server rule that denies `wp-content/upgrade/`, and lists anything left in that folder. Exit `0` when nothing is exposed, `1` when an install has no fix or its state is unclear |
+| `check [DIR ...]` (default) | Read-only. Finds WordPress by `wp-includes/version.php` under the directories you name (or `/var/www`, `/srv`, `/home`, `/opt`, and the usual package folders), judges each version against the table, reads two source files for the fixes, looks for a web server rule that denies `wp-content/upgrade/`, and lists anything left in that folder. Exit `0` when nothing is exposed, `1` when an install has no fix or its state is unclear |
 | `hunt [DIR ...]` | Read-only. Looks in the web server logs for requests under `/wp-content/upgrade/`, and in each install's `wp-content/upgrade/` for a `wp-config.php` or a stray PHP file. Exit `0` when nothing is found, `1` for a lead |
-| `rules` | Prints the nginx, Apache and `.htaccess` lines that deny web access to `wp-content/upgrade/`. It changes nothing |
+| `rules` | Prints the nginx, Apache, and `.htaccess` lines that deny web access to `wp-content/upgrade/`. It changes nothing |
 | `version` | Prints the script version |
 
 Environment: `WUP_LOGS` (space separated paths or globs) names web server logs. `WUP_CONF` names the web server configuration to read for a blocking rule. With no directory argument the check also copies the files it reads from running docker and podman containers (`SCAN_CONTAINERS=1`, the default; `0` skips them). It runs nothing inside a container beyond `find` and a file copy.
@@ -125,7 +125,7 @@ Update to 7.1.4 (or the fixed release of your branch) from a site where `wp-cont
 
 - [WordPress 7.1.4 release post](https://wordpress.org/news/2026/10/wordpress-7-1-4/)
 - [CVE-2026-119977 record](https://www.cve.org/CVERecord?id=CVE-2026-119977)
-- [CISA alert, 3 November 2026](https://www.cisa.gov/news-events/alerts/2026/11/03/cisa-adds-one-known-exploited-vulnerability-catalog)
+- [CISA alert, Nov. 3, 2026](https://www.cisa.gov/news-events/alerts/2026/11/03/cisa-adds-one-known-exploited-vulnerability-catalog)
 - [The researcher's write-up](https://www.picussecurity.com/resource/blog/cve-2026-119977-when-updating-wordpress-becomes-the-vulnerability)
 - [Wordfence on the release and the first attacks](https://www.wordfence.com/blog/2026/10/wordpress-7-1-4-security-release-rce/)
 
@@ -133,30 +133,30 @@ Update to 7.1.4 (or the fixed release of your branch) from a site where `wp-cont
 
 - The script reads files. `check` and `hunt` change nothing, and `rules` only prints.
 - The CVE record lists 4.7 and later. The statement that older releases behave the same and have no fix comes from the researcher, not from the record.
-- The fixed number of each branch is derived from the CVE record, and WordPress said some backports were still in progress on 28 October.
+- The fixed number of each branch is derived from the CVE record, and WordPress said some backports were still in progress on Oct. 28.
 
 ---
 
 ## ⚠️ Important notice
 
-These scripts are used on our production systems and undergo testing, but they may require adaptation for other environments. Review the source code before running any script, test changes in a non-production environment where possible, and maintain current backups. This software is provided without warranty.
+We test these scripts and use them on our production systems, but they may require adaptation for other environments. Review the source code before running a script, test changes outside production where possible, and maintain current backups. This software is provided without warranty.
 
 ## 🏛️ Support PrivacySafe Foundation
 
 [PrivacySafe Foundation](https://privacysafe.foundation) is a 501(c)(3) nonprofit public charity supporting Free/Libre and Open Source Software (FLOSS), cybersecurity education, decentralized technology, documentation, standards work, and public-interest privacy and security research.
 
-Security work doesn't stop when a disclosure drops at midnight. If this repository helped you protect your users, please help us keep doing it:
+Security work continues long after a vulnerability is disclosed. If this repository has helped you protect your users, please support our work:
 
 * **[Donate directly to the Foundation](https://privacysafe.foundation)**
 * [Open Collective](https://opencollective.com/privacysafe)
 * [Ko-fi](https://ko-fi.com/R6R1194HN7)
 * [Liberapay](https://liberapay.com/PrivacySafe/donate)
 
-The Foundation website provides options for card donations, PayPal/Venmo, cryptocurrency, checks, and other forms of support. Donations are often tax-deductible in the USA. Federal EIN: 41-5237617.
+The Foundation website accepts donations by card, PayPal, Venmo, cryptocurrency, check, and other methods. Donations may be tax-deductible in the U.S. Federal EIN: 41-5237617.
 
 ## 🤝 Contributing
 
-Found a bug in a script, or have a mitigation that belongs here? Please fork and submit a focused pull request.
+If you find a bug or have a mitigation to contribute, please fork the repository and submit a focused pull request.
 
 ⚠️ **Do not report unpatched vulnerabilities in a public issue.** Follow our [security policy](../../SECURITY.md) instead. Never send sensitive information through ordinary direct messages or unencrypted email.
 

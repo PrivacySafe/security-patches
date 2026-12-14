@@ -1,0 +1,31 @@
+Post-quantum mitigation report: Review
+3 runs on 1 host (web1.example); generated 2026-12-06 06:01 UTC
+  web1.example pq-readiness 1.10.24       check  findings (earlier run) crit 0  warn 9
+  web1.example pq-readiness 1.10.24       apply  clean      crit 0  warn 0
+  web1.example pq-readiness 1.10.24       check  findings   crit 0  warn 4
+Needs attention:
+  WARN web1.example/pq-readiness: OpenSSL 3.0.13 has no ML-KEM: TLS here can only use classical groups (X25519, P-256, P-384), so recorded sessions stay readable to a future quantum computer. Ubuntu 24.04 ships OpenSSL 3.0; Ubuntu 26.04 LTS ships 3.5 with X25519MLKEM768 on by default
+  WARN web1.example/pq-readiness: /etc/letsencrypt/live/shop.example/fullchain.pem: ECDSA P-256, expires Mar  6 18:28:13 2027 GMT: a 256-bit curve, about 128-bit classical strength against about 192-bit for P-384
+  WARN web1.example/pq-readiness: host key /etc/ssh/ssh_host_ed25519_key.pub (ssh-ed25519): a 256-bit curve, weaker than P-384. Host keys sign, so recorded sessions are not at risk; the concern is forgery once a quantum computer exists, and classical strength until then
+  WARN web1.example/pq-readiness: host key /etc/ssh/ssh_host_ecdsa_key.pub (ecdsa-sha2-nistp256): a 256-bit curve, weaker than P-384. Host keys sign, so recorded sessions are not at risk; the concern is forgery once a quantum computer exists, and classical strength until then
+Changes made (web1.example/pq-readiness apply, clean):
+  sshd: post-quantum key exchange first; sshd reloaded (open sessions stay up)
+  ssh: post-quantum key exchange first for every user (a user's own ~/.ssh/config still wins)
+  Done. To see what a connection uses: ssh -v HOST true 2>&1 | grep 'kex: algorithm'. Undo: pq-readiness.sh rollback
+Fixed since an earlier run (5):
+  web1.example/pq-readiness: /etc/nginx/nginx.conf:33 allows old protocol versions (TLSv1 TLSv1.1): TLS 1.0 and 1.1 are deprecated since 2021 (RFC 8996) and SSLv3 is broken
+  web1.example/pq-readiness: this user's ssh client falls back to X25519 (curve25519-sha256) before P-384 (ecdh-sha2-nistp384) with a server that has no hybrid
+  web1.example/pq-readiness: sshd allows weak algorithms (CBC ciphers, MD5 or SHA-1 MACs and signatures, 1024- or 2048-bit SHA-1 Diffie-Hellman): MACs -umac-64-etm@openssh.com,hmac-sha1-etm
+  web1.example/pq-readiness: this user's ssh client allows weak algorithms: MACs -umac-64-etm@openssh.com,hmac-sha1-etm@openssh.com,umac-64@openssh.com,hmac-sha1
+  web1.example/pq-readiness: /etc/wireguard/wg0.conf: 1 of 2 peers have no PresharedKey. WireGuard has no post-quantum key exchange: its handshake is X25519 only, so a recorded session can 
+Changes to make (web1.example/pq-readiness check):
+  1. Upgrade to Ubuntu 26.04 LTS (OpenSSL 3.5): sudo do-release-upgrade
+  2. Move the Certbot certificate shop.example to P-384 (this also records P-384 in its renewal file; observe Let's Encrypt's certificate issuance rate limits): sudo certbot renew --cert-name shop.example --key-type ecdsa --elliptic-curve secp384r1 --force-renewal
+  3. Once clients have learned the P-384 host key (OpenSSH 8.5 and later learn a server's other host keys on their own, with UpdateHostKeys), remove the HostKey lines for /etc/ssh/ssh_host_ed25519_key, /etc/ssh/ssh_host_ecdsa_key from the sshd configuration and reload sshd; a client that knows only a removed key then asks to confirm the P-384 one
+Transitional limitations (5), not counted:
+  web1.example/pq-readiness: sntrup761x25519-sha512@openssh.com is first because this OpenSSH has no P-384 hybrid: its classical half is X25519, a 256-bit curve, but it is the only option h
+  web1.example/pq-readiness: sntrup761x25519-sha512@openssh.com is first because this OpenSSH has no P-384 hybrid: its classical half is X25519, a 256-bit curve, but it is the only option h
+  web1.example/pq-readiness: this user's ssh client offers: sntrup761x25519-sha512@openssh.com, whose classical half is X25519, a 256-bit curve. It stays first because it is the only option
+  web1.example/pq-readiness: sshd prefers: sntrup761x25519-sha512@openssh.com, whose classical half is X25519, a 256-bit curve. It stays first because it is the only option here that resist
+  web1.example/pq-readiness: /etc/wireguard/wg0.conf: every peer (2) has a PresharedKey, which protects recorded traffic while those keys stay secret. WireGuard itself still has no post-qua
+PrivacySafe Security Patches | help and documentation: https://privacysafe.app/docs/security-patches/ | help: help@privacysafe.net | security issues: security@privacysafe.net

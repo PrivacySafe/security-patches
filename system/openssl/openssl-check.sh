@@ -8,7 +8,7 @@
 # https://privacysafe.foundation
 # Help and documentation: https://privacysafe.app/docs/security-patches/system/openssl/
 #
-# OpenSSL's security release of 29 September 2026 fixed 14 flaws. One is rated High:
+# OpenSSL's security release of Sept. 29, 2026 fixed 14 flaws. One is rated High:
 # CVE-2026-84782, "DTLS retransmits handshake messages from a stale buffer offset".
 # When DTLS retransmits a handshake message it can read from the wrong place in a buffer,
 # so a remote peer may receive unintended plaintext heap memory in the handshake data, or
@@ -24,7 +24,7 @@
 #             3.0 before 3.0.23, 1.1.1 before 1.1.1zj, 1.0.2 before 1.0.2zs.
 #   Fixed:    public releases 4.0.3, 3.6.5, 3.5.9, 3.4.8. The fixes for 3.0 (3.0.23),
 #             1.1.1 (1.1.1zj) and 1.0.2 (1.0.2zs) are available only to premium-support
-#             customers, and public support for 3.0 ended on 7 September 2026. Branches
+#             customers, and public support for 3.0 ended on Sept. 7, 2026. Branches
 #             3.1 to 3.3 are end of life and were not evaluated by OpenSSL.
 #   Ubuntu:   fixed in openssl 3.5.5-1ubuntu3.6 (26.04), 3.0.13-0ubuntu3.16 (24.04) and
 #             3.0.2-0ubuntu1.30 (22.04); older Ubuntu releases were still "needs
@@ -39,7 +39,7 @@
 # old libssl in memory (a library update does not reach a running process until it
 # restarts).
 #
-# This script is read-only.
+# The script makes no changes to the host.
 #
 # Usage:
 #   ./openssl-check.sh [check]
@@ -59,8 +59,8 @@
 set -uo pipefail
 
 SCRIPT_NAME="openssl-check.sh"
-SCRIPT_VERSION="1.1.1"
-SCRIPT_DATE="2026-11-29"
+SCRIPT_VERSION="1.1.3"
+SCRIPT_DATE="2026-12-12"
 SELF="$0"
 
 # ---------- common helpers (the same block is used in every check script) ----
@@ -94,7 +94,7 @@ while (($#)); do
     esac
 done
 set -- "${_psf_a[@]+"${_psf_a[@]}"}"; unset _psf_a
-case "$_PSF_FMT" in text|jsonl) ;; *) echo "--output: unknown format '$_PSF_FMT' (text or jsonl; psf-report renders Markdown, HTML and PDF)" >&2; exit 2 ;; esac
+case "$_PSF_FMT" in text|jsonl) ;; *) echo "--output: unknown format '$_PSF_FMT' (text or jsonl; psf-report renders Markdown, HTML, and PDF)" >&2; exit 2 ;; esac
 _PSF_CMD=""; for _psf_x in "$@"; do [[ "$_psf_x" == -* ]] || { _PSF_CMD="$_psf_x"; break; }; done; unset _psf_x
 
 # A command that changes the host is refused in read-only mode, whatever else it is asked to do.
@@ -124,7 +124,7 @@ if [[ "$_PSF_FMT" == jsonl ]]; then
            esac ;;
     esac; unset _psf_d _psf_c _psf_g
 
-    _psf_s() {   # a JSON string: escapes, newlines kept, color codes and other control characters dropped
+    _psf_s() {   # a JSON string: escapes, newlines kept, color codes, and other control characters dropped
         local s="$1"
         while [[ "$s" =~ $'\e'\[[0-9\;]*[A-Za-z] ]]; do s="${s/"${BASH_REMATCH[0]}"/}"; done
         s="${s//\\/\\\\}"; s="${s//\"/\\\"}"; s="${s//$'\n'/\\n}"; s="${s//$'\r'/}"; s="${s//$'\t'/\\t}"
@@ -291,7 +291,7 @@ openssl_status() {
 }
 
 # ---------- the installed OpenSSL --------------------------------------------
-parse_cli_line() {   # "OpenSSL 3.0.13 30 Jan 2024" -> 3.0.13 ; a LibreSSL line -> libressl ; else nothing
+parse_cli_line() {   # "OpenSSL 3.0.13 30 Jan 2024" -> 3.0.13 ; a LibreSSL line -> libressl ; else nothing (style: allow ap)
     local out="$1"
     if [[ "$out" =~ ^OpenSSL[[:space:]]+([0-9]+\.[0-9]+\.[0-9]+[a-z]*(-(dev|alpha[0-9]*|beta[0-9]*))?)([[:space:]]|$) ]]; then echo "${BASH_REMATCH[1]}"
     elif [[ "$out" == LibreSSL* ]]; then echo "libressl"; fi
@@ -433,7 +433,7 @@ cmd_check() {
     step "The system OpenSSL"
     cliv="$(cli_version)"; pkginfo="$(package_info)"; pkg="${pkginfo%% *}"; pkgver="${pkginfo#* }"; [[ -n "$pkginfo" ]] || pkgver=""
     if [[ "$cliv" == libressl ]]; then inf "the openssl command is LibreSSL, which is not OpenSSL and not affected"
-    elif [[ -z "$cliv" && -z "$pkginfo" ]] && have "${OPENSSL_BIN:-openssl}"; then caution "an openssl command was found but its version could not be read: check it by hand against 4.0.3, 3.6.5, 3.5.9 or 3.4.8"; rc=1
+    elif [[ -z "$cliv" && -z "$pkginfo" ]] && have "${OPENSSL_BIN:-openssl}"; then caution "an openssl command was found but its version could not be read: check it by hand against 4.0.3, 3.6.5, 3.5.9, or 3.4.8"; rc=1
     elif [[ -z "$cliv" && -z "$pkginfo" ]]; then info "no openssl command or OpenSSL package found"
     else
         [[ -n "$cliv" ]] && inf "openssl command: OpenSSL ${cliv}"
@@ -474,7 +474,7 @@ cmd_check() {
         if [[ "$st" == fixed ]]; then ok "${f}: OpenSSL ${v}"
         else bad "${f}: bundled OpenSSL ${v} is affected (${st}); it is updated by whoever ships that software, not by the system package"; rc=1; fi
     done < <(find /opt /usr/local /srv /home -xdev -maxdepth 6 -type f \( -name 'libcrypto.so*' -o -name 'libcrypto-*.so' \) 2>/dev/null | head -n 60)
-    [[ $n -eq 0 ]] && ok "no OpenSSL library found under /opt, /usr/local, /srv or /home"
+    [[ $n -eq 0 ]] && ok "no OpenSSL library found under /opt, /usr/local, /srv, or /home"
     local nv; nv="$("${OPENSSL_NODE:-node}" -p 'process.versions.openssl' 2>/dev/null | head -n1)"
     if [[ -n "$nv" ]]; then
         st="$(openssl_status "$nv")"

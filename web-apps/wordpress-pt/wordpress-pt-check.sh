@@ -8,11 +8,11 @@
 # https://privacysafe.foundation
 # Help and documentation: https://privacysafe.app/docs/security-patches/web-apps/wordpress-pt/
 #
-# Disclosed and fixed on 22 September 2026. CVSS 9.2 (Critical). Unauthenticated
+# Disclosed and fixed on Sept. 22, 2026. CVSS 9.2 (Critical). Unauthenticated
 # path traversal in WordPress core's page-template resolver, present in every
 # release from 4.7.0 through 7.1.1, roughly a decade. Exploitation was
 # observed on the same day as disclosure. CISA added CVE-2026-87902 to its
-# Known Exploited Vulnerabilities catalog on 25 September 2026.
+# Known Exploited Vulnerabilities catalog on Sept. 25, 2026.
 #
 # Root cause: get_page_template() in wp-includes/template.php calls urldecode()
 # on the pagename query variable after sanitization has run. A double-encoded
@@ -30,8 +30,8 @@
 #
 #   Affected: WordPress 4.7.0 through 7.1.1, across every supported branch.
 #             WordPress before 4.7.0 is not affected.
-#   Fixed:    7.1.2, 7.0.6, 6.9.9, 6.8.10, 6.7.9, 6.6.9 and backports down
-#             to 4.7.37 (released September 22, 2026). WordPress 4.6 and
+#   Fixed:    7.1.2, 7.0.6, 6.9.9, 6.8.10, 6.7.9, 6.6.9, and backports down
+#             to 4.7.37 (released Sept. 22, 2026). WordPress 4.6 and
 #             earlier move to a supported branch.
 #
 # WordPress releases a fixed version for every branch on the same day, so
@@ -42,7 +42,8 @@
 # Discovered by Robert Ressl.
 # Advisory: GHSA-7hp8-65ch-5whp
 #
-# This script is read-only. It finds WordPress installs by wp-includes/version.php.
+# The script makes no changes to the host. It finds WordPress installs by
+# wp-includes/version.php.
 #
 # Usage:
 #   ./wordpress-pt-check.sh [check] [DIR ...]
@@ -66,8 +67,8 @@
 set -uo pipefail
 
 SCRIPT_NAME="wordpress-pt-check.sh"
-SCRIPT_VERSION="1.1.1"
-SCRIPT_DATE="2026-11-29"
+SCRIPT_VERSION="1.1.3"
+SCRIPT_DATE="2026-12-12"
 SELF="$0"
 
 # ---------- common helpers (the same block is used in every check script) ----
@@ -101,7 +102,7 @@ while (($#)); do
     esac
 done
 set -- "${_psf_a[@]+"${_psf_a[@]}"}"; unset _psf_a
-case "$_PSF_FMT" in text|jsonl) ;; *) echo "--output: unknown format '$_PSF_FMT' (text or jsonl; psf-report renders Markdown, HTML and PDF)" >&2; exit 2 ;; esac
+case "$_PSF_FMT" in text|jsonl) ;; *) echo "--output: unknown format '$_PSF_FMT' (text or jsonl; psf-report renders Markdown, HTML, and PDF)" >&2; exit 2 ;; esac
 _PSF_CMD=""; for _psf_x in "$@"; do [[ "$_psf_x" == -* ]] || { _PSF_CMD="$_psf_x"; break; }; done; unset _psf_x
 
 # A command that changes the host is refused in read-only mode, whatever else it is asked to do.
@@ -131,7 +132,7 @@ if [[ "$_PSF_FMT" == jsonl ]]; then
            esac ;;
     esac; unset _psf_d _psf_c _psf_g
 
-    _psf_s() {   # a JSON string: escapes, newlines kept, color codes and other control characters dropped
+    _psf_s() {   # a JSON string: escapes, newlines kept, color codes, and other control characters dropped
         local s="$1"
         while [[ "$s" =~ $'\e'\[[0-9\;]*[A-Za-z] ]]; do s="${s/"${BASH_REMATCH[0]}"/}"; done
         s="${s//\\/\\\\}"; s="${s//\"/\\\"}"; s="${s//$'\n'/\\n}"; s="${s//$'\r'/}"; s="${s//$'\t'/\\t}"
@@ -394,7 +395,7 @@ cmd_check() {
             if [[ "$st" == fixed ]]; then
                 caution "version ${ver} is a fixed release, but template.php still has the vulnerable code: the files do not match the version (a partial or failed update)"
             else
-                bad "WordPress ${ver} has CVE-2026-87902: unauthenticated path traversal in page-template resolution, potentially leading to local PHP file inclusion. Fixed in 7.1.2, 7.0.6, 6.9.9, 6.8.10, 6.7.9, 6.6.9 and the older branches down to 4.7.37"
+                bad "WordPress ${ver} has CVE-2026-87902: unauthenticated path traversal in page-template resolution, potentially leading to local PHP file inclusion. Fixed in 7.1.2, 7.0.6, 6.9.9, 6.8.10, 6.7.9, 6.6.9, and the older branches down to 4.7.37"
             fi
             inf "source check: pagename guard ${gd}; template path boundary ${bd}"
             rc=1; continue
@@ -412,8 +413,8 @@ cmd_check() {
     elif [[ $rc -eq 0 ]]; then
         info "No exposed WordPress found (${found} checked)."
     else
-        warn "Exposed WordPress found. Update core: wp core update (7.1.2, 7.0.6, 6.9.9, 6.8.10, 6.7.9 or the fixed release of your branch)."
-        inf "If the site was reachable after 22 September 2026, run: $0 hunt"
+        warn "Exposed WordPress found. Update core: wp core update (7.1.2, 7.0.6, 6.9.9, 6.8.10, 6.7.9, or the fixed release of your branch)."
+        inf "If the site was reachable after Sept. 22, 2026, run: $0 hunt"
         inf "Advisory: GHSA-7hp8-65ch-5whp and https://www.cve.org/CVERecord?id=CVE-2026-87902"
     fi
     return "$rc"

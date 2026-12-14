@@ -3,7 +3,7 @@
 # psf-run: manual (needs the names of the vCenter servers, unless run on the appliance)
 # =============================================================================
 # VMware vCenter directory service authentication bypass, November 2026 (v1)
-# CVE-2026-123890 (CVSS 3.1 9.8, VMSA-2026-0009, exploited, CISA KEV 20 November 2026)
+# CVE-2026-123890 (CVSS 3.1 9.8, VMSA-2026-0009, exploited, CISA KEV Nov. 20, 2026)
 #
 # If this software is helpful, consider a donation to our 501c3 nonprofit:
 # https://privacysafe.foundation
@@ -13,7 +13,7 @@
 # administrator session without a password. ARMORY CASTLE (formerly UNC5221) used it from
 # early September with a tool Mandiant calls BONESAW: it created an SSO administrator account
 # and copied the directory database, which holds the key that signs login tokens, so the
-# attackers could forge a login for any user ("golden SAML"). Broadcom fixed it on 19 November:
+# attackers could forge a login for any user ("golden SAML"). Broadcom fixed it on Nov. 19:
 # vCenter 9.1.1.0200 (build 25901347), 9.0.2.0200 (build 25901331) and 8.0 Update 3m
 # (8.0.3.01200, build 25934264); VCF 5.x through 5.2.5. There is no workaround and no public
 # fix for 7.0 (extended-support customers ask Broadcom); 6.5 and 6.7 are presumed affected.
@@ -69,8 +69,8 @@
 set -uo pipefail
 
 SCRIPT_NAME="vcenter-dirsvc-check.sh"
-SCRIPT_VERSION="1.1.1"
-SCRIPT_DATE="2026-11-29"
+SCRIPT_VERSION="1.1.2"
+SCRIPT_DATE="2026-12-12"
 SELF="$0"
 CVE="CVE-2026-123890"
 # Fixed builds per release line (Broadcom VMSA-2026-0009, build numbers from KB 326316)
@@ -114,7 +114,7 @@ while (($#)); do
     esac
 done
 set -- "${_psf_a[@]+"${_psf_a[@]}"}"; unset _psf_a
-case "$_PSF_FMT" in text|jsonl) ;; *) echo "--output: unknown format '$_PSF_FMT' (text or jsonl; psf-report renders Markdown, HTML and PDF)" >&2; exit 2 ;; esac
+case "$_PSF_FMT" in text|jsonl) ;; *) echo "--output: unknown format '$_PSF_FMT' (text or jsonl; psf-report renders Markdown, HTML, and PDF)" >&2; exit 2 ;; esac
 _PSF_CMD=""; for _psf_x in "$@"; do [[ "$_psf_x" == -* ]] || { _PSF_CMD="$_psf_x"; break; }; done; unset _psf_x
 
 # A command that changes the host is refused in read-only mode, whatever else it is asked to do.
@@ -144,7 +144,7 @@ if [[ "$_PSF_FMT" == jsonl ]]; then
            esac ;;
     esac; unset _psf_d _psf_c _psf_g
 
-    _psf_s() {   # a JSON string: escapes, newlines kept, color codes and other control characters dropped
+    _psf_s() {   # a JSON string: escapes, newlines kept, color codes, and other control characters dropped
         local s="$1"
         while [[ "$s" =~ $'\e'\[[0-9\;]*[A-Za-z] ]]; do s="${s/"${BASH_REMATCH[0]}"/}"; done
         s="${s//\\/\\\\}"; s="${s//\"/\\\"}"; s="${s//$'\n'/\\n}"; s="${s//$'\r'/}"; s="${s//$'\t'/\\t}"
@@ -377,7 +377,7 @@ cmd_check() {
     fi
     step "Verdict"
     if [[ $N_AFF -gt 0 ]]; then
-        warn "${N_AFF} affected vCenter(s) (${CVE}, exploited). Patch now: 9.1.1.0200, 9.0.2.0200 or 8.0 Update 3m (VCF 5.x: 5.2.5); there is no workaround. Until then, let only trusted hosts reach ports 2012 and 443 ('mitigate' on the appliance, or your network firewall), and run 'hunt': a patch does not remove an attacker who is already in."
+        warn "${N_AFF} affected vCenter(s) (${CVE}, exploited). Patch now: 9.1.1.0200, 9.0.2.0200, or 8.0 Update 3m (VCF 5.x: 5.2.5); there is no workaround. Until then, let only trusted hosts reach ports 2012 and 443 ('mitigate' on the appliance, or your network firewall), and run 'hunt': a patch does not remove an attacker who is already in."
         warn "Before upgrading to VCF 9.1.1: Broadcom says 8.0 U3m and 9.0.2.0200 block that upgrade until 9.1.2."
         return 1
     fi
@@ -478,6 +478,10 @@ lock_for_change() {
     command -v flock >/dev/null 2>&1 || return 0
     lk_dir="${STATE_DIR:-/var/lib/psf-security-patches/${SCRIPT_NAME%.sh}}"
     { mkdir -p "$lk_dir" && [[ -w "$lk_dir" ]]; } 2>/dev/null || return 0
+    if [[ "${_PSF_FMT:-}" == jsonl ]]; then   # --output jsonl: take the lock in this run, so its records are kept
+        { exec {lk_rc}>>"$lk_dir/.lock" && flock -w "${PSF_LOCK_WAIT:-30}" "$lk_rc"; } 2>/dev/null || die "another run of ${SCRIPT_NAME} that changes this host is still in progress after ${PSF_LOCK_WAIT:-30} seconds (lock: $lk_dir/.lock): wait for it to finish, then run it again"
+        PSF_LOCK_HELD=1; return 0
+    fi
     lk_rc=0; PSF_LOCK_HELD=1 flock -o -E 99 -w "${PSF_LOCK_WAIT:-30}" "$lk_dir/.lock" "${BASH:-bash}" "$0" "$@" || lk_rc=$?   # || keeps set -e from stopping here
     [[ $lk_rc -eq 99 ]] && die "another run of ${SCRIPT_NAME} that changes this host is still in progress after ${PSF_LOCK_WAIT:-30} seconds (lock: $lk_dir/.lock): wait for it to finish, then run it again"
     exit "$lk_rc"
@@ -489,7 +493,7 @@ main() {
     case "$CMD" in -h|--help|help) awk 'f && /^# =+$/ {exit} f {sub(/^# ?/,""); print} /^# =+$/ {f=1}' "$SELF"; exit 0 ;; esac
     lock_for_change "mitigate rollback" "$CMD" "$@"
     echo "${SCRIPT_NAME} ${SCRIPT_VERSION} (${SCRIPT_DATE}) - ${CMD} on $(hostname 2>/dev/null || echo '?') at $(date -u +%FT%TZ)"
-    echo "${CVE}: vCenter directory service authentication bypass; fixed in 9.1.1.0200, 9.0.2.0200 and 8.0 U3m"
+    echo "${CVE}: vCenter directory service authentication bypass; fixed in 9.1.1.0200, 9.0.2.0200, and 8.0 U3m"
     case "$CMD" in
         check) cmd_check "$@" ;;
         hunt) cmd_hunt "$@" ;;

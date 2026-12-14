@@ -68,7 +68,7 @@ The frontmatter parser reads only the frontmatter (between the first two `---` l
 
 ## Secrets are never printed
 
-The keys of `invites.yaml` are **registration tokens**: anyone holding one can register the invited account. Account files contain password hashes. The hunt prints neither. It reports only invited addresses, issuers, account file names and modification times.
+The keys of `invites.yaml` are **registration tokens**: anyone holding one can register the invited account. Account files contain password hashes. The hunt prints neither. It reports only invited addresses, issuers, account file names, and modification times.
 
 ## How to read the result
 
@@ -95,7 +95,7 @@ Grav 2.0.15 up to and including 2.2.12 lets a user who may edit pages run arbitr
 | CVE | CVE-2026-116019 (CWE-749, advisory GHSA-47gg-mh38-9rr7) |
 | Severity | High: CVSS 8.8 (v3.1), 8.7 (v4.0) |
 | Affected | Grav 2.0.15 up to and including 2.2.12 |
-| Fixed | **2.2.13**, released 24 October 2026 |
+| Fixed | **2.2.13**, released Oct. 24, 2026 |
 | Needs | An account that can edit pages |
 | Exploitation | None reported in the sources used |
 
@@ -145,24 +145,24 @@ Update to 2.2.13 or later (`bin/gpm selfupgrade`). Until you can, the project su
 
 ## ⚠️ Important notice
 
-These scripts are used on our production systems and undergo testing, but they may require adaptation for other environments. Review the source code before running any script, test changes in a non-production environment where possible, and maintain current backups. This software is provided without warranty.
+We test these scripts and use them on our production systems, but they may require adaptation for other environments. Review the source code before running a script, test changes outside production where possible, and maintain current backups. This software is provided without warranty.
 
 ## 🏛️ Support PrivacySafe Foundation
 
 [PrivacySafe Foundation](https://privacysafe.foundation) is a 501(c)(3) nonprofit public charity supporting Free/Libre and Open Source Software (FLOSS), cybersecurity education, decentralized technology, documentation, standards work, and public-interest privacy and security research.
 
-Security work doesn't stop when a disclosure drops at midnight. If this repository helped you protect your users, please help us keep doing it:
+Security work continues long after a vulnerability is disclosed. If this repository has helped you protect your users, please support our work:
 
 * **[Donate directly to the Foundation](https://privacysafe.foundation)**
 * [Open Collective](https://opencollective.com/privacysafe)
 * [Ko-fi](https://ko-fi.com/R6R1194HN7)
 * [Liberapay](https://liberapay.com/PrivacySafe/donate)
 
-The Foundation website provides options for card donations, PayPal/Venmo, cryptocurrency, checks, and other forms of support. Donations are often tax-deductible in the USA. Federal EIN: 41-5237617.
+The Foundation website accepts donations by card, PayPal, Venmo, cryptocurrency, check, and other methods. Donations may be tax-deductible in the U.S. Federal EIN: 41-5237617.
 
 ## 🤝 Contributing
 
-Found a bug in a script, or have a mitigation that belongs here? Please fork and submit a focused pull request.
+If you find a bug or have a mitigation to contribute, please fork the repository and submit a focused pull request.
 
 ⚠️ **Do not report unpatched vulnerabilities in a public issue.** Follow our [security policy](../../SECURITY.md) instead. Never send sensitive information through ordinary direct messages or unencrypted email.
 

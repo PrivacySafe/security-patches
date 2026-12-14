@@ -42,11 +42,12 @@
 # earlier releases this year; moving to a current release fixes those too. Treat a
 # restricted project as a security boundary only on a release that has these fixes.
 #
-# This script is read-only. It reads the version (the daemon's, if it answers, else the
-# package's, else the client's), looks in a package changelog for a backport of these
-# fixes, and asks the daemon read-only questions: restricted projects, the network
-# listener, trusted client certificates, configured remotes, plus the members of the
-# unix group `incus`. It never changes anything.
+# The script makes no changes to the host. It reads the version (the daemon's,
+# if it answers, else the package's, else the client's), looks in a package
+# changelog for a backport of these fixes, and asks the daemon read-only
+# questions: restricted projects, the network listener, trusted client
+# certificates, configured remotes, plus the members of the unix group `incus`.
+# It never changes anything.
 #
 # Usage:
 #   ./incus-check.sh [command]
@@ -63,8 +64,8 @@
 set -uo pipefail
 
 SCRIPT_NAME="incus-check.sh"
-SCRIPT_VERSION="1.1.1"
-SCRIPT_DATE="2026-11-29"
+SCRIPT_VERSION="1.1.3"
+SCRIPT_DATE="2026-12-12"
 SELF="$0"
 
 # ---------- common helpers (the same block is used in every check script) ----
@@ -98,7 +99,7 @@ while (($#)); do
     esac
 done
 set -- "${_psf_a[@]+"${_psf_a[@]}"}"; unset _psf_a
-case "$_PSF_FMT" in text|jsonl) ;; *) echo "--output: unknown format '$_PSF_FMT' (text or jsonl; psf-report renders Markdown, HTML and PDF)" >&2; exit 2 ;; esac
+case "$_PSF_FMT" in text|jsonl) ;; *) echo "--output: unknown format '$_PSF_FMT' (text or jsonl; psf-report renders Markdown, HTML, and PDF)" >&2; exit 2 ;; esac
 _PSF_CMD=""; for _psf_x in "$@"; do [[ "$_psf_x" == -* ]] || { _PSF_CMD="$_psf_x"; break; }; done; unset _psf_x
 
 # A command that changes the host is refused in read-only mode, whatever else it is asked to do.
@@ -128,7 +129,7 @@ if [[ "$_PSF_FMT" == jsonl ]]; then
            esac ;;
     esac; unset _psf_d _psf_c _psf_g
 
-    _psf_s() {   # a JSON string: escapes, newlines kept, color codes and other control characters dropped
+    _psf_s() {   # a JSON string: escapes, newlines kept, color codes, and other control characters dropped
         local s="$1"
         while [[ "$s" =~ $'\e'\[[0-9\;]*[A-Za-z] ]]; do s="${s/"${BASH_REMATCH[0]}"/}"; done
         s="${s//\\/\\\\}"; s="${s//\"/\\\"}"; s="${s//$'\n'/\\n}"; s="${s//$'\r'/}"; s="${s//$'\t'/\\t}"
@@ -346,7 +347,7 @@ cmd_check() {
     local a1 a2 a3; a1="$(rule_115375 "$sv")"; a2="$(rule_115377 "$sv")"; a3="$(rule_115372 "$sv")"
     step "Version ${sv}"
     if [[ "$a1" == ok && "$a2" == ok && "$a3" == ok ]]; then
-        ok "Incus ${sv} is outside the affected ranges of CVE-2026-115375, CVE-2026-115377 and CVE-2026-115372 (fixed in 6.0.7, 7.0.2 and 7.5.0)"
+        ok "Incus ${sv} is outside the affected ranges of CVE-2026-115375, CVE-2026-115377, and CVE-2026-115372 (fixed in 6.0.7, 7.0.2 and 7.5.0)"
         return 0
     fi
     [[ "$a1" == affected ]] && bad "CVE-2026-115375 (instance backup path traversal): ${sv} is affected (fixed in 7.0.2 and 7.5.0)"
@@ -362,7 +363,7 @@ cmd_check() {
 
     step "Who can reach the daemon"
     if [[ -z "$CLIENT" ]] || [[ "$srv_ver" == unreachable || -z "$srv_ver" ]]; then
-        caution "the daemon did not answer (or no client is installed), so projects, listeners and remotes cannot be read: reporting it as exposed so you can review it"
+        caution "the daemon did not answer (or no client is installed), so projects, listeners, and remotes cannot be read: reporting it as exposed so you can review it"
         rc=1
     else
         https="$(q config get core.https_address | head -n1)"
@@ -388,7 +389,7 @@ cmd_check() {
         step "Exposure"
         if [[ "$a1" == affected ]]; then
             if [[ $unpriv -eq 1 ]]; then bad "CVE-2026-115375: restricted or unprivileged clients can create instances, and can make the daemon write as root on the host"; rc=1
-            else ok "CVE-2026-115375: no restricted project, unprivileged group member or network client was found, so only full administrators (already host root) can reach it"; caution "upgrade anyway"; fi
+            else ok "CVE-2026-115375: no restricted project, unprivileged group member, or network client was found, so only full administrators (already host root) can reach it"; caution "upgrade anyway"; fi
         fi
         if [[ "$a2" == affected ]]; then
             if [[ $unpriv -eq 1 || $nremotes -gt 0 ]]; then bad "CVE-2026-115377: unprivileged clients, or a configured remote server acting as a migration source, can write to the host as root"; rc=1
@@ -416,7 +417,7 @@ main() {
     case "$CMD" in -V|--version|version) echo "${SCRIPT_NAME} ${SCRIPT_VERSION} (${SCRIPT_DATE})"; exit 0 ;; esac
     case "$CMD" in -h|--help|help) print_help; exit 0 ;; esac
     echo "${SCRIPT_NAME} ${SCRIPT_VERSION} (${SCRIPT_DATE}) - ${CMD} on $(hostname 2>/dev/null || echo '?') at $(date -u +%FT%TZ)"
-    echo "CVE-2026-115375, CVE-2026-115377, CVE-2026-115372; fixed in Incus 6.0.7, 7.0.2 and 7.5.0"
+    echo "CVE-2026-115375, CVE-2026-115377, CVE-2026-115372; fixed in Incus 6.0.7, 7.0.2, and 7.5.0"
     case "$CMD" in
         check) cmd_check "$@" ;;
         *) die "Unknown command: ${CMD} (check|version)" ;;

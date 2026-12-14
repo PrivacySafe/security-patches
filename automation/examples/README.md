@@ -2,6 +2,8 @@
 
 What `psf-report.py` makes from the records the tools write with `--output jsonl`: four runs on two hosts, in every format.
 
+For one tool checked, changed and checked again, with the changes to make under each finding and the findings fixed since the first run, see the [post-quantum example reports](../../system/post-quantum/examples/README.md).
+
 | File | What it is |
 |---|---|
 | [`example-records.jsonl`](example-records.jsonl) | The records: 68 lines from four runs, `magento-check.sh check` and `nginx-oct2026-check.sh check` on `web1.example`, `expat-check.sh check` and `agentic-attack-check.sh hunt` on `db1.example` |
@@ -26,7 +28,7 @@ What an administrator sees, taken from the files above. The terminal ones are `p
 
 [![sudo ./linux-kernel-noisytcp-check.sh check in a terminal: a Debian 12 kernel, upstream 6.1.191, is marked CRIT for NoisyTCP, the sibling flaw does not apply on x86, the exposure lines show SYN cookies on and four receive queues, and the verdict gives the update command](screenshots/check-noisytcp.png)](screenshots/check-noisytcp.png)
 
-The host name, times, paths and listeners in these two are examples, not a real server's.
+The host name, times, paths, and listeners in these two are examples, not a real server's.
 
 **`sudo psf-status` when something needs attention:**
 
@@ -60,7 +62,7 @@ The host name, times, paths and listeners in these two are examples, not a real 
 
 **The PDF report, first and last page** (after the run table, a Help and documentation list links each tool's page):
 
-[![The first page of the PDF report: the PrivacySafe logo on a dark band, the status, the run table and the findings with colored bars, codes, paths and links](screenshots/pdf-report-page-1.png)](screenshots/pdf-report-page-1.png)
+[![The first page of the PDF report: the PrivacySafe logo on a dark band, the status, the run table and the findings with colored bars, codes, paths, and links](screenshots/pdf-report-page-1.png)](screenshots/pdf-report-page-1.png)
 
 [![The last page of the PDF report: the end of the details and the About this report section with the logging note and the help and security contacts](screenshots/pdf-report-last-page.png)](screenshots/pdf-report-last-page.png)
 
@@ -68,7 +70,7 @@ The host name, times, paths and listeners in these two are examples, not a real 
 
 ## How they were made
 
-The records are real output of the four tools, run on a test machine. Only what identifies that machine was replaced: the host names (now `web1.example` and `db1.example`, a domain kept for examples), the path of the store (now `/var/www/shop`) and the times (now 25 November 2026 from 06:00 UTC, each run's own spacing kept). Every finding, message, count and exit code is what the tools reported.
+The records are real output of the four tools, run on a test machine. Only what identifies that machine was replaced: the host names (now `web1.example` and `db1.example`, a domain kept for examples), the path of the store (now `/var/www/shop`) and the times (now Nov. 25, 2026 from 06:00 UTC, each run's own spacing kept). Every finding, message, count, and exit code is what the tools reported.
 
 The Magento store is a test install of 2.4.8-p5 made for the purpose, with a PHP file placed in `pub/media/custom_options/` and no `.htaccess` guard. That is why it shows signs of compromise: no real store was involved. The Expat findings are real for the test machine, whose libexpat 2.6.1 is affected. nginx was not installed there, so its check reports that it found nothing to check.
 
@@ -85,24 +87,24 @@ The reports are rendered with `SOURCE_DATE_EPOCH` set to a minute after the last
 
 ## ⚠️ Important notice
 
-These scripts are used on our production systems and undergo testing, but they may require adaptation for other environments. Review the source code before running any script, test changes in a non-production environment where possible, and maintain current backups. This software is provided without warranty.
+We test these scripts and use them on our production systems, but they may require adaptation for other environments. Review the source code before running a script, test changes outside production where possible, and maintain current backups. This software is provided without warranty.
 
 ## 🏛️ Support PrivacySafe Foundation
 
 [PrivacySafe Foundation](https://privacysafe.foundation) is a 501(c)(3) nonprofit public charity supporting Free/Libre and Open Source Software (FLOSS), cybersecurity education, decentralized technology, documentation, standards work, and public-interest privacy and security research.
 
-Security work doesn't stop when a disclosure drops at midnight. If this repository helped you protect your users, please help us keep doing it:
+Security work continues long after a vulnerability is disclosed. If this repository has helped you protect your users, please support our work:
 
 * **[Donate directly to the Foundation](https://privacysafe.foundation)**
 * [Open Collective](https://opencollective.com/privacysafe)
 * [Ko-fi](https://ko-fi.com/R6R1194HN7)
 * [Liberapay](https://liberapay.com/PrivacySafe/donate)
 
-The Foundation website provides options for card donations, PayPal/Venmo, cryptocurrency, checks, and other forms of support. Donations are often tax-deductible in the USA. Federal EIN: 41-5237617.
+The Foundation website accepts donations by card, PayPal, Venmo, cryptocurrency, check, and other methods. Donations may be tax-deductible in the U.S. Federal EIN: 41-5237617.
 
 ## 🤝 Contributing
 
-Found a bug in a script, or have a mitigation that belongs here? Please fork and submit a focused pull request.
+If you find a bug or have a mitigation to contribute, please fork the repository and submit a focused pull request.
 
 ⚠️ **Do not report unpatched vulnerabilities in a public issue.** Follow our [security policy](../../SECURITY.md) instead. Never send sensitive information through ordinary direct messages or unencrypted email.
 

@@ -2,20 +2,20 @@
 # SPDX-License-Identifier: CC0-1.0
 # =============================================================================
 # eMudhra intermediate CA compromise, mitigation  (v1)
-# Disclosed 20 Oct 2026: https://emudhra.we-have-a-problem.com/
+# Disclosed Oct. 20 2026: https://emudhra.we-have-a-problem.com/
 #
 # If this software is helpful, consider a donation to our 501c3 nonprofit:
 # https://privacysafe.foundation
 # Help and documentation: https://privacysafe.app/docs/security-patches/system/pki/
 #
 # The private keys of eight eMudhra intermediate CAs can be recovered from
-# their certificates. Browsers block them through OneCRL, CRLite and CRLSets,
+# their certificates. Browsers block them through OneCRL, CRLite, and CRLSets,
 # but the system CA store, and everything that reads it (OpenSSL, GnuTLS, curl,
 # wget, apt, git, Python, PHP, Go, Ruby, Java via ca-certificates-java), keeps
 # trusting them until ca-certificates is updated. This script distrusts the
 # roots that anchor them and then proves the store rejects all of them.
 #
-# Update, 11 Nov 2026: eMudhra's full incident report (7 Nov) revoked eight
+# Update, Nov. 11 2026: eMudhra's full incident report (Nov. 7) revoked eight
 # more intermediates, this time RSA-4096 ones, with reason cessationOfOperation
 # rather than cACompromise: their private keys are not claimed to be
 # mathematically weak the way the first eight are, only that the same 2025
@@ -27,7 +27,7 @@
 # self-test or the leaked-key proof below, both of which are specific to the
 # first eight. Their issuing roots are not distrusted: emSign Root TLS CA - G1
 # keeps issuing real certificates for a university federation under an agreed
-# transition ending 16 November 2026, and root programs have left it trusted
+# transition ending Nov. 16, 2026, and root programs have left it trusted
 # "at this time". See the README for the full distinction.
 #
 # Usage:
@@ -37,7 +37,7 @@
 #                    (exit 0 = ok, 1 = hard blocker, 2 = needs --ignore-env)
 #   apply (default)  distrust the affected certificates in the system store,
 #                    rebuild it, fix the Java keystore, and verify
-#   status           mitigation state, store tests and stale processes
+#   status           mitigation state, store tests, and stale processes
 #   restore          undo everything this script distrusted (re-exposes you
 #                    if ca-certificates isn't patched)
 #   cleanup          once ca-certificates is patched: remove this script's
@@ -82,7 +82,7 @@
 set -euo pipefail
 
 # ---------- config -----------------------------------------------------------
-# Fixed ca-certificates builds per release, from the disclosure page (20 Oct 2026)
+# Fixed ca-certificates builds per release, from the disclosure page (Oct. 20, 2026)
 declare -A FIXED_BY_RELEASE=(
     [debian:12]="20250419~deb12u2"
     [debian:13]="20250419+deb13u1"
@@ -134,12 +134,12 @@ OS_RELEASE="${OS_RELEASE:-/etc/os-release}"   # testing hook
 ATTIME=1790000000
 SELF="$0"
 SCRIPT_NAME="emudhra-mitigate.sh"
-SCRIPT_VERSION="1.2.1"
-SCRIPT_DATE="2026-11-29"
+SCRIPT_VERSION="1.2.2"
+SCRIPT_DATE="2026-12-12"
 
 # Every certificate in the trust path, keyed by SHA-256 of its
 # SubjectPublicKeyInfo. Matching on the key catches every certificate for it:
-# self-signed roots, cross-signs and copies added by hand. The two cross-
+# self-signed roots, cross-signs, and copies added by hand. The two cross-
 # signers' keys aren't compromised; distrusting them is the collateral cost
 # until the patched package arrives (see README).
 declare -A AFFECTED_SPKI=(
@@ -178,7 +178,7 @@ declare -A AFFECTED_SHA256=(
     [D7A7A0FB5D7E2731D771E9484EBCDEF71D5F0C3E0A2948782BC83EE0EA699EF4]="AAA Certificate Services - root"
     [86A1ECBA089C4A8D3BBE2734C612BA341D813E043CF9E8A862CD5C57A36BBE6B]="emSign ECC Root CA - G3 - root"
     [3094025792039A68AF6E553686410BDAB7C0D4A36B9084CBA64202E35D6EBBDD]="emSign Root TLS CA - G3 - cross-signed by emSign ECC Root CA - G3"
-    # 07 Nov 2026: eight RSA-4096 intermediates revoked (reason: cessationOfOperation, not
+    # Nov. 07 2026: eight RSA-4096 intermediates revoked (reason: cessationOfOperation, not
     # cACompromise). Their private keys are not claimed to be mathematically weak the way the
     # 16 above are: eMudhra's incident report says the keys were handled in the volatile memory
     # of a Python process during the same 2025 ceremony and it "cannot positively demonstrate"
@@ -189,7 +189,7 @@ declare -A AFFECTED_SHA256=(
     # the known defect (RSA keys, not P-384 scalars) would not fit that proof anyway. Their issuing
     # roots, emSign Root TLS CA - G1 and emSign Root CS CA - G2, are not distrusted here: G1 keeps
     # issuing real certificates for a university federation under an agreed transition and root
-    # programs have left it trusted "at this time" (see the README for the 16 November deadline).
+    # programs have left it trusted "at this time" (see the README for the Nov. 16 deadline).
     [829EC444B8BE3DFD2D030A0D9E7A1D0DD2A3C2C325D39589C27AC9A065BAE793]="EM DV TLS CA - G2B - issued by emSign Root TLS CA - G1"
     [0427EA3CB4A7B4CB205E77A7B166D332BEDB8E8EF469BC5E883169C8D0AC876D]="EM DV TLS CA - G2C - issued by emSign Root TLS CA - G1"
     [6A7A93861982B664001710A0EFD04C8A72F6A23E252B280911797E0BF1BD9012]="EM OV TLS CA - G2B - issued by emSign Root TLS CA - G1"
@@ -273,7 +273,7 @@ while (($#)); do
     esac
 done
 set -- "${_psf_a[@]+"${_psf_a[@]}"}"; unset _psf_a
-case "$_PSF_FMT" in text|jsonl) ;; *) echo "--output: unknown format '$_PSF_FMT' (text or jsonl; psf-report renders Markdown, HTML and PDF)" >&2; exit 2 ;; esac
+case "$_PSF_FMT" in text|jsonl) ;; *) echo "--output: unknown format '$_PSF_FMT' (text or jsonl; psf-report renders Markdown, HTML, and PDF)" >&2; exit 2 ;; esac
 _PSF_CMD=""; for _psf_x in "$@"; do [[ "$_psf_x" == -* ]] || { _PSF_CMD="$_psf_x"; break; }; done; unset _psf_x
 
 # A command that changes the host is refused in read-only mode, whatever else it is asked to do.
@@ -303,7 +303,7 @@ if [[ "$_PSF_FMT" == jsonl ]]; then
            esac ;;
     esac; unset _psf_d _psf_c _psf_g
 
-    _psf_s() {   # a JSON string: escapes, newlines kept, color codes and other control characters dropped
+    _psf_s() {   # a JSON string: escapes, newlines kept, color codes, and other control characters dropped
         local s="$1"
         while [[ "$s" =~ $'\e'\[[0-9\;]*[A-Za-z] ]]; do s="${s/"${BASH_REMATCH[0]}"/}"; done
         s="${s//\\/\\\\}"; s="${s//\"/\\\"}"; s="${s//$'\n'/\\n}"; s="${s//$'\r'/}"; s="${s//$'\t'/\\t}"
@@ -1195,7 +1195,7 @@ check_os() {
     elif [[ "$OS_RELEASE" == /etc/os-release && -r /etc/debian_version ]]; then
         ok "$pretty (Debian-based: /etc/debian_version present, ID=$id)"
     else
-        hard "$pretty is not Debian, Ubuntu, Trisquel or a derivative (ID=$id)" "$(other_os_hint "$id" "$like")"
+        hard "$pretty is not Debian, Ubuntu, Trisquel, or a derivative (ID=$id)" "$(other_os_hint "$id" "$like")"
         return 1
     fi
 
@@ -1935,6 +1935,10 @@ lock_for_change() {
     command -v flock >/dev/null 2>&1 || return 0
     lk_dir="${STATE_DIR:-/var/lib/psf-security-patches/${SCRIPT_NAME%.sh}}"
     { mkdir -p "$lk_dir" && [[ -w "$lk_dir" ]]; } 2>/dev/null || return 0
+    if [[ "${_PSF_FMT:-}" == jsonl ]]; then   # --output jsonl: take the lock in this run, so its records are kept
+        { exec {lk_rc}>>"$lk_dir/.lock" && flock -w "${PSF_LOCK_WAIT:-30}" "$lk_rc"; } 2>/dev/null || die "another run of ${SCRIPT_NAME} that changes this host is still in progress after ${PSF_LOCK_WAIT:-30} seconds (lock: $lk_dir/.lock): wait for it to finish, then run it again"
+        PSF_LOCK_HELD=1; return 0
+    fi
     lk_rc=0; PSF_LOCK_HELD=1 flock -o -E 99 -w "${PSF_LOCK_WAIT:-30}" "$lk_dir/.lock" "${BASH:-bash}" "$0" "$@" || lk_rc=$?   # || keeps set -e from stopping here
     [[ $lk_rc -eq 99 ]] && die "another run of ${SCRIPT_NAME} that changes this host is still in progress after ${PSF_LOCK_WAIT:-30} seconds (lock: $lk_dir/.lock): wait for it to finish, then run it again"
     exit "$lk_rc"

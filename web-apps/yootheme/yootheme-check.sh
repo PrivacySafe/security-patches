@@ -16,12 +16,12 @@
 # image URL, inject extra image operations, traverse out of the intended cache
 # directory, and write an attacker-controlled PNG/PHP polyglot file into an
 # executable public media directory. That file is then requested to run code.
-# CVSS 10.0. Disclosed 21 to 22 October 2026. It is not listed as known
+# CVSS 10.0. Disclosed Oct. 21 to 22, 2026. It is not listed as known
 # exploited, but a CVSS 10 pre-authentication flaw with a published
 # mechanism should be treated as likely to be exploited quickly.
 #
 #   Affected: YOOtheme Pro 5.0.0 through 5.0.52
-#   Fixed:    5.0.53 (released 21 October 2026)
+#   Fixed:    5.0.53 (released Oct. 21, 2026)
 #   Not affected: YOOtheme Pro 4 and earlier (vendor statement)
 #
 # Sources disagree slightly: the CVE record is filed against the Joomla extension
@@ -30,11 +30,11 @@
 # for YOOtheme Pro 5 in general, so this script applies the rule to the WordPress
 # theme as well as the Joomla template.
 #
-# This script is read-only. "check" finds YOOtheme Pro installs and reads their
-# version. "hunt" looks for what the attack leaves behind: PHP files inside
-# media, upload and cache directories, PHP code inside image files, and web log
-# requests that run such files. It sends nothing to your site and exercises no
-# part of the flaw.
+# The script makes no changes to the host. "check" finds YOOtheme Pro installs
+# and reads their version. "hunt" looks for what the attack leaves behind: PHP
+# files inside media, upload and cache directories, PHP code inside image
+# files, and web log requests that run such files. It sends nothing to your
+# site and exercises no part of the flaw.
 #
 # Usage:
 #   ./yootheme-check.sh [command] [DIR ...]
@@ -65,7 +65,7 @@
 #                    web server rejects the result everything is undone at once.
 #                    The rule applies to EVERY PHP virtual host on the machine, and
 #                    it also blocks a legitimate PHP file requested directly under a
-#                    directory named cache, images, media or uploads.
+#                    directory named cache, images, media, or uploads.
 #   rollback [--dry-run] [--reload]   remove what mitigate added and restore the files
 #                    it edited.
 #   version          print the script version.
@@ -92,8 +92,8 @@
 set -uo pipefail
 
 SCRIPT_NAME="yootheme-check.sh"
-SCRIPT_VERSION="1.1.1"
-SCRIPT_DATE="2026-11-29"
+SCRIPT_VERSION="1.1.3"
+SCRIPT_DATE="2026-12-12"
 SELF="$0"
 STATE_DIR="${STATE_DIR:-/var/lib/psf-security-patches/yootheme}"
 
@@ -128,7 +128,7 @@ while (($#)); do
     esac
 done
 set -- "${_psf_a[@]+"${_psf_a[@]}"}"; unset _psf_a
-case "$_PSF_FMT" in text|jsonl) ;; *) echo "--output: unknown format '$_PSF_FMT' (text or jsonl; psf-report renders Markdown, HTML and PDF)" >&2; exit 2 ;; esac
+case "$_PSF_FMT" in text|jsonl) ;; *) echo "--output: unknown format '$_PSF_FMT' (text or jsonl; psf-report renders Markdown, HTML, and PDF)" >&2; exit 2 ;; esac
 _PSF_CMD=""; for _psf_x in "$@"; do [[ "$_psf_x" == -* ]] || { _PSF_CMD="$_psf_x"; break; }; done; unset _psf_x
 
 # A command that changes the host is refused in read-only mode, whatever else it is asked to do.
@@ -158,7 +158,7 @@ if [[ "$_PSF_FMT" == jsonl ]]; then
            esac ;;
     esac; unset _psf_d _psf_c _psf_g
 
-    _psf_s() {   # a JSON string: escapes, newlines kept, color codes and other control characters dropped
+    _psf_s() {   # a JSON string: escapes, newlines kept, color codes, and other control characters dropped
         local s="$1"
         while [[ "$s" =~ $'\e'\[[0-9\;]*[A-Za-z] ]]; do s="${s/"${BASH_REMATCH[0]}"/}"; done
         s="${s//\\/\\\\}"; s="${s//\"/\\\"}"; s="${s//$'\n'/\\n}"; s="${s//$'\r'/}"; s="${s//$'\t'/\\t}"
@@ -505,7 +505,7 @@ hunt_site() {   # kind dir
         joomla) media=("$root/images" "$root/cache" "$root/media" "$dir/cache") ;;
     esac
     local -a ex=(); for f in "${media[@]}"; do [[ -d "$f" ]] && ex+=("$f"); done
-    if [[ ${#ex[@]} -eq 0 ]]; then inf "no upload, media or cache directory found to search"; return 0; fi
+    if [[ ${#ex[@]} -eq 0 ]]; then inf "no upload, media, or cache directory found to search"; return 0; fi
     inf "searching: ${ex[*]}"
 
     # 1. PHP files where none belongs (WordPress writes tiny index.php placeholders into some directories)
@@ -540,10 +540,10 @@ hunt_logs() {
     # common/combined log format: $1 client, $7 path, $9 status
     out="$(cat "${wl[@]}" 2>/dev/null | awk '{p=tolower($7); s=$9; sub(/\?.*/,"",p)} p ~ /\/(cache|images|media|uploads)\/.*\.(php|phtml|phar)$/ && s ~ /^2/ {print $1, p}' | sort | uniq -c | sort -rn | head -n8)"
     if [[ -n "$out" ]]; then
-        bad "successful requests (2xx) to PHP files under cache, images, media or uploads paths (count, client, path):"
+        bad "successful requests (2xx) to PHP files under cache, images, media, or uploads paths (count, client, path):"
         sed 's/^/        /' <<<"$out"; rc=1
     else
-        ok "no successful request to a PHP file under a cache, images, media or uploads path in the readable logs"
+        ok "no successful request to a PHP file under a cache, images, media, or uploads path in the readable logs"
     fi
     return "$rc"
 }
@@ -565,7 +565,7 @@ cmd_hunt() {
     else
         warn "An affected version or an indicator was found. If a PHP file or polyglot is present, treat the site as compromised."
         inf "Keep a copy of the file for analysis before you delete it, update YOOtheme Pro, and remove any file you did not put there."
-        inf "Then look for other changes (new admin users, modified theme and plugin files), rotate the CMS, database and hosting credentials, and consider restoring from a backup taken before 21 October 2026."
+        inf "Then look for other changes (new admin users, modified theme and plugin files), rotate the CMS, database and hosting credentials, and consider restoring from a backup taken before Oct. 21, 2026."
     fi
     return "$rc"
 }
@@ -750,7 +750,7 @@ cmd_mitigate() {
     step "Result"
     if [[ $YM_DRY -eq 1 ]]; then info "Dry run finished: nothing was changed"
     elif [[ $any_web -eq 1 ]]; then
-        info "PHP under uploads, media, images and cache paths is now refused. Backups and manifest: ${STATE_DIR}. Undo with: $0 rollback"
+        info "PHP under uploads, media, images, and cache paths is now refused. Backups and manifest: ${STATE_DIR}. Undo with: $0 rollback"
         [[ $YM_RELOAD -eq 1 ]] || inf "reload the web server for it to take effect (or re-run with --reload)"
     fi
     inf "This stops a written file from running; it does not stop the write. Update YOOtheme Pro to 5.0.53, then rotate credentials if the site was exposed."
@@ -822,6 +822,10 @@ lock_for_change() {
     command -v flock >/dev/null 2>&1 || return 0
     lk_dir="${STATE_DIR:-/var/lib/psf-security-patches/${SCRIPT_NAME%.sh}}"
     { mkdir -p "$lk_dir" && [[ -w "$lk_dir" ]]; } 2>/dev/null || return 0
+    if [[ "${_PSF_FMT:-}" == jsonl ]]; then   # --output jsonl: take the lock in this run, so its records are kept
+        { exec {lk_rc}>>"$lk_dir/.lock" && flock -w "${PSF_LOCK_WAIT:-30}" "$lk_rc"; } 2>/dev/null || die "another run of ${SCRIPT_NAME} that changes this host is still in progress after ${PSF_LOCK_WAIT:-30} seconds (lock: $lk_dir/.lock): wait for it to finish, then run it again"
+        PSF_LOCK_HELD=1; return 0
+    fi
     lk_rc=0; PSF_LOCK_HELD=1 flock -o -E 99 -w "${PSF_LOCK_WAIT:-30}" "$lk_dir/.lock" "${BASH:-bash}" "$0" "$@" || lk_rc=$?   # || keeps set -e from stopping here
     [[ $lk_rc -eq 99 ]] && die "another run of ${SCRIPT_NAME} that changes this host is still in progress after ${PSF_LOCK_WAIT:-30} seconds (lock: $lk_dir/.lock): wait for it to finish, then run it again"
     exit "$lk_rc"

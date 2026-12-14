@@ -8,9 +8,9 @@ Part of the [PrivacySafe Security Patches](../../README.md) collection.
 
 **Script:** [`system/openssh-musl/openssh-musl-check.sh`](openssh-musl-check.sh)
 
-On 5 November 2026, OpenSSH released 10.6p2 with an emergency fix for sshd on Linux systems that use musl libc (Alpine Linux, OpenWrt, buildroot, Yocto, and many container base images) without PAM. When sshd checks a password itself, it hashes the attempt with `crypt()` and compares the result to the account's stored field in `/etc/shadow`. musl's `crypt()` returns the literal string `*` as its error indicator for a password over 256 bytes, and `*` is also the stored field of every account that has no password set. A password between 257 and 1024 bytes therefore matches, and the login succeeds, for any account whose shadow field is `*`, as long as some other local account has a real password hash for sshd to borrow a salt from (sshd borrows a real salt so that an unknown user takes as long to reject as a known one, a long-standing defense against username probing by timing). The 256/257 byte boundary and the exact `*` return hold on a real musl build for this release, with both `$5$` and `$6$` salts.
+On Nov. 5, 2026, OpenSSH released 10.6p2 with an emergency fix for sshd on GNU/Linux-based systems that use musl libc (Alpine Linux, OpenWrt, buildroot, Yocto, and many container base images) without PAM. When sshd checks a password itself, it hashes the attempt with `crypt()` and compares the result to the account's stored field in `/etc/shadow`. musl's `crypt()` returns the literal string `*` as its error indicator for a password over 256 bytes, and `*` is also the stored field of every account that has no password set. A password between 257 and 1024 bytes therefore matches, and the login succeeds, for any account whose shadow field is `*`, as long as some other local account has a real password hash for sshd to borrow a salt from (sshd borrows a real salt so that an unknown user takes as long to reject as a known one, a long-standing defense against username probing by timing). The 256/257 byte boundary and the exact `*` return hold on a real musl build for this release, with both `$5$` and `$6$` salts.
 
-This is **CVE-2026-123158**, nicknamed "sshole" by its finder; CVSS 3.1 8.1 (High). CISA added it to the Known Exploited Vulnerabilities catalog on 9 November 2026, with multiple independent reports describing exploitation attempts within hours of disclosure, including one claim of a successful root compromise on an Alpine honeypot by chasing the passwordless `doas` path described below. This script was written the same week the bug was reported and before the CVE number was assigned; the detection and mitigation logic is unchanged by that, since it was always built around the underlying mechanism rather than a version string tied to the CVE.
+This is **CVE-2026-123158**, nicknamed "sshole" by its finder; CVSS 3.1 8.1 (High). CISA added it to the Known Exploited Vulnerabilities catalog on Nov. 9, 2026, with multiple independent reports describing exploitation attempts within hours of disclosure, including one claim of a successful root compromise on an Alpine honeypot by chasing the passwordless `doas` path described below. This script was written the same week the bug was reported and before the CVE number was assigned; the detection and mitigation logic is unchanged by that, since it was always built around the underlying mechanism rather than a version string tied to the CVE.
 
 Reported by Özgün Kültekin of [Wakefield](https://wakefield.co), with advisories the same day from [Alpine Linux](https://alpinelinux.org/posts/2026-11-05-openssh-password-authentication-bypass/) and [OpenSSH's own 10.6p2 release notes](https://www.openssh.com/releasenotes.html#10.6p2), which describe it as a critical fix and say the OpenSSH team considers the root cause to be outside sshd but exploitable through it.
 
@@ -18,8 +18,8 @@ Reported by Özgün Kültekin of [Wakefield](https://wakefield.co), with advisor
 |---|---|
 | CVE | None at time of writing |
 | Affected | sshd linked against musl, with PAM not in effect (built without it, or built with it and run with `UsePAM no`), `PasswordAuthentication yes` (OpenSSH's own default), an account whose shadow field is exactly `*`, and at least one other account with a `$5$` or `$6$` hash |
-| Not affected | glibc, any system using PAM with `UsePAM yes`, `PasswordAuthentication no`, an account locked with `!` instead of `*`, a host with no `$`-style hash anywhere, and every non-Linux system |
-| Fixed | OpenSSH 10.6p2 (5 November 2026); Alpine has backported it to every release still receiving updates and several that no longer do (table below) |
+| Not affected | glibc, any system using PAM with `UsePAM yes`, `PasswordAuthentication no`, an account locked with `!` instead of `*`, a host with no `$`-style hash anywhere, and every system not built on the Linux kernel |
+| Fixed | OpenSSH 10.6p2 (Nov. 5, 2026); Alpine has backported it to every release still receiving updates and several that no longer do (table below) |
 | Remedy | Update, or run `mitigate` as a stopgap: it sets `PasswordAuthentication no`, which closes this regardless of OpenSSH's version |
 
 ## Why this needs all of those conditions
@@ -107,8 +107,8 @@ Env: `SSHD_BIN`, `SSHD_CONFIG` (default `/etc/ssh/sshd_config`), `SSHD_CONFIG_D`
 
 ## Sources
 
-- [Alpine Linux security advisory, 5 November 2026](https://alpinelinux.org/posts/2026-11-05-openssh-password-authentication-bypass/): who is affected, the fixed package versions, the cloud-image detail, and the detection and fix commands this tool follows.
-- [OpenSSH 10.6p2 release notes](https://www.openssh.com/releasenotes.html#10.6p2): the primary source for the fix itself, described as "a critical security workaround" for Linux systems that run musl libc with PAM disabled. Credits Özgün Kültekin of Wakefield.
+- [Alpine Linux security advisory, Nov. 5, 2026](https://alpinelinux.org/posts/2026-11-05-openssh-password-authentication-bypass/): who is affected, the fixed package versions, the cloud-image detail, and the detection and fix commands this tool follows.
+- [OpenSSH 10.6p2 release notes](https://www.openssh.com/releasenotes.html#10.6p2): the primary source for the fix itself, described as "a critical security workaround" for GNU/Linux-based systems that run musl libc with PAM disabled. Credits Özgün Kültekin of Wakefield.
 
 ## Before you run it
 
@@ -118,24 +118,24 @@ The fix is OpenSSH 10.6p2, or your distribution's backport of it; `mitigate`'s `
 
 ## ⚠️ Important notice
 
-These scripts are used on our production systems and undergo testing, but they may require adaptation for other environments. Review the source code before running any script, test changes in a non-production environment where possible, and maintain current backups. This software is provided without warranty.
+We test these scripts and use them on our production systems, but they may require adaptation for other environments. Review the source code before running a script, test changes outside production where possible, and maintain current backups. This software is provided without warranty.
 
 ## 🏛️ Support PrivacySafe Foundation
 
 [PrivacySafe Foundation](https://privacysafe.foundation) is a 501(c)(3) nonprofit public charity supporting Free/Libre and Open Source Software (FLOSS), cybersecurity education, decentralized technology, documentation, standards work, and public-interest privacy and security research.
 
-Security work doesn't stop when a disclosure drops at midnight. If this repository helped you protect your users, please help us keep doing it:
+Security work continues long after a vulnerability is disclosed. If this repository has helped you protect your users, please support our work:
 
 * **[Donate directly to the Foundation](https://privacysafe.foundation)**
 * [Open Collective](https://opencollective.com/privacysafe)
 * [Ko-fi](https://ko-fi.com/R6R1194HN7)
 * [Liberapay](https://liberapay.com/PrivacySafe/donate)
 
-The Foundation website provides options for card donations, PayPal/Venmo, cryptocurrency, checks, and other forms of support. Donations are often tax-deductible in the USA. Federal EIN: 41-5237617.
+The Foundation website accepts donations by card, PayPal, Venmo, cryptocurrency, check, and other methods. Donations may be tax-deductible in the U.S. Federal EIN: 41-5237617.
 
 ## 🤝 Contributing
 
-Found a bug in a script, or have a mitigation that belongs here? Please fork and submit a focused pull request.
+If you find a bug or have a mitigation to contribute, please fork the repository and submit a focused pull request.
 
 ⚠️ **Do not report unpatched vulnerabilities in a public issue.** Follow our [security policy](../../SECURITY.md) instead. Never send sensitive information through ordinary direct messages or unencrypted email.
 

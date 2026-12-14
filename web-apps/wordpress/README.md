@@ -2,9 +2,9 @@
 
 Part of the [PrivacySafe Security Patches](../../README.md) collection.
 
-## WordPress 7.1.5 (19 November 2026)
+## WordPress 7.1.5 (Nov. 19, 2026)
 
-WordPress 7.1.5 fixes 20 security issues, none of which overlap the three core bug classes the scripts below cover (the August XSS2Shell reflected-XSS chain, the July wp2shell REST/SQL-injection chain, or the 28 October upgrade-folder race in [`web-apps/wordpress-upgrade/`](../wordpress-upgrade/README.md#wordpress-upgrade-window-check)). The most serious is a pre-authentication privilege escalation in Template Part block attributes that WordPress says can lead to remote code execution, reported by Logan Homolka. A separate flaw lets an authenticated site Administrator take over a network Super Admin account on Multisite through Customizer menu previews (reported by Yuval Miller); two SQL injection fixes cover `WP_Meta_Query` nested relations and the Customizer's front-page changeset preview; and an unauthenticated stored XSS through comment shortcode attributes (reported by Rafie Muhammad) needs no login to persist. The rest are lower-severity information-disclosure and hardening fixes (REST API comment and taxonomy exposure, XML-RPC pingback denial of service, Imgur embed removal, and others); WordPress's own release notes at [wordpress.org/news](https://wordpress.org/news/) list all 20.
+WordPress 7.1.5 fixes 20 security issues, none of which overlap the three core bug classes the scripts below cover (the August XSS2Shell reflected-XSS chain, the July wp2shell REST/SQL-injection chain, or the Oct. 28 upgrade-folder race in [`web-apps/wordpress-upgrade/`](../wordpress-upgrade/README.md#wordpress-upgrade-window-check)). The most serious is a pre-authentication privilege escalation in Template Part block attributes that WordPress says can lead to remote code execution, reported by Logan Homolka. A separate flaw lets an authenticated site Administrator take over a network Super Admin account on Multisite through Customizer menu previews (reported by Yuval Miller); two SQL injection fixes cover `WP_Meta_Query` nested relations and the Customizer's front-page changeset preview; and an unauthenticated stored XSS through comment shortcode attributes (reported by Rafie Muhammad) needs no login to persist. The rest are lower-severity information-disclosure and hardening fixes (REST API comment and taxonomy exposure, XML-RPC pingback denial of service, Imgur embed removal, and others); WordPress's own release notes at [wordpress.org/news](https://wordpress.org/news/) list all 20.
 
 This collection has no dedicated check for this release: none of the existing scripts' detection logic applies to these bugs, and WordPress has not published public proof-of-concept detail the way it did for the upgrade-window race. The fix is the update: WordPress 7.1.5, or the matching backport for your branch (7.0.9, 6.9.12, down to 4.7.40 for the 11 that apply there). `wp core update` or your host's normal update path is sufficient; none of this release's fixes involve the `wp-content/upgrade/` staging folder that [`wordpress-upgrade-check.sh`](../wordpress-upgrade/wordpress-upgrade-check.sh) guards, so that script's advice to block the folder before updating still applies if you haven't already.
 
@@ -125,7 +125,7 @@ Eight plugin problems: seven vulnerabilities and one supply-chain compromise. Th
 |---|---|---|---|---|
 | Plugin | LiteSpeed Cache (millions of active installs) | Rank Math SEO PRO, the paid add-on (the free Rank Math SEO plugin is not part of the incident) | OttoKit, formerly SureTriggers (folder `suretriggers`) | SureCart, the e-commerce plugin from the same vendor (folder `surecart`) |
 | What | An HTML optimization routine is not limited to stylesheet content and can delete the markup that closes an attribute in the rendered page. With unescaped comment author output, an unauthenticated visitor whose comment is published can inject event-handler attributes that run JavaScript for any visitor, including a logged-in administrator | Some copies of version 3.0.123 contained malware. Rank Math removed the files and shipped 3.0.124 | Incorrect privilege assignment (CWE-266) lets an unauthenticated visitor escalate privileges, in practice to administrator | Authentication bypass by spoofing (CWE-290): an attacker can present identity markers the plugin trusts and be treated as another user, with no valid credentials |
-| Affected | Below 7.9.2 | Copies of 3.0.123 downloaded or updated between 15 October 2026 20:02 UTC and 16 October 2026 07:12 UTC. The genuine 3.0.123 is dated 7 October, so the version number alone does not prove compromise | 1.1.40 and earlier | 4.9.5 and earlier |
+| Affected | Below 7.9.2 | Copies of 3.0.123 downloaded or updated between Oct. 15, 2026 20:02 UTC and Oct. 16, 2026 07:12 UTC. The genuine 3.0.123 is dated Oct. 7, so the version number alone does not prove compromise | 1.1.40 and earlier | 4.9.5 and earlier |
 | Fixed | 7.9.2 | 3.0.124 (the clean replacement). **An update alone does not remove what the malware left behind** | 1.1.41. **An update does not remove administrator accounts already created** | 4.9.6. **An update does not undo account takeovers** |
 | Severity | High 7.5 | 9.8 Critical | 9.8 Critical | 9.8 Critical |
 | Needs | The HTML optimization feature on, and comments from unauthenticated visitors being published | The tainted copy to have been activated. Reports say it does nothing until then | Nothing: the flaw is reachable without an account | No credentials (a CVSS 9.8 score implies none are required) |
@@ -135,7 +135,7 @@ Two booking plugins and a registration plugin, covered by the same script:
 
 | | CVE-2026-110653 | CVE-2026-112327 | CVE-2026-112242 |
 |---|---|---|---|
-| Plugin | LatePoint, appointment booking (folder `latepoint`) | Amelia, booking (folder `ameliabooking`) | Profile Builder, registration forms and profiles (folder `profile-builder`; the paid add-on ships separately and is not checked) |
+| Plugin | LatePoint, appointment booking (folder `latepoint`) | Amelia, booking (folder `ameliabooking`) | Profile Builder, registration forms, and profiles (folder `profile-builder`; the paid add-on ships separately and is not checked) |
 | What | The one-time-password check increments its attempts counter with a stale value and no conditional guard or row lock, so concurrent requests slip past the 10-attempt lockout and an unauthenticated visitor can brute-force the code and log in as a customer | SQL injection | Incorrect privilege assignment (CWE-266): a low-privilege account may gain a higher role |
 | Affected | 5.7.4 and earlier | 2.4.11 and earlier | 4.0.4 and earlier |
 | Fixed | 5.7.5. The advisory references the 5.7.5 code for the fixed helper; the advisory does not say "fixed in" in so many words | 2.4.12 or later (Patchstack's solution) | 4.0.5 |
@@ -143,7 +143,7 @@ Two booking plugins and a registration plugin, covered by the same script:
 | Needs | Nothing: no account is required | The advisory does not state a required role; a 9.3 score implies none | A low-privilege account (privileges required: low), such as a registered user |
 | Exploitation | None publicly known | None publicly known | None publicly known |
 
-One more plugin, exploited since 7 October 2026:
+One more plugin, exploited since Oct. 7, 2026:
 
 | | CVE-2026-85097 |
 |---|---|
@@ -153,10 +153,10 @@ One more plugin, exploited since 7 October 2026:
 | Fixed | 3.1.8.10 for the 3.x line. The vendor changelog says 4.0.0 also has the fix; Patchstack names 4.0.1. The script treats 4.0.0 as unconfirmed and 4.0.1 or later as fixed |
 | Severity | 10.0 Critical (9.8 in one report) |
 | Needs | Nothing: no account is required |
-| Exploitation | **Yes.** Patchstack saw the first attempts on 7 October 2026 at 21:47 UTC, before the advisory of 8 October, from 63 addresses within days |
+| Exploitation | **Yes.** Patchstack saw the first attempts on Oct. 7, 2026 at 21:47 UTC, before the advisory of Oct. 8, from 63 addresses within days |
 | If you cannot update | Deactivate Pro Forms or the whole plugin (the mitigation reported by Patchstack). **An update does not remove a file already uploaded**: run `hunt` and treat a site that was reachable as possibly compromised |
 
-Once activated, the Rank Math malware reportedly contacts a command server (`rank1cdn[.]com`) and plants hidden PHP backdoors that it rebuilds whenever a visitor loads a page. It creates administrator accounts, drops a fake WordPress core file and PHP code hidden inside `.cache` files, adds scheduled tasks, can add SSH keys, and reads every secret the web server can reach: WordPress passwords, the database login, API keys and payment gateway keys. Treat an activated tainted copy as a full compromise. The vendor notice is [rankmath.com/kb/pro-3-0-123-security-incident](https://rankmath.com/kb/pro-3-0-123-security-incident/).
+Once activated, the Rank Math malware reportedly contacts a command server (`rank1cdn[.]com`) and plants hidden PHP backdoors that it rebuilds whenever a visitor loads a page. It creates administrator accounts, drops a fake WordPress core file and PHP code hidden inside `.cache` files, adds scheduled tasks, can add SSH keys, and reads every secret the web server can reach: WordPress passwords, the database login, API keys, and payment gateway keys. Treat an activated tainted copy as a full compromise. The vendor notice is [rankmath.com/kb/pro-3-0-123-security-incident](https://rankmath.com/kb/pro-3-0-123-security-incident/).
 
 ### Quick start
 
@@ -187,9 +187,9 @@ Once activated, the Rank Math malware reportedly contacts a command server (`ran
 
 | Command | What it does |
 |---|---|
-| `check [DIR ...]` (default) | Finds WordPress installs (a `wp-content/plugins` directory under `/var/www /srv /home /opt /usr/share/wordpress`, or the directories you pass), reads the `Version:` header of LiteSpeed Cache, OttoKit, SureCart, LatePoint, Amelia, Profile Builder and Rank Math PRO (folders `seo-by-rank-math-pro` and `rank-math-pro`), and compares them. For Rank Math PRO 3.0.123 it compares the plugin file's modification and inode-change times with the incident window |
+| `check [DIR ...]` (default) | Finds WordPress installs (a `wp-content/plugins` directory under `/var/www /srv /home /opt /usr/share/wordpress`, or the directories you pass), reads the `Version:` header of LiteSpeed Cache, OttoKit, SureCart, LatePoint, Amelia, Profile Builder, and Rank Math PRO (folders `seo-by-rank-math-pro` and `rank-math-pro`), and compares them. For Rank Math PRO 3.0.123 it compares the plugin file's modification and inode-change times with the incident window |
 | `hunt [DIR ...]` | Looks for the published Rank Math indicators, for signs of OttoKit abuse and for Bricksforge upload attacks, in each install and on the server (below) |
-| `mitigate (--plugin SLUG[,SLUG] \| --all-affected) [--dry-run] [DIR ...]` | Deactivates a plugin that is below its fixed version, with WP-CLI, as the owner of the site and with `--skip-plugins --skip-themes` so the vulnerable code is not loaded to switch it off. You must choose the plugins, because deactivating turns their features off. Acts on OttoKit (`suretriggers`) below 1.1.41, SureCart below 4.9.6, LatePoint below 5.7.5, Amelia (`ameliabooking`) below 2.4.12, Profile Builder below 4.0.5 and Bricksforge below 3.1.8.10 (found by its Plugin Name, whatever the folder is called). Plugins at or above the fixed version, already inactive, or network-activated are left alone. LiteSpeed Cache (hold comments for moderation instead) and Rank Math PRO (follow the vendor notice) are never touched. Needs `wp` on `PATH`, or `WP_CLI=/path/to/wp` |
+| `mitigate (--plugin SLUG[,SLUG] \| --all-affected) [--dry-run] [DIR ...]` | Deactivates a plugin that is below its fixed version, with WP-CLI, as the owner of the site and with `--skip-plugins --skip-themes` so the vulnerable code is not loaded to switch it off. You must choose the plugins, because deactivating turns their features off. Acts on OttoKit (`suretriggers`) below 1.1.41, SureCart below 4.9.6, LatePoint below 5.7.5, Amelia (`ameliabooking`) below 2.4.12, Profile Builder below 4.0.5, and Bricksforge below 3.1.8.10 (found by its Plugin Name, whatever the folder is called). Plugins at or above the fixed version, already inactive, or network-activated are left alone. LiteSpeed Cache (hold comments for moderation instead) and Rank Math PRO (follow the vendor notice) are never touched. Needs `wp` on `PATH`, or `WP_CLI=/path/to/wp` |
 | `rollback [--dry-run]` | Reactivates the plugins `mitigate` deactivated |
 | `version` | Prints the script version |
 
@@ -216,7 +216,7 @@ sudo ./wordpress-plugins-oct2026-check.sh rollback
 
 ### Reading the Profile Builder result
 
-- 4.0.4 or earlier: affected. Update to 4.0.5. A registered user may be able to gain a higher role, so afterwards review administrator and editor accounts (the hunt lists administrators created since 1 October). If you cannot update today, deactivate the plugin and close public registration. Only the free `profile-builder` folder is checked. A folder named `profile-builder-pro` is a different product and is not matched.
+- 4.0.4 or earlier: affected. Update to 4.0.5. A registered user may be able to gain a higher role, so afterwards review administrator and editor accounts (the hunt lists administrators created since Oct. 1). If you cannot update today, deactivate the plugin and close public registration. Only the free `profile-builder` folder is checked. A folder named `profile-builder-pro` is a different product and is not matched.
 
 ### Reading the LatePoint and Amelia results
 
@@ -240,19 +240,19 @@ sudo ./wordpress-plugins-oct2026-check.sh rollback
 | Where | Indicator |
 |---|---|
 | Files, per install (Rank Math) | `wp-includes/class-wp-cache-util.php` (not a real WordPress file); `.cache` files that contain PHP; `.htaccess` rules that mention `.cache` together with PHP or a handler; the key `xmmqhn` or the name `rank1cdn` in PHP or `.cache` files; PHP in `wp-content/mu-plugins` and in `wp-content/uploads` (reported for review, not as proof) |
-| Database, per install (Rank Math) | `wp_options` rows named `_uf6qdn2hmm`, `t8krdk990phb` or `_np5pvf754c`; users whose login starts with `wpsupport_` or whose email ends in `@wp-mail.net` |
-| Database, per install (OttoKit) | Administrator accounts created since 1 October 2026 (change it with `HUNT_ADMIN_SINCE`). Reported for review: you know which administrators are yours |
-| Server (Rank Math) | Crontab entries tagged `#ms6v46`; logs that mention `rank1cdn`; `authorized_keys` files changed since 15 October 2026 (reported for review) |
-| Files, per install (Bricksforge) | Files named `login_admin_*.php` anywhere under `wp-content`; PHP, `.phtml` or `.phar` files in `wp-content/uploads` (the empty `index.php` stubs some plugins write are not counted). Both are strong leads: WordPress uploads should hold no PHP |
+| Database, per install (Rank Math) | `wp_options` rows named `_uf6qdn2hmm`, `t8krdk990phb`, or `_np5pvf754c`; users whose login starts with `wpsupport_` or whose email ends in `@wp-mail.net` |
+| Database, per install (OttoKit) | Administrator accounts created since Oct. 1, 2026 (change it with `HUNT_ADMIN_SINCE`). Reported for review: you know which administrators are yours |
+| Server (Rank Math) | Crontab entries tagged `#ms6v46`; logs that mention `rank1cdn`; `authorized_keys` files changed since Oct. 15, 2026 (reported for review) |
+| Files, per install (Bricksforge) | Files named `login_admin_*.php` anywhere under `wp-content`; PHP, `.phtml`, or `.phar` files in `wp-content/uploads` (the empty `index.php` stubs some plugins write are not counted). Both are strong leads: WordPress uploads should hold no PHP |
 | Server (Bricksforge) | Requests to `/wp-json/bricksforge/v1/form_submit` (or its `rest_route` form) in the readable web logs, counted by source address. Real visitors use this route too, so it is reported for review, not as proof |
 | Server (LatePoint) | Requests naming `auth__verify_otp` in the readable web logs, counted by source address. Reported for review, not as proof |
 | Server (OttoKit) | Requests to OttoKit's REST routes (`sure-triggers`) in the readable web logs, counted by source address. OttoKit's own cloud service also calls these routes, so a count is not an alarm: unfamiliar addresses are the lead. Set `HUNT_WEB_LOGS` to add log paths |
 
-The Rank Math indicators come from public reports of the incident (Rank Math, Wordfence and Patchstack, as relayed by several write-ups). The named rows, domain, usernames, fake core file and cron tag are specific to that attack. A clean hunt does not prove a site is clean, and the published list may be incomplete. The administrator list is a generic check that also catches other privilege escalations.
+The Rank Math indicators come from public reports of the incident (Rank Math, Wordfence, and Patchstack, as relayed by several write-ups). The named rows, domain, usernames, fake core file, and cron tag are specific to that attack. A clean hunt does not prove a site is clean, and the published list may be incomplete. The administrator list is a generic check that also catches other privilege escalations.
 
 ### How the database check works, and why it avoids wp-cli
 
-The script reads `DB_HOST`, `DB_NAME`, `DB_USER`, `DB_PASSWORD` and `$table_prefix` from `wp-config.php` with a text search, and runs three `SELECT` queries with the `mysql` client. The password goes through the `MYSQL_PWD` environment variable, not the command line. It deliberately does not use `wp-cli`: `wp-cli` loads the site's PHP, including `mu-plugins`, and a backdoor could run when it does. `localhost:/path/to.sock` and `host:port` forms of `DB_HOST` are understood. If there is no readable `wp-config.php`, no `mysql` client or the login fails, the script prints the three queries so you can run them yourself.
+The script reads `DB_HOST`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`, and `$table_prefix` from `wp-config.php` with a text search, and runs three `SELECT` queries with the `mysql` client. The password goes through the `MYSQL_PWD` environment variable, not the command line. It deliberately does not use `wp-cli`: `wp-cli` loads the site's PHP, including `mu-plugins`, and a backdoor could run when it does. `localhost:/path/to.sock` and `host:port` forms of `DB_HOST` are understood. If there is no readable `wp-config.php`, no `mysql` client or the login fails, the script prints the three queries so you can run them yourself.
 
 ### If the hunt finds something
 
@@ -260,11 +260,11 @@ For the Rank Math malware:
 
 1. Delete the whole `rank-math-pro` plugin folder first. Deactivating it does not stop the malware, and it recreates deleted files whenever someone visits the site, so remove the folder and the database rows before the other files.
 2. Block outgoing traffic to `rank1cdn[.]com`.
-3. Restore files and database from a backup taken before 15 October 2026 20:02 UTC.
+3. Restore files and database from a backup taken before Oct. 15, 2026 20:02 UTC.
 4. Rotate WordPress user passwords, the database login, the keys and salts in `wp-config.php`, payment, SMTP and API keys, and hosting, FTP and SSH logins.
 5. Only then install Rank Math PRO 3.0.124, downloaded by typing the vendor's address yourself. Rank Math says it never sends download links by email.
 
-For OttoKit: update to 1.1.41, remove administrator accounts you did not create, reset the password of every administrator and rotate the keys and salts in `wp-config.php`, and review plugins and themes for files you did not add.
+For OttoKit: update to 1.1.41, remove administrator accounts you did not create, reset the password of every administrator, and rotate the keys and salts in `wp-config.php`, and review plugins and themes for files you did not add.
 
 ### LiteSpeed Cache: fixing and a protective measure
 
@@ -283,7 +283,7 @@ Update LiteSpeed Cache to 7.9.2 or later. Until then, hold every comment for mod
 
 **Script:** [`web-apps/wordpress/wordpress-wp2shell-check.sh`](wordpress-wp2shell-check.sh)
 
-wp2shell chains two flaws in WordPress core into remote code execution for an **unauthenticated** attacker on a default install, with no plugins and no login. It was disclosed and fixed on 17 July 2026, exploitation began on 20 July, and CISA added both CVEs to its Known Exploited Vulnerabilities catalog on 21 July. Observed attacks create rogue administrator accounts and install webshells. Discovered by Adam Kues of Searchlight Cyber.
+wp2shell chains two flaws in WordPress core into remote code execution for an **unauthenticated** attacker on a default install, with no plugins and without authentication. It was disclosed and fixed on July 17, 2026, exploitation began on July 20, and CISA added both CVEs to its Known Exploited Vulnerabilities catalog on July 21. Observed attacks create rogue administrator accounts and install webshells. Discovered by Adam Kues of Searchlight Cyber.
 
 | | CVE-2026-63030 | CVE-2026-60137 |
 |---|---|---|
@@ -332,16 +332,16 @@ sudo ./wordpress-wp2shell-check.sh rollback
 
 ## How the check decides
 
-- Version, per branch. 6.8.0 to 6.8.5 is reported as the SQL injection only. 6.9.0 to 6.9.4, 7.0.0 to 7.0.1 and 7.1 beta 1 are reported as the full chain. 6.8.6, 6.9.5, 7.0.2, 7.1 beta 2 and later are reported as fixed. Anything before 6.8.0 as not affected.
+- Version, per branch. 6.8.0 to 6.8.5 is reported as the SQL injection only. 6.9.0 to 6.9.4, 7.0.0 to 7.0.1, and 7.1 beta 1 are reported as the full chain. 6.8.6, 6.9.5, 7.0.2, 7.1 beta 2 and later are reported as fixed. Anything before 6.8.0 as not affected.
 - The source, because a package can backport. A distribution can carry both fixes under an older version number. The SQL injection fix replaces the `is_array` test and `implode()` in `wp-includes/class-wp-query.php` with `wp_parse_id_list()`. The batch fix adds a guard against starting a new top-level REST cycle while one is already dispatching, in `wp-includes/rest-api/class-wp-rest-server.php`. The script judges **each flaw from its own signature**: both present is reported as a backport and not exposed. Only one present is reported as partially patched and exposed, naming the flaw that remains.
 - A fixed version whose files still hold the vulnerable code is reported as a mismatch (a partial or failed update).
-- The block on the batch route. If an install is exposed, the script looks in the usual nginx, Apache and `.htaccess` locations for a refusing rule for **each of the two URL forms** and says which it found. Both forms must be covered. The block closes the chain's entry point. It does not fix the SQL injection, so update anyway.
+- The block on the batch route. If an install is exposed, the script looks in the usual nginx, Apache, and `.htaccess` locations for a refusing rule for **each of the two URL forms** and says which it found. Both forms must be covered. The block closes the chain's entry point. It does not fix the SQL injection, so update anyway.
 
-Checked against the real source files of WordPress 6.8.5, 6.8.6, 6.9.4, 6.9.5, 7.0.1 and 7.0.2: the verdicts above came out as described. A tree with the 6.9.4 version file and the 6.9.5 source files was recognized as a backport and reported as not exposed, and the reverse (6.9.5 version file, 6.9.4 source) was reported as a partial or failed update.
+Checked against the real source files of WordPress 6.8.5, 6.8.6, 6.9.4, 6.9.5, 7.0.1, and 7.0.2: the verdicts above came out as described. A tree with the 6.9.4 version file and the 6.9.5 source files was recognized as a backport and reported as not exposed, and the reverse (6.9.5 version file, 6.9.4 source) was reported as a partial or failed update.
 
 ## If you cannot update at once
 
-`./wordpress-wp2shell-check.sh mitigate --dry-run`, then `mitigate --reload`, applies the web server block below. `rollback` removes it. Verified on nginx 1.24 in front of a PHP handler: the plain, subdirectory, query-string, URL-encoded and mixed-case forms of the route all got 403 after the change, other REST routes, `index.php` and static files were unaffected, and `rollback` restored the original behavior. The rule matches the route anywhere in the path, so a WordPress in a subdirectory is covered, and it applies to every PHP virtual host on the machine. On a live WordPress 6.9.4 (an affected release) on Apache 2.4.58 in the Debian layout, the check flagged the install as the full chain. The batch route answered anonymous POSTs (207 and 200) before the block and 403 after it, in the query-string, `index.php/` and URL-encoded forms. The login page and other REST routes kept working, the check then reported a refusing rule for both URL forms, and `rollback` restored the original behavior. On Apache 2.4.58 with WordPress 6.4.3, the batch route answered 403 in the plain, query-string, URL-encoded and `index.php/` forms on every virtual host, while other REST routes still answered. In the Debian layout, `a2enconf` and `configtest` accepted the rule and `rollback` removed it. The block editor uses the batch route for some saves. On a site that is edited, the plugin below leaves editors working and is the better choice.
+`./wordpress-wp2shell-check.sh mitigate --dry-run`, then `mitigate --reload`, applies the web server block below. `rollback` removes it. Verified on nginx 1.24 in front of a PHP handler: the plain, subdirectory, query-string, URL-encoded, and mixed-case forms of the route all got 403 after the change, other REST routes, `index.php` and static files were unaffected, and `rollback` restored the original behavior. The rule matches the route anywhere in the path, so a WordPress in a subdirectory is covered, and it applies to every PHP virtual host on the machine. On a live WordPress 6.9.4 (an affected release) on Apache 2.4.58 in the Debian layout, the check flagged the install as the full chain. The batch route answered anonymous POSTs (207 and 200) before the block and 403 after it, in the query-string, `index.php/`, and URL-encoded forms. The login page and other REST routes kept working, the check then reported a refusing rule for both URL forms, and `rollback` restored the original behavior. On Apache 2.4.58 with WordPress 6.4.3, the batch route answered 403 in the plain, query-string, URL-encoded, and `index.php/` forms on every virtual host, while other REST routes still answered. In the Debian layout, `a2enconf` and `configtest` accepted the rule and `rollback` removed it. The block editor uses the batch route for some saves. On a site that is edited, the plugin below leaves editors working and is the better choice.
 
 Refuse both URL forms of the batch route at the web server.
 
@@ -392,7 +392,7 @@ This approach causes fewer compatibility issues than a network-level block, beca
 
 The block editor uses the batch route for some saves, so a network-level block may affect editing until you update. These are protective measures. They do not fix the underlying flaws.
 
-## If an affected site was reachable after 17 July 2026
+## If an affected site was reachable after July 17, 2026
 
 Run `hunt`. Then treat any strong lead as a possible compromise: update core. In the database look for administrator accounts you did not create (`wp user list --role=administrator`) and for unexpected `customize_changeset` posts; review `wp-content/plugins` and `mu-plugins`; and rotate the database password, the salts in `wp-config.php` and every administrator password. The hunt cannot see request bodies, which is where the exploit's payload travels, so a quiet log does not rule out an attack.
 
@@ -408,24 +408,24 @@ Run `hunt`. Then treat any strong lead as a possible compromise: update core. In
 
 ## ⚠️ Important notice
 
-These scripts are used on our production systems and undergo testing, but they may require adaptation for other environments. Review the source code before running any script, test changes in a non-production environment where possible, and maintain current backups. This software is provided without warranty.
+We test these scripts and use them on our production systems, but they may require adaptation for other environments. Review the source code before running a script, test changes outside production where possible, and maintain current backups. This software is provided without warranty.
 
 ## 🏛️ Support PrivacySafe Foundation
 
 [PrivacySafe Foundation](https://privacysafe.foundation) is a 501(c)(3) nonprofit public charity supporting Free/Libre and Open Source Software (FLOSS), cybersecurity education, decentralized technology, documentation, standards work, and public-interest privacy and security research.
 
-Security work doesn't stop when a disclosure drops at midnight. If this repository helped you protect your users, please help us keep doing it:
+Security work continues long after a vulnerability is disclosed. If this repository has helped you protect your users, please support our work:
 
 * **[Donate directly to the Foundation](https://privacysafe.foundation)**
 * [Open Collective](https://opencollective.com/privacysafe)
 * [Ko-fi](https://ko-fi.com/R6R1194HN7)
 * [Liberapay](https://liberapay.com/PrivacySafe/donate)
 
-The Foundation website provides options for card donations, PayPal/Venmo, cryptocurrency, checks, and other forms of support. Donations are often tax-deductible in the USA. Federal EIN: 41-5237617.
+The Foundation website accepts donations by card, PayPal, Venmo, cryptocurrency, check, and other methods. Donations may be tax-deductible in the U.S. Federal EIN: 41-5237617.
 
 ## 🤝 Contributing
 
-Found a bug in a script, or have a mitigation that belongs here? Please fork and submit a focused pull request.
+If you find a bug or have a mitigation to contribute, please fork the repository and submit a focused pull request.
 
 ⚠️ **Do not report unpatched vulnerabilities in a public issue.** Follow our [security policy](../../SECURITY.md) instead. Never send sensitive information through ordinary direct messages or unencrypted email.
 

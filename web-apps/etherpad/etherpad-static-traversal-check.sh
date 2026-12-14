@@ -10,7 +10,7 @@
 # GHSA-mc8w-wjhw-45x5 / CVE-2026-114516: Etherpad Lite (npm package
 # "etherpad-lite"), critical, CVSS 3.1 9.8
 # (CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H), CWE-22/CWE-200/CWE-306.
-# Reported by gcm-explo1t, published 27 October 2026. Affects 1.8.14 through
+# Reported by gcm-explo1t, published Oct. 27, 2026. Affects 1.8.14 through
 # 3.3.2; fixed in 3.3.3.
 #
 # Etherpad's src/node/utils/sanitizePathname.ts rejects a request path
@@ -107,8 +107,8 @@
 # =============================================================================
 set -u
 SCRIPT_NAME="etherpad-static-traversal-check.sh"
-SCRIPT_VERSION="1.3.1"
-SCRIPT_DATE="2026-11-29"
+SCRIPT_VERSION="1.3.2"
+SCRIPT_DATE="2026-12-12"
 # temporary files, removed on exit
 PSF_TMP=()
 trap '[[ ${#PSF_TMP[@]} -eq 0 ]] || rm -f "${PSF_TMP[@]}"' EXIT
@@ -148,7 +148,7 @@ while (($#)); do
     esac
 done
 set -- "${_psf_a[@]+"${_psf_a[@]}"}"; unset _psf_a
-case "$_PSF_FMT" in text|jsonl) ;; *) echo "--output: unknown format '$_PSF_FMT' (text or jsonl; psf-report renders Markdown, HTML and PDF)" >&2; exit 2 ;; esac
+case "$_PSF_FMT" in text|jsonl) ;; *) echo "--output: unknown format '$_PSF_FMT' (text or jsonl; psf-report renders Markdown, HTML, and PDF)" >&2; exit 2 ;; esac
 _PSF_CMD=""; for _psf_x in "$@"; do [[ "$_psf_x" == -* ]] || { _PSF_CMD="$_psf_x"; break; }; done; unset _psf_x
 
 # A command that changes the host is refused in read-only mode, whatever else it is asked to do.
@@ -178,7 +178,7 @@ if [[ "$_PSF_FMT" == jsonl ]]; then
            esac ;;
     esac; unset _psf_d _psf_c _psf_g
 
-    _psf_s() {   # a JSON string: escapes, newlines kept, color codes and other control characters dropped
+    _psf_s() {   # a JSON string: escapes, newlines kept, color codes, and other control characters dropped
         local s="$1"
         while [[ "$s" =~ $'\e'\[[0-9\;]*[A-Za-z] ]]; do s="${s/"${BASH_REMATCH[0]}"/}"; done
         s="${s//\\/\\\\}"; s="${s//\"/\\\"}"; s="${s//$'\n'/\\n}"; s="${s//$'\r'/}"; s="${s//$'\t'/\\t}"
@@ -303,7 +303,7 @@ case "$_PSF_CMD" in
         psf_refuse_change "$_PSF_CMD" ;;
 esac
 # ---------- end of structured output and read-only mode ----------
-# Nothing to check on this host: say so in a Verdict section, record "not applicable" and stop with exit 0.
+# Nothing to check on this host: say so in a Verdict section, record "not applicable", and stop with exit 0.
 na_exit() { psf_not_applicable "$1"; echo; echo "===== Verdict ====="; echo "[i] Not applicable: $1."; exit 0; }
 
 is_root() { [ "${EUID:-$(id -u)}" -eq 0 ]; }
@@ -476,7 +476,7 @@ AWK_HTTP_INJECT='
 }'
 
 # Inject "include SNIP;" as the first line of every server{} block found
-# in FILE, except one nested inside a top-level mail{} or stream{} block:
+# in FILE, except one nested inside a top-level mail{}, or stream{} block:
 # nginx reuses the same "server {" keyword there, where "if"/"return" are
 # not valid the way they are under http. A file conventionally included
 # from inside http{} (such as one under sites-enabled/ or conf.d/) has no
@@ -679,6 +679,10 @@ lock_for_change() {
     command -v flock >/dev/null 2>&1 || return 0
     lk_dir="${STATE_DIR:-/var/lib/psf-security-patches/${SCRIPT_NAME%.sh}}"
     { mkdir -p "$lk_dir" && [[ -w "$lk_dir" ]]; } 2>/dev/null || return 0
+    if [[ "${_PSF_FMT:-}" == jsonl ]]; then   # --output jsonl: take the lock in this run, so its records are kept
+        { exec {lk_rc}>>"$lk_dir/.lock" && flock -w "${PSF_LOCK_WAIT:-30}" "$lk_rc"; } 2>/dev/null || die "another run of ${SCRIPT_NAME} that changes this host is still in progress after ${PSF_LOCK_WAIT:-30} seconds (lock: $lk_dir/.lock): wait for it to finish, then run it again"
+        PSF_LOCK_HELD=1; return 0
+    fi
     lk_rc=0; PSF_LOCK_HELD=1 flock -o -E 99 -w "${PSF_LOCK_WAIT:-30}" "$lk_dir/.lock" "${BASH:-bash}" "$0" "$@" || lk_rc=$?   # || keeps set -e from stopping here
     [[ $lk_rc -eq 99 ]] && die "another run of ${SCRIPT_NAME} that changes this host is still in progress after ${PSF_LOCK_WAIT:-30} seconds (lock: $lk_dir/.lock): wait for it to finish, then run it again"
     exit "$lk_rc"

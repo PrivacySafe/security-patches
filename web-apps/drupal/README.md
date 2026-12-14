@@ -12,7 +12,7 @@ The Webform module does not sufficiently exclude certain format templates from t
 
 | | |
 |---|---|
-| CVE | CVE-2026-96355 (Drupal advisory SA-CONTRIB-2026-175, published 23 September 2026) |
+| CVE | CVE-2026-96355 (Drupal advisory SA-CONTRIB-2026-175, published Sept. 23, 2026) |
 | Severity | Critical, 18/25 on the Drupal Security Team's scale (`AC:Basic/A:None/CI:All/II:All/E:Theoretical/TD:Uncommon`) |
 | Affected | Webform below 6.2.12, and 6.3.0 up to 6.3.1 |
 | Fixed | 6.2.12 on the 6.2.x branch, 6.3.1 on the 6.3.x branch |
@@ -99,7 +99,7 @@ The Field UI module in Drupal core does not properly validate PHP callbacks whil
 
 | | |
 |---|---|
-| CVE | CVE-2026-108097 (advisory SA-CORE-2026-014, published 14 October 2026) |
+| CVE | CVE-2026-108097 (advisory SA-CORE-2026-014, published Oct. 14, 2026) |
 | Severity | Critical, 19/25 by Drupal's scale; reported as roughly 9.8 by CVSS-style trackers |
 | Affected | Drupal core 8.9.0 up to 10.6.19, 11.0.0 up to 11.3.19, 11.4.0 up to 11.4.10, and Drupal 12 before 12.0.0-beta2 |
 | Fixed | **10.6.19, 11.3.19, 11.4.10** and 12.0.0-beta2 |
@@ -114,7 +114,7 @@ The contributed Entity List module (project `entity_list`) builds lists of entit
 
 | | |
 |---|---|
-| CVE | CVE-2026-108099 (advisory SA-CONTRIB-2026-218, 14 October 2026) |
+| CVE | CVE-2026-108099 (advisory SA-CONTRIB-2026-218, Oct. 14, 2026) |
 | Severity | Critical, 19/25 |
 | Affected | Entity List before 3.0.10 |
 | Fixed | **Entity List 3.0.10** |
@@ -193,12 +193,12 @@ Drupal core ships `core/install.php`, the installer, and it stays on the site af
 | | SA-CORE-2026-017 | SA-CORE-2026-019 |
 |---|---|---|
 | CVE | CVE-2026-132165 ("Fail2Install") | CVE-2026-136716 |
-| Published | 18 November 2026 (updated 21 November) | 25 November 2026 |
+| Published | Nov. 18, 2026 (updated Nov. 21) | Nov. 25, 2026 |
 | Drupal's rating | Highly critical, 20/25 (`AC:Complex/A:None/CI:All/II:All/E:Exploit/TD:Uncommon`) | Highly critical, 21/25 (`AC:Basic/A:None/CI:All/II:All/E:Exploit/TD:Uncommon`) |
-| Exploited | On live sites from 2026-11-19 19:00 UTC; on CISA's KEV list since 24 November (federal deadline 27 November) | Yes, Drupal says, in the wild; on CISA's KEV list since 27 November (federal deadline 30 November) |
-| Fixed in | 10.6.22, 11.3.22, 11.4.13 | The affected range ends before 10.6.23, 11.3.23 and 11.4.14; then run `update.php` |
+| Exploited | On live sites from 2026-11-19 19:00 UTC; on CISA's KEV list since Nov. 24 (federal deadline Nov. 27) | Yes, Drupal says, in the wild; on CISA's KEV list since Nov. 27 (federal deadline Nov. 30) |
+| Fixed in | 10.6.22, 11.3.22, 11.4.13 | The affected range ends before 10.6.23, 11.3.23, and 11.4.14; then run `update.php` |
 
-SA-CORE-2026-019 is the reason to secure the installer even on a patched site: sites "in unusual or incomplete install states" stayed open to takeover after the SA-CORE-2026-017 fix, production sites included, and nothing in the interface shows it. Drupal: "If you have already secured the installer, you are not vulnerable." An update hook repairs sites in that state, so after updating run `update.php` (or `drush updatedb`). Its solution text still names 10.6.22, 11.3.22 and 11.4.13 while the new releases were being packaged; the script judges by the affected range. Drupal 11.2 and below, 10.5 and below, 9 and 8 are end of life and get no fix. Drupal also says that some, but not all, exploit paths are closed when the web server cannot write to or change the permissions of `settings.php`. Drupal Steward protects its subscribers from the known attack vectors.
+SA-CORE-2026-019 is the reason to secure the installer even on a patched site: sites "in unusual or incomplete install states" stayed open to takeover after the SA-CORE-2026-017 fix, production sites included, and nothing in the interface shows it. Drupal: "If you have already secured the installer, you are not vulnerable." An update hook repairs sites in that state, so after updating run `update.php` (or `drush updatedb`). Its solution text still names 10.6.22, 11.3.22, and 11.4.13 while the new releases were being packaged; the script judges by the affected range. Drupal 11.2 and below, 10.5 and below, 9 and 8 are end of life and get no fix. Drupal also says that some, but not all, exploit paths are closed when the web server cannot write to or change the permissions of `settings.php`. Drupal Steward protects its subscribers from the known attack vectors.
 
 ### Quick start
 
@@ -211,8 +211,8 @@ sudo ./drupal-installer-check.sh check --url https://www.example.org    # exampl
 
 | Command | What it does |
 |---|---|
-| `check [--url URL ...]` (default) | Finds the Drupal sites (`core/lib/Drupal.php` under `/var/www`, `/srv`, `/home`, `/opt` and `/usr/share/nginx`, or `DRUPAL_ROOTS`) and reports, for each: the core version against both advisories, whether `core/install.php` is there, any rule naming `install.php` in its `.htaccess` or the nginx configuration, and whether the account the web server runs as can change `settings.php`. `--url` asks the live site for `/core/install.php`, `/install.php` and `/core/install.php/x`: the installer counts as blocked only when all three answer 403 or 404. Exit `0` nothing to do, `1` a site is affected or its installer reachable. Read-only |
-| `hunt` | The access logs: requests for `install.php`, of which a POST answered 200 or 302 is the strong lead; for each site, PHP files under `sites/*/files` and `settings.php` changed since 2026-11-18; and how to check user 1, as Drupal asks (the script does not open the database). Exit `0` nothing found, `1` leads, `2` no log could be read. Read-only |
+| `check [--url URL ...]` (default) | Finds the Drupal sites (`core/lib/Drupal.php` under `/var/www`, `/srv`, `/home`, `/opt` and `/usr/share/nginx`, or `DRUPAL_ROOTS`) and reports, for each: the core version against both advisories, whether `core/install.php` is there, any rule naming `install.php` in its `.htaccess` or the nginx configuration, and whether the account the web server runs as can change `settings.php`. `--url` asks the live site for `/core/install.php`, `/install.php`, and `/core/install.php/x`: the installer counts as blocked only when all three answer 403 or 404. Exit `0` nothing to do, `1` a site is affected or its installer reachable. Read-only |
+| `hunt` | The access logs: requests for `install.php`, of which a POST answered 200 or 302 is the strong lead; for each site, PHP files under `sites/*/files`, and `settings.php` changed since 2026-11-18; and how to check user 1, as Drupal asks (the script does not open the database). Exit `0` nothing found, `1` leads, `2` no log could be read. Read-only |
 | `mitigate [--remove] [--installer-only] [--dry-run]` | **Changes the web server and the sites (root).** Blocks the installer in Apache and nginx (403), checked with `apachectl -t` or `nginx -t` before the reload; `--remove` also moves `core/install.php` into a verified backup. Unless `--installer-only`, sets `settings.php` to `0444` and its folder to `0555`, as Drupal recommends |
 | `rollback [--dry-run]` | Takes back the web server changes, the installer `--remove` moved and the modes |
 
@@ -249,12 +249,12 @@ After `mitigate`, `check --url https://your.site` (your own address) should show
 
 ### Sources
 
-- Drupal: [SA-CORE-2026-017](https://www.drupal.org/sa-core-2026-017) (18 November, updated 21 November) and [SA-CORE-2026-019](https://www.drupal.org/sa-core-2026-019) (25 November)
-- CISA: [Known Exploited Vulnerabilities catalog](https://www.cisa.gov/known-exploited-vulnerabilities-catalog), CVE-2026-132165 added 24 November 2026, CVE-2026-136716 added 27 November 2026
+- Drupal: [SA-CORE-2026-017](https://www.drupal.org/sa-core-2026-017) (Nov. 18, updated Nov. 21) and [SA-CORE-2026-019](https://www.drupal.org/sa-core-2026-019) (Nov. 25)
+- CISA: [Known Exploited Vulnerabilities catalog](https://www.cisa.gov/known-exploited-vulnerabilities-catalog), CVE-2026-132165 added Nov. 24, 2026, CVE-2026-136716 added Nov. 27, 2026
 
 ## Before you run it
 
-- The fix. For core, update to 10.6.19, 11.3.19, 11.4.10 or Drupal 12.0.0-beta2. For Entity List, update to 3.0.10. For Webform, to 6.2.12 or 6.3.1. Drupal 10.5.x and earlier, 11.2.x and earlier, 9.x and 8.9.x are end of life: affected and never patched.
+- The fix. For core, update to 10.6.19, 11.3.19, 11.4.10, or Drupal 12.0.0-beta2. For Entity List, update to 3.0.10. For Webform, to 6.2.12 or 6.3.1. Drupal 10.5.x and earlier, 11.2.x and earlier, 9.x and 8.9.x are end of life: affected and never patched.
 - Core alone is not directly exploitable. The Field UI callbacks must be reachable from data an attacker controls, which happens through contributed modules or custom code. At least one such path needs no authentication. Drupal's published workaround is to uninstall the core Field UI module, and it covers only that advisory.
 - Webform needs a specific condition. An affected webform must define a custom multiple-value item format that includes submission-value tokens. The Webform script reads `composer.lock` and `webform.info.yml` and scans exported configuration. Configuration stored only in the database is not visible to a file scan.
 - Updating covers more. The same releases fix other core and Webform advisories that only the update fixes.
@@ -264,24 +264,24 @@ After `mitigate`, `check --url https://your.site` (your own address) should show
 
 ## ⚠️ Important notice
 
-These scripts are used on our production systems and undergo testing, but they may require adaptation for other environments. Review the source code before running any script, test changes in a non-production environment where possible, and maintain current backups. This software is provided without warranty.
+We test these scripts and use them on our production systems, but they may require adaptation for other environments. Review the source code before running a script, test changes outside production where possible, and maintain current backups. This software is provided without warranty.
 
 ## 🏛️ Support PrivacySafe Foundation
 
 [PrivacySafe Foundation](https://privacysafe.foundation) is a 501(c)(3) nonprofit public charity supporting Free/Libre and Open Source Software (FLOSS), cybersecurity education, decentralized technology, documentation, standards work, and public-interest privacy and security research.
 
-Security work doesn't stop when a disclosure drops at midnight. If this repository helped you protect your users, please help us keep doing it:
+Security work continues long after a vulnerability is disclosed. If this repository has helped you protect your users, please support our work:
 
 * **[Donate directly to the Foundation](https://privacysafe.foundation)**
 * [Open Collective](https://opencollective.com/privacysafe)
 * [Ko-fi](https://ko-fi.com/R6R1194HN7)
 * [Liberapay](https://liberapay.com/PrivacySafe/donate)
 
-The Foundation website provides options for card donations, PayPal/Venmo, cryptocurrency, checks, and other forms of support. Donations are often tax-deductible in the USA. Federal EIN: 41-5237617.
+The Foundation website accepts donations by card, PayPal, Venmo, cryptocurrency, check, and other methods. Donations may be tax-deductible in the U.S. Federal EIN: 41-5237617.
 
 ## 🤝 Contributing
 
-Found a bug in a script, or have a mitigation that belongs here? Please fork and submit a focused pull request.
+If you find a bug or have a mitigation to contribute, please fork the repository and submit a focused pull request.
 
 ⚠️ **Do not report unpatched vulnerabilities in a public issue.** Follow our [security policy](../../SECURITY.md) instead. Never send sensitive information through ordinary direct messages or unencrypted email.
 

@@ -20,10 +20,10 @@
 # Folder::delete or Utils::download, which deletes directories, overwrites files, or reads
 # files outside the page tree. CVSS 8.8 (v3.1), 8.7 (v4.0). No exploitation was reported at
 # the time of the sources used. Found through a GitHub security advisory
-# (GHSA-47gg-mh38-9rr7), published 24 October 2026.
+# (GHSA-47gg-mh38-9rr7), published Oct. 24, 2026.
 #
 #   Affected: Grav 2.0.15 up to and including 2.2.12
-#   Fixed:    2.2.13 (24 October 2026)
+#   Fixed:    2.2.13 (Oct. 24, 2026)
 #
 # How this script reads a site. The version is the GRAV_VERSION constant in
 # system/defines.php. The script also reads system/src/Grav/Common/Data/Blueprint.php for
@@ -32,11 +32,13 @@
 # present means the fix is there, whatever the version string says; neither present on a
 # version in the affected range means exposed; one of the two is a partial patch.
 #
-# This script is read-only. "hunt" also looks in the site's pages for what an attack needs:
-# a relocation merge action (unset-name@, replace-name@) or a static method call in page
-# frontmatter. Those are indicators to investigate: a relocation directive together with a static
-# method call in the same page is a strong lead, either one alone is only listed for review.
-# A clean hunt means none of the published indicators were found.
+# The script makes no changes to the host. "hunt" also looks in the site's
+# pages for what an attack needs: a relocation merge action (unset-name@,
+# replace-name@) or a static method call in page frontmatter. Those are
+# indicators to investigate: a relocation directive together with a static
+# method call in the same page is a strong lead, either one alone is only
+# listed for review. A clean hunt means none of the published indicators were
+# found.
 #
 # Usage:
 #   ./grav-core-check.sh [command] [DIR ...]
@@ -57,8 +59,8 @@
 set -uo pipefail
 
 SCRIPT_NAME="grav-core-check.sh"
-SCRIPT_VERSION="1.1.1"
-SCRIPT_DATE="2026-11-29"
+SCRIPT_VERSION="1.1.3"
+SCRIPT_DATE="2026-12-12"
 SELF="$0"
 
 # ---------- common helpers (the same block is used in every check script) ----
@@ -92,7 +94,7 @@ while (($#)); do
     esac
 done
 set -- "${_psf_a[@]+"${_psf_a[@]}"}"; unset _psf_a
-case "$_PSF_FMT" in text|jsonl) ;; *) echo "--output: unknown format '$_PSF_FMT' (text or jsonl; psf-report renders Markdown, HTML and PDF)" >&2; exit 2 ;; esac
+case "$_PSF_FMT" in text|jsonl) ;; *) echo "--output: unknown format '$_PSF_FMT' (text or jsonl; psf-report renders Markdown, HTML, and PDF)" >&2; exit 2 ;; esac
 _PSF_CMD=""; for _psf_x in "$@"; do [[ "$_psf_x" == -* ]] || { _PSF_CMD="$_psf_x"; break; }; done; unset _psf_x
 
 # A command that changes the host is refused in read-only mode, whatever else it is asked to do.
@@ -122,7 +124,7 @@ if [[ "$_PSF_FMT" == jsonl ]]; then
            esac ;;
     esac; unset _psf_d _psf_c _psf_g
 
-    _psf_s() {   # a JSON string: escapes, newlines kept, color codes and other control characters dropped
+    _psf_s() {   # a JSON string: escapes, newlines kept, color codes, and other control characters dropped
         local s="$1"
         while [[ "$s" =~ $'\e'\[[0-9\;]*[A-Za-z] ]]; do s="${s/"${BASH_REMATCH[0]}"/}"; done
         s="${s//\\/\\\\}"; s="${s//\"/\\\"}"; s="${s//$'\n'/\\n}"; s="${s//$'\r'/}"; s="${s//$'\t'/\\t}"

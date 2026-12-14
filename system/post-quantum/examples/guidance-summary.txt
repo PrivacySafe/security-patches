@@ -1,0 +1,4 @@
+Post-quantum guidance: Information only
+1 run on 1 host (web1.example); generated 2026-12-06 06:01 UTC
+  web1.example pq-readiness 1.10.24       guidance clean      crit 0  warn 0
+PrivacySafe Security Patches | help and documentation: https://privacysafe.app/docs/security-patches/ | help: help@privacysafe.net | security issues: security@privacysafe.net

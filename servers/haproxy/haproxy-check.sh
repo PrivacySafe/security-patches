@@ -21,7 +21,7 @@
 #   The CVE description says "3.2 before 3.4.6". HAProxy's own release notes say
 #   the bug was introduced in 3.1 (the short-read handling was fixed in 2.5 but
 #   PING was missed, and it only became a problem in 3.1 when the wake-up logic
-#   changed), and that the fixes shipped on 14 October 2026 in 3.4.7, 3.3.17 and
+#   changed), and that the fixes shipped on Oct. 14, 2026 in 3.4.7, 3.3.17 and
 #   3.2.26. 3.4.6 is therefore NOT fixed. This script follows the vendor:
 #     3.1.x       affected, branch is end of life: move to a supported branch
 #     3.2.x       affected before 3.2.26
@@ -92,8 +92,8 @@
 set -uo pipefail
 
 SCRIPT_NAME="haproxy-check.sh"
-SCRIPT_VERSION="1.1.1"
-SCRIPT_DATE="2026-11-29"
+SCRIPT_VERSION="1.1.2"
+SCRIPT_DATE="2026-12-12"
 SELF="$0"
 STATE_DIR="${STATE_DIR:-/var/lib/psf-security-patches/haproxy}"
 
@@ -128,7 +128,7 @@ while (($#)); do
     esac
 done
 set -- "${_psf_a[@]+"${_psf_a[@]}"}"; unset _psf_a
-case "$_PSF_FMT" in text|jsonl) ;; *) echo "--output: unknown format '$_PSF_FMT' (text or jsonl; psf-report renders Markdown, HTML and PDF)" >&2; exit 2 ;; esac
+case "$_PSF_FMT" in text|jsonl) ;; *) echo "--output: unknown format '$_PSF_FMT' (text or jsonl; psf-report renders Markdown, HTML, and PDF)" >&2; exit 2 ;; esac
 _PSF_CMD=""; for _psf_x in "$@"; do [[ "$_psf_x" == -* ]] || { _PSF_CMD="$_psf_x"; break; }; done; unset _psf_x
 
 # A command that changes the host is refused in read-only mode, whatever else it is asked to do.
@@ -158,7 +158,7 @@ if [[ "$_PSF_FMT" == jsonl ]]; then
            esac ;;
     esac; unset _psf_d _psf_c _psf_g
 
-    _psf_s() {   # a JSON string: escapes, newlines kept, color codes and other control characters dropped
+    _psf_s() {   # a JSON string: escapes, newlines kept, color codes, and other control characters dropped
         local s="$1"
         while [[ "$s" =~ $'\e'\[[0-9\;]*[A-Za-z] ]]; do s="${s/"${BASH_REMATCH[0]}"/}"; done
         s="${s//\\/\\\\}"; s="${s//\"/\\\"}"; s="${s//$'\n'/\\n}"; s="${s//$'\r'/}"; s="${s//$'\t'/\\t}"
@@ -612,7 +612,7 @@ cmd_check_host() {
     elif [[ $rc -eq 0 ]]; then
         info "No exposed HAProxy found (${found} checked)"
     else
-        warn "Exposed or unverifiable HAProxy found. Upgrade to 3.2.26, 3.3.17 or 3.4.7 (or newer), then reload."
+        warn "Exposed or unverifiable HAProxy found. Upgrade to 3.2.26, 3.3.17, or 3.4.7 (or newer), then reload."
         inf "Vendor workaround for the PING flaw: apply it with  $0 mitigate --dry-run  (then without --dry-run). It sets 'timeout http-request 5s' in each defaults section that has none, checks the result with haproxy -c, and keeps backups. It limits CPU consumption and does not fix the bug."
         inf "PrivacySafe recommendation: if you do not need clear-text HTTP/2, add 'option disable-h2-upgrade' to HTTP frontends and drop 'h2' from alpn lists."
         inf "Release notes: https://www.mail-archive.com/haproxy@formilux.org/msg47598.html (3.4.7)"
@@ -789,7 +789,7 @@ main() {
     case "$CMD" in -V|--version|version) echo "${SCRIPT_NAME} ${SCRIPT_VERSION} (${SCRIPT_DATE})"; exit 0 ;; esac
     case "$CMD" in -h|--help|help) print_help; exit 0 ;; esac
     echo "${SCRIPT_NAME} ${SCRIPT_VERSION} (${SCRIPT_DATE}) - ${CMD} on $(hostname 2>/dev/null || echo '?') at $(date -u +%FT%TZ)"
-    echo "CVE-2026-110353; fixed in HAProxy 3.4.7, 3.3.17 and 3.2.26"
+    echo "CVE-2026-110353; fixed in HAProxy 3.4.7, 3.3.17, and 3.2.26"
     case "$CMD" in
         check) cmd_check "$@" ;;
         mitigate) cmd_mitigate "$@" ;;
@@ -819,6 +819,10 @@ lock_for_change() {
     command -v flock >/dev/null 2>&1 || return 0
     lk_dir="${STATE_DIR:-/var/lib/psf-security-patches/${SCRIPT_NAME%.sh}}"
     { mkdir -p "$lk_dir" && [[ -w "$lk_dir" ]]; } 2>/dev/null || return 0
+    if [[ "${_PSF_FMT:-}" == jsonl ]]; then   # --output jsonl: take the lock in this run, so its records are kept
+        { exec {lk_rc}>>"$lk_dir/.lock" && flock -w "${PSF_LOCK_WAIT:-30}" "$lk_rc"; } 2>/dev/null || die "another run of ${SCRIPT_NAME} that changes this host is still in progress after ${PSF_LOCK_WAIT:-30} seconds (lock: $lk_dir/.lock): wait for it to finish, then run it again"
+        PSF_LOCK_HELD=1; return 0
+    fi
     lk_rc=0; PSF_LOCK_HELD=1 flock -o -E 99 -w "${PSF_LOCK_WAIT:-30}" "$lk_dir/.lock" "${BASH:-bash}" "$0" "$@" || lk_rc=$?   # || keeps set -e from stopping here
     [[ $lk_rc -eq 99 ]] && die "another run of ${SCRIPT_NAME} that changes this host is still in progress after ${PSF_LOCK_WAIT:-30} seconds (lock: $lk_dir/.lock): wait for it to finish, then run it again"
     exit "$lk_rc"

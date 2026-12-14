@@ -9,26 +9,26 @@
 #
 # CVE-2026-114952: Oracle MySQL, "Client programs" component.
 #
-# Published 17 November 2026 as part of Oracle's November 2026 Critical
+# Published Nov. 17, 2026 as part of Oracle's November 2026 Critical
 # Security Patch Update (CSPU). CVSS 3.1 9.1 (critical), vector
 # CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:N: network-reachable, no
 # authentication, no user interaction, full read/write/delete impact on
 # data the client can see, no availability impact noted. CISA's record
 # lists CWE-287 (improper authentication).
 #
-# Oracle's own advisories for MySQL, as a matter of long-standing practice,
-# name only the product, the affected component ("Client programs"), the
-# protocol ("MySQL Protocol"), the CVSS score and the affected version
-# ranges; they do not publish the technical root cause. Secondary analysis
-# circulating as of 19 November 2026 (unconfirmed by Oracle; treat as a
-# plausible read, not a established fact) describes a client-side trust
-# failure during the connection/authentication handshake, in which a MySQL
-# client program accepts a server's authentication outcome and releases
-# data or a relayable credential to a server it has not actually verified.
-# If that is correct, the attacker here is a party controlling or able to
-# intercept a MySQL server or a man-in-the-middle position on the
-# connection, not a party attacking a listening mysqld directly; the victim
-# is whatever process or person is running a MySQL client program.
+# Oracle's own advisories for MySQL, name only the product, the affected
+# component ("Client programs"), the protocol ("MySQL Protocol"), the CVSS
+# score and the affected version ranges; they do not publish the technical root
+# cause. Secondary analysis circulating as of Nov. 19, 2026 (unconfirmed by
+# Oracle; treat as a plausible interpretation, not an established fact)
+# describes a client-side trust failure during the connection/authentication
+# handshake, in which a MySQL client program accepts a server's authentication
+# outcome and releases data or a relayable credential to a server it has not
+# actually verified. If that is correct, the attacker here is a party
+# controlling or able to intercept a MySQL server or a man-in-the-middle
+# position on the connection, not a party attacking a listening mysqld
+# directly; the victim is whatever process or person is running a MySQL client
+# program.
 #
 # "Client programs" is the component that ships the mysql, mysqldump,
 # mysqlbinlog, mysqlimport, mysqlshow, mysqladmin and similar CLI tools
@@ -37,7 +37,7 @@
 # would lack.
 #
 # No confirmed config directive or runtime flag closes this: Oracle has
-# published no workaround, and the only CONFIRMED fix is upgrading those
+# published no workaround, and the only confirmed fix is upgrading those
 # binaries. What follows is the one unconfirmed, speculative exception this
 # script makes, added specifically for hosts stuck on MySQL 8.0 with no
 # official patch to move to at all:
@@ -118,8 +118,8 @@
 # =============================================================================
 set -u
 SCRIPT_NAME="mysql-client-check.sh"
-SCRIPT_VERSION="1.4.1"
-SCRIPT_DATE="2026-11-29"
+SCRIPT_VERSION="1.4.3"
+SCRIPT_DATE="2026-12-12"
 case "${1:-}" in
   -h|--help) awk 'f && /^# =+$/ {exit} f {sub(/^# ?/, ""); print} /^# =+$/ {f=1}' "$0"; exit 0 ;;
 esac
@@ -153,7 +153,7 @@ while (($#)); do
     esac
 done
 set -- "${_psf_a[@]+"${_psf_a[@]}"}"; unset _psf_a
-case "$_PSF_FMT" in text|jsonl) ;; *) echo "--output: unknown format '$_PSF_FMT' (text or jsonl; psf-report renders Markdown, HTML and PDF)" >&2; exit 2 ;; esac
+case "$_PSF_FMT" in text|jsonl) ;; *) echo "--output: unknown format '$_PSF_FMT' (text or jsonl; psf-report renders Markdown, HTML, and PDF)" >&2; exit 2 ;; esac
 _PSF_CMD=""; for _psf_x in "$@"; do [[ "$_psf_x" == -* ]] || { _PSF_CMD="$_psf_x"; break; }; done; unset _psf_x
 
 # A command that changes the host is refused in read-only mode, whatever else it is asked to do.
@@ -183,7 +183,7 @@ if [[ "$_PSF_FMT" == jsonl ]]; then
            esac ;;
     esac; unset _psf_d _psf_c _psf_g
 
-    _psf_s() {   # a JSON string: escapes, newlines kept, color codes and other control characters dropped
+    _psf_s() {   # a JSON string: escapes, newlines kept, color codes, and other control characters dropped
         local s="$1"
         while [[ "$s" =~ $'\e'\[[0-9\;]*[A-Za-z] ]]; do s="${s/"${BASH_REMATCH[0]}"/}"; done
         s="${s//\\/\\\\}"; s="${s//\"/\\\"}"; s="${s//$'\n'/\\n}"; s="${s//$'\r'/}"; s="${s//$'\t'/\\t}"
@@ -308,7 +308,7 @@ case "$_PSF_CMD" in
         psf_refuse_change "$_PSF_CMD" ;;
 esac
 # ---------- end of structured output and read-only mode ----------
-# Nothing to check on this host: say so in a Verdict section, record "not applicable" and stop with exit 0.
+# Nothing to check on this host: say so in a Verdict section, record "not applicable", and stop with exit 0.
 na_exit() { psf_not_applicable "$1"; echo; echo "===== Verdict ====="; echo "[i] Not applicable: $1."; exit 0; }
 
 is_root() { [ "${EUID:-$(id -u)}" -eq 0 ]; }
@@ -642,6 +642,10 @@ lock_for_change() {
     command -v flock >/dev/null 2>&1 || return 0
     lk_dir="${STATE_DIR:-/var/lib/psf-security-patches/${SCRIPT_NAME%.sh}}"
     { mkdir -p "$lk_dir" && [[ -w "$lk_dir" ]]; } 2>/dev/null || return 0
+    if [[ "${_PSF_FMT:-}" == jsonl ]]; then   # --output jsonl: take the lock in this run, so its records are kept
+        { exec {lk_rc}>>"$lk_dir/.lock" && flock -w "${PSF_LOCK_WAIT:-30}" "$lk_rc"; } 2>/dev/null || die "another run of ${SCRIPT_NAME} that changes this host is still in progress after ${PSF_LOCK_WAIT:-30} seconds (lock: $lk_dir/.lock): wait for it to finish, then run it again"
+        PSF_LOCK_HELD=1; return 0
+    fi
     lk_rc=0; PSF_LOCK_HELD=1 flock -o -E 99 -w "${PSF_LOCK_WAIT:-30}" "$lk_dir/.lock" "${BASH:-bash}" "$0" "$@" || lk_rc=$?   # || keeps set -e from stopping here
     [[ $lk_rc -eq 99 ]] && die "another run of ${SCRIPT_NAME} that changes this host is still in progress after ${PSF_LOCK_WAIT:-30} seconds (lock: $lk_dir/.lock): wait for it to finish, then run it again"
     exit "$lk_rc"

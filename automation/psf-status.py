@@ -35,7 +35,7 @@ import shutil
 import stat
 import sys
 
-NAME, VERSION, DATE = "psf-status.py", "1.0.0", "2026-11-25"
+NAME, VERSION, DATE = "psf-status.py", "1.0.1", "2026-12-12"
 DEFAULT_DIR = "/var/log/psf-security-patches"     # LOG_DIR from psf.conf or PSF_LOG_DIR replaces it in main()
 DAY = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 
@@ -104,7 +104,7 @@ def load_report():
 COLOR = {"red": "\033[1;31m", "yellow": "\033[1;33m", "magenta": "\033[1;35m", "green": "\033[1;32m",
          "grey": "\033[2m", "bold": "\033[1m", "off": "\033[0m"}
 STATUS_COLOR = {"compromise": "red", "action": "red", "review": "yellow", "incomplete": "magenta", "clean": "green",
-                "empty": "grey", "stale": "yellow"}
+                "empty": "grey", "info": "grey", "stale": "yellow"}
 
 
 def usage():
@@ -218,7 +218,7 @@ def main(argv):
                     stale_h = float(v)
                 elif a == "--color":
                     if v not in ("auto", "always", "never"):
-                        raise ValueError("--color: auto, always or never")
+                        raise ValueError("--color: auto, always, or never")
                     color = v
                 else:
                     now = parse_ts(v)

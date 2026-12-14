@@ -12,7 +12,7 @@
 # execution on a Discourse forum and pivot further. The bug class spans many
 # libheif CVEs with no single CVE for the Discourse case; the upstream commit
 # shipped without one. Debian fixed a batch in DSA-6417-1 (libheif
-# 1.19.8-1+deb13u1, trixie, 8 Aug 2026); other distributions backport under
+# 1.19.8-1+deb13u1, trixie, Aug. 8, 2026); other distributions backport under
 # their own version strings, and some stable branches stayed vulnerable for a
 # while. Upstream security releases have continued (1.21.0, 1.22.0, 1.22.1,
 # 1.23.x). See https://www.hacktron.ai/blog/hacking-openai
@@ -108,8 +108,8 @@ MW_HEIF_MIMES=("image/heif" "image/heic" "image/avif" "image/heif-sequence" "ima
 HUNT_SINCE="${HUNT_SINCE:-2026-07-01}"
 HUNT_LOGS="${HUNT_LOGS:-}"
 SCRIPT_NAME="libheif-oct2026-check.sh"
-SCRIPT_VERSION="1.2.1"
-SCRIPT_DATE="2026-11-29"
+SCRIPT_VERSION="1.2.2"
+SCRIPT_DATE="2026-12-12"
 SELF="$0"
 ADVISORY="https://www.hacktron.ai/blog/hacking-openai"
 MARKER="managed-by: libheif-oct2026-check"
@@ -150,7 +150,7 @@ while (($#)); do
     esac
 done
 set -- "${_psf_a[@]+"${_psf_a[@]}"}"; unset _psf_a
-case "$_PSF_FMT" in text|jsonl) ;; *) echo "--output: unknown format '$_PSF_FMT' (text or jsonl; psf-report renders Markdown, HTML and PDF)" >&2; exit 2 ;; esac
+case "$_PSF_FMT" in text|jsonl) ;; *) echo "--output: unknown format '$_PSF_FMT' (text or jsonl; psf-report renders Markdown, HTML, and PDF)" >&2; exit 2 ;; esac
 _PSF_CMD=""; for _psf_x in "$@"; do [[ "$_psf_x" == -* ]] || { _PSF_CMD="$_psf_x"; break; }; done; unset _psf_x
 
 # A command that changes the host is refused in read-only mode, whatever else it is asked to do.
@@ -180,7 +180,7 @@ if [[ "$_PSF_FMT" == jsonl ]]; then
            esac ;;
     esac; unset _psf_d _psf_c _psf_g
 
-    _psf_s() {   # a JSON string: escapes, newlines kept, color codes and other control characters dropped
+    _psf_s() {   # a JSON string: escapes, newlines kept, color codes, and other control characters dropped
         local s="$1"
         while [[ "$s" =~ $'\e'\[[0-9\;]*[A-Za-z] ]]; do s="${s/"${BASH_REMATCH[0]}"/}"; done
         s="${s//\\/\\\\}"; s="${s//\"/\\\"}"; s="${s//$'\n'/\\n}"; s="${s//$'\r'/}"; s="${s//$'\t'/\\t}"
@@ -652,7 +652,7 @@ cmd_policy() {
             if coder_blocked "$f" "$c"; then blocked+=("$c"); else open+=("$c"); fi
         done
         if [[ ${#open[@]} -eq 0 ]]; then
-            ok "${f}: HEIC, HEIF and AVIF are disabled"
+            ok "${f}: HEIC, HEIF, and AVIF are disabled"
         else
             bad "${f}: still allows ${open[*]}${blocked:+ (blocks ${blocked[*]})}"
             allowed=1
@@ -984,6 +984,10 @@ lock_for_change() {
     command -v flock >/dev/null 2>&1 || return 0
     lk_dir="${STATE_DIR:-/var/lib/psf-security-patches/${SCRIPT_NAME%.sh}}"
     { mkdir -p "$lk_dir" && [[ -w "$lk_dir" ]]; } 2>/dev/null || return 0
+    if [[ "${_PSF_FMT:-}" == jsonl ]]; then   # --output jsonl: take the lock in this run, so its records are kept
+        { exec {lk_rc}>>"$lk_dir/.lock" && flock -w "${PSF_LOCK_WAIT:-30}" "$lk_rc"; } 2>/dev/null || die "another run of ${SCRIPT_NAME} that changes this host is still in progress after ${PSF_LOCK_WAIT:-30} seconds (lock: $lk_dir/.lock): wait for it to finish, then run it again"
+        PSF_LOCK_HELD=1; return 0
+    fi
     lk_rc=0; PSF_LOCK_HELD=1 flock -o -E 99 -w "${PSF_LOCK_WAIT:-30}" "$lk_dir/.lock" "${BASH:-bash}" "$0" "$@" || lk_rc=$?   # || keeps set -e from stopping here
     [[ $lk_rc -eq 99 ]] && die "another run of ${SCRIPT_NAME} that changes this host is still in progress after ${PSF_LOCK_WAIT:-30} seconds (lock: $lk_dir/.lock): wait for it to finish, then run it again"
     exit "$lk_rc"

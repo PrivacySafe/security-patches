@@ -9,7 +9,7 @@
 # https://privacysafe.foundation
 # Help and documentation: https://privacysafe.app/docs/security-patches/servers/nginx/
 #
-# nginx 1.30.6 (stable) and 1.31.7 (mainline), 14 October 2026, fix five flaws.
+# nginx 1.30.6 (stable) and 1.31.7 (mainline), Oct. 14, 2026, fix five flaws.
 # Three are heap/use-after-free memory bugs in worker processes (a crash, and
 # possibly code execution): CVE-2026-15176 (alias with a rewrite),
 # CVE-2026-93479 (a regex map's captures used by root or log_format), and
@@ -26,9 +26,9 @@
 # reports the nginx and njs versions on the host (and in containers), and audits the
 # running configuration (nginx -T) for the directive combination each flaw
 # needs, with F5's workaround for the ones you are exposed to; it
-# changes nothing. CVE-2026-42533, a critical script engine overflow fixed on 15 July in
+# changes nothing. CVE-2026-42533, a critical script engine overflow fixed on July 15 in
 # 1.30.4 / 1.31.3, is not audited by name: this tool's version bar is newer, so an nginx that
-# passes "check" has that fix. A downstream distribution reported on 4 November that the Red
+# passes "check" has that fix. A downstream distribution reported on Nov. 4 that the Red
 # Hat family backport of that fix makes nginx answer a share of requests with HTTP 500 when a
 # set or rewrite uses a variable from a map marked volatile; "check" prints an information
 # line (no exit code change) when the running configuration has such a map on a Red Hat
@@ -125,8 +125,8 @@ NGINX_T="${NGINX_T:-1}"
 HUNT_SINCE="${HUNT_SINCE:-2026-10-01}"
 HUNT_LOGS="${HUNT_LOGS:-}"
 SCRIPT_NAME="nginx-oct2026-check.sh"
-SCRIPT_VERSION="1.1.1"
-SCRIPT_DATE="2026-11-29"
+SCRIPT_VERSION="1.1.2"
+SCRIPT_DATE="2026-12-12"
 SELF="$0"
 STATE_DIR="${STATE_DIR:-/var/lib/psf-security-patches/nginx}"
 ADVISORY="https://nginx.org/en/security_advisories.html"
@@ -162,7 +162,7 @@ while (($#)); do
     esac
 done
 set -- "${_psf_a[@]+"${_psf_a[@]}"}"; unset _psf_a
-case "$_PSF_FMT" in text|jsonl) ;; *) echo "--output: unknown format '$_PSF_FMT' (text or jsonl; psf-report renders Markdown, HTML and PDF)" >&2; exit 2 ;; esac
+case "$_PSF_FMT" in text|jsonl) ;; *) echo "--output: unknown format '$_PSF_FMT' (text or jsonl; psf-report renders Markdown, HTML, and PDF)" >&2; exit 2 ;; esac
 _PSF_CMD=""; for _psf_x in "$@"; do [[ "$_psf_x" == -* ]] || { _PSF_CMD="$_psf_x"; break; }; done; unset _psf_x
 
 # A command that changes the host is refused in read-only mode, whatever else it is asked to do.
@@ -192,7 +192,7 @@ if [[ "$_PSF_FMT" == jsonl ]]; then
            esac ;;
     esac; unset _psf_d _psf_c _psf_g
 
-    _psf_s() {   # a JSON string: escapes, newlines kept, color codes and other control characters dropped
+    _psf_s() {   # a JSON string: escapes, newlines kept, color codes, and other control characters dropped
         local s="$1"
         while [[ "$s" =~ $'\e'\[[0-9\;]*[A-Za-z] ]]; do s="${s/"${BASH_REMATCH[0]}"/}"; done
         s="${s//\\/\\\\}"; s="${s//\"/\\\"}"; s="${s//$'\n'/\\n}"; s="${s//$'\r'/}"; s="${s//$'\t'/\\t}"
@@ -489,7 +489,7 @@ container_nginx() {   # "runtime|ref|version"
 }
 
 # ---------- check ------------------------------------------------------------
-# volatile_note CONFIG: information only. A downstream distribution reported on 4 November 2026 that the Red Hat
+# volatile_note CONFIG: information only. A downstream distribution reported on Nov. 4, 2026 that the Red Hat
 # family backport of the CVE-2026-42533 fix answers some requests with HTTP 500 (alert "no buffer space in script copy")
 # when a set or rewrite uses a variable from a map marked volatile whose value contains other variables. Printed
 # only when the running configuration has a volatile map and this is a Red Hat family host. It changes no verdict.
@@ -844,6 +844,10 @@ lock_for_change() {
     command -v flock >/dev/null 2>&1 || return 0
     lk_dir="${STATE_DIR:-/var/lib/psf-security-patches/${SCRIPT_NAME%.sh}}"
     { mkdir -p "$lk_dir" && [[ -w "$lk_dir" ]]; } 2>/dev/null || return 0
+    if [[ "${_PSF_FMT:-}" == jsonl ]]; then   # --output jsonl: take the lock in this run, so its records are kept
+        { exec {lk_rc}>>"$lk_dir/.lock" && flock -w "${PSF_LOCK_WAIT:-30}" "$lk_rc"; } 2>/dev/null || die "another run of ${SCRIPT_NAME} that changes this host is still in progress after ${PSF_LOCK_WAIT:-30} seconds (lock: $lk_dir/.lock): wait for it to finish, then run it again"
+        PSF_LOCK_HELD=1; return 0
+    fi
     lk_rc=0; PSF_LOCK_HELD=1 flock -o -E 99 -w "${PSF_LOCK_WAIT:-30}" "$lk_dir/.lock" "${BASH:-bash}" "$0" "$@" || lk_rc=$?   # || keeps set -e from stopping here
     [[ $lk_rc -eq 99 ]] && die "another run of ${SCRIPT_NAME} that changes this host is still in progress after ${PSF_LOCK_WAIT:-30} seconds (lock: $lk_dir/.lock): wait for it to finish, then run it again"
     exit "$lk_rc"

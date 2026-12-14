@@ -25,9 +25,10 @@
 # The same two releases fix several related Twig sandbox and behavior-injection
 # flaws, so updating covers more than this one issue.
 #
-# This script is read-only. It reads the Craft version from the installed
-# vendor/craftcms/cms (and from composer.lock), and from config/general.php it
-# reports whether allowAdminChanges is off and whether the Twig sandbox is on.
+# The script makes no changes to the host. It reads the Craft version from the
+# installed vendor/craftcms/cms (and from composer.lock), and from
+# config/general.php it reports whether allowAdminChanges is off and whether
+# the Twig sandbox is on.
 #
 # Usage:
 #   ./craftcms-check.sh [command] [DIR ...]
@@ -47,8 +48,8 @@
 set -uo pipefail
 
 SCRIPT_NAME="craftcms-check.sh"
-SCRIPT_VERSION="1.1.1"
-SCRIPT_DATE="2026-11-29"
+SCRIPT_VERSION="1.1.3"
+SCRIPT_DATE="2026-12-12"
 SELF="$0"
 
 # ---------- common helpers (the same block is used in every check script) ----
@@ -82,7 +83,7 @@ while (($#)); do
     esac
 done
 set -- "${_psf_a[@]+"${_psf_a[@]}"}"; unset _psf_a
-case "$_PSF_FMT" in text|jsonl) ;; *) echo "--output: unknown format '$_PSF_FMT' (text or jsonl; psf-report renders Markdown, HTML and PDF)" >&2; exit 2 ;; esac
+case "$_PSF_FMT" in text|jsonl) ;; *) echo "--output: unknown format '$_PSF_FMT' (text or jsonl; psf-report renders Markdown, HTML, and PDF)" >&2; exit 2 ;; esac
 _PSF_CMD=""; for _psf_x in "$@"; do [[ "$_psf_x" == -* ]] || { _PSF_CMD="$_psf_x"; break; }; done; unset _psf_x
 
 # A command that changes the host is refused in read-only mode, whatever else it is asked to do.
@@ -112,7 +113,7 @@ if [[ "$_PSF_FMT" == jsonl ]]; then
            esac ;;
     esac; unset _psf_d _psf_c _psf_g
 
-    _psf_s() {   # a JSON string: escapes, newlines kept, color codes and other control characters dropped
+    _psf_s() {   # a JSON string: escapes, newlines kept, color codes, and other control characters dropped
         local s="$1"
         while [[ "$s" =~ $'\e'\[[0-9\;]*[A-Za-z] ]]; do s="${s/"${BASH_REMATCH[0]}"/}"; done
         s="${s//\\/\\\\}"; s="${s//\"/\\\"}"; s="${s//$'\n'/\\n}"; s="${s//$'\r'/}"; s="${s//$'\t'/\\t}"
@@ -278,7 +279,7 @@ installed_version() {  # project dir -> version from vendor/craftcms/cms
     return 0
 }
 
-# report a boolean-ish Craft general setting: prints "true", "false" or nothing
+# report a boolean-ish Craft general setting: prints "true", "false", or nothing
 general_setting() {    # config/general.php setting-name
     local f="$1" name="$2" v
     [[ -r "$f" ]] || return 0

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: CC0-1.0
 # =============================================================================
-# Apache mod_http2 check for CVE-2026-119618  (v1)
+# Apache mod_http2 check for CVE-2026-137827, CVE-2026-130807, and CVE-2026-119618  (v1)
 #
 # If this software is helpful, consider a donation to our 501c3 nonprofit:
 # https://privacysafe.foundation
@@ -10,7 +10,7 @@
 # CVE-2026-119618: Apache HTTP Server, mod_http2, heap corruption and
 # unauthenticated remote code execution in assign_headers().
 #
-# Disclosed 11 November 2026 by Anthropic's OSS Scanner and Google Cloud's
+# Disclosed Nov. 11, 2026 by Anthropic's OSS Scanner and Google Cloud's
 # Vulnerability Research team. CVSS 3.1 9.8 (critical), CWE-362 (concurrent
 # execution using a shared resource with improper synchronization): two
 # HTTP/2 request-handling worker threads can race on a connection-level
@@ -20,25 +20,52 @@
 # HTTP/2 turned on. Fixed in Apache HTTP Server 2.4.71, released the same
 # day. The standalone mod_h2 project on GitHub (versions 2.0.8 to 2.0.42,
 # the same vulnerable code before it was merged into httpd) was archived by
-# its owner on 9 June 2026 and has received no fix; the only remedy for a
+# its owner on June 9, 2026 and has received no fix; the only remedy for a
 # site running that module is to stop using it and move to a current httpd.
 #
-# Affected: Apache HTTP Server 2.4.55 to 2.4.70 with mod_http2 loaded and
+# CVE-2026-137827 ("h2oodwink"): Apache HTTP Server, mod_http2, critical.
+# Missing synchronization lets concurrent HTTP/2 requests to a resource that
+# needs a reverse DNS lookup of the client address corrupt heap memory and
+# crash a child process, possibly leading to remote code execution. Only
+# servers that combine HTTP/2 with reverse lookups of the client address,
+# such as "Require host" or "HostnameLookups On", are affected. Affects
+# 2.4.17 to 2.4.71 and every release of the standalone mod_h2 from GitHub.
+# Red Hat says code execution was shown only in a laboratory configuration
+# with ASLR disabled; the reliably shown impact is a child-process crash.
+#
+# CVE-2026-130807: Apache HTTP Server, mod_ssl, important. A use-after-free
+# flaw when a client sends a TLS protocol error on an HTTP/2 connection while
+# requests are in progress lets an unauthenticated client crash a child
+# process or possibly run code. Affects 2.4.17 to 2.4.71 with HTTP/2 over TLS.
+#
+# Both are fixed in Apache HTTP Server 2.4.72, released Dec. 9, 2026, which
+# also fixes 12 lesser flaws. 2.4.71 is therefore no longer a safe release.
+# Distributions backport fixes without changing the upstream version, so on
+# a distribution's package the version this script reads is only a first
+# hint: compare the package release with the vendor's advisory (on RHEL,
+# rhsa.py verify --rpm httpd mod_http2).
+#
+# Affected: Apache HTTP Server 2.4.17 to 2.4.71 with mod_http2 loaded and
 # HTTP/2 (h2 or h2c) enabled via a Protocols directive anywhere in the
-# active configuration. mod_http2 ships with httpd but is not loaded by
+# active configuration (CVE-2026-119618 only from 2.4.55, CVE-2026-137827
+# only with reverse lookups of the client address, CVE-2026-130807 only
+# with HTTP/2 over TLS). mod_http2 ships with httpd but is not loaded by
 # default on every distribution's packaging, and loading the module alone
 # does not enable HTTP/2; a Protocols directive naming h2 or h2c, at server
 # level or inside a VirtualHost, is also required. Red Hat's own httpd
 # packaging allocates each HTTP/2 stream from a separate allocator, which
 # Red Hat says substantially increases how hard the flaw is to exploit on
-# RHEL 9 and RHEL 10, without saying the flaw is absent; RHEL 8 and earlier
-# ship no mod_http2 package at all and are not affected for that reason.
+# RHEL 9 and RHEL 10, without saying the flaw is absent. RHEL 8 ships an
+# older mod_http2 (1.15, in the httpd:2.4 module), outside the range of
+# CVE-2026-119618, but Red Hat's advisories fix CVE-2026-137827 there too.
 #
 # What this script does:
 #   check     - read-only. Reports the httpd/apache2 version, whether
-#               mod_http2 is loaded, and whether an active (uncommented)
+#               mod_http2 is loaded, whether an active (uncommented)
 #               Protocols directive anywhere in the config tree offers h2
-#               or h2c. Exits 1 if exposed, 0 if clear, 2 if undetermined.
+#               or h2c, and whether the configuration looks up client host
+#               names (HostnameLookups On or Double, Require host).
+#               Exits 1 if exposed, 0 if clear, 2 if undetermined.
 #   hunt      - read-only. Greps the error log for the worker-crash
 #               signatures public write-ups associate with this flaw.
 #               Finding none does not mean the server was never attacked;
@@ -66,7 +93,11 @@
 # mod_macro), and any Protocols directive set inside a <Directory> or
 # <Location> block scoped narrower than server or virtual-host level, which
 # mod_http2's own documentation does not list as a supported context but
-# which a misconfigured or third-party include could still contain.
+# which a misconfigured or third-party include could still contain. It also
+# does not see reverse lookups that other modules or older access rules
+# trigger (for example "Allow from" or "Deny from" with a host name under
+# mod_access_compat); 'check' treats any host on HTTP/2 below 2.4.72 as
+# exposed anyway, because of CVE-2026-130807.
 #
 # Exit codes: check: 0 clear, 1 exposed, 2 undetermined/error.
 #             hunt: 0 nothing found, 1 found a match, 2 error.
@@ -76,13 +107,13 @@
 # =============================================================================
 set -u
 SCRIPT_NAME="apache-mod-http2-check.sh"
-SCRIPT_VERSION="1.3.1"
-SCRIPT_DATE="2026-11-29"
+SCRIPT_VERSION="1.4.0"
+SCRIPT_DATE="2026-12-14"
 case "${1:-}" in
   -h|--help) awk 'f && /^# =+$/ {exit} f {sub(/^# ?/, ""); print} /^# =+$/ {f=1}' "$0"; exit 0 ;;
 esac
 ADVISORY="https://httpd.apache.org/security/vulnerabilities_24.html"
-CVE_REF="https://access.redhat.com/security/cve/CVE-2026-119618"
+CVE_REF="https://access.redhat.com/security/cve/CVE-2026-137827"
 
 RED=$'\033[31m'; YEL=$'\033[33m'; GRN=$'\033[32m'; BLU=$'\033[34m'; RST=$'\033[0m'
 [ -t 1 ] || { RED=""; YEL=""; GRN=""; BLU=""; RST=""; }
@@ -111,7 +142,7 @@ while (($#)); do
     esac
 done
 set -- "${_psf_a[@]+"${_psf_a[@]}"}"; unset _psf_a
-case "$_PSF_FMT" in text|jsonl) ;; *) echo "--output: unknown format '$_PSF_FMT' (text or jsonl; psf-report renders Markdown, HTML and PDF)" >&2; exit 2 ;; esac
+case "$_PSF_FMT" in text|jsonl) ;; *) echo "--output: unknown format '$_PSF_FMT' (text or jsonl; psf-report renders Markdown, HTML, and PDF)" >&2; exit 2 ;; esac
 _PSF_CMD=""; for _psf_x in "$@"; do [[ "$_psf_x" == -* ]] || { _PSF_CMD="$_psf_x"; break; }; done; unset _psf_x
 
 # A command that changes the host is refused in read-only mode, whatever else it is asked to do.
@@ -141,7 +172,7 @@ if [[ "$_PSF_FMT" == jsonl ]]; then
            esac ;;
     esac; unset _psf_d _psf_c _psf_g
 
-    _psf_s() {   # a JSON string: escapes, newlines kept, color codes and other control characters dropped
+    _psf_s() {   # a JSON string: escapes, newlines kept, color codes, and other control characters dropped
         local s="$1"
         while [[ "$s" =~ $'\e'\[[0-9\;]*[A-Za-z] ]]; do s="${s/"${BASH_REMATCH[0]}"/}"; done
         s="${s//\\/\\\\}"; s="${s//\"/\\\"}"; s="${s//$'\n'/\\n}"; s="${s//$'\r'/}"; s="${s//$'\t'/\\t}"
@@ -279,7 +310,7 @@ need_root() {
     fi
 }
 
-FIXED_DEFAULT="2.4.71"
+FIXED_DEFAULT="2.4.72"
 FIXED="${APACHE_HTTP2_FIXED:-$FIXED_DEFAULT}"
 
 BACKUP_DIR="${PSF_BACKUP_DIR:-/var/backups/psf-security-patches/apache-mod-http2}"
@@ -349,7 +380,7 @@ active_lines() {
 }
 
 do_check() {
-    local bin ctl ver exposed=0 undetermined=0 module_hit protocols_hit files mods_out
+    local bin ctl ver exposed=0 undetermined=0 module_hit protocols_hit lookups_hit files mods_out
 
     bin=$(find_bin) || { warn "Neither 'apache2' nor 'httpd' found on PATH; apache does not appear to be installed here."; return 0; }
     ctl=$(find_ctl) || true
@@ -360,12 +391,18 @@ do_check() {
         undetermined=1
     else
         inf "Apache HTTP Server $ver ($bin)"
-        if ver_ge "$ver" "2.4.55" && ! ver_ge "$ver" "$FIXED"; then
-            note "Version is in the affected range (2.4.55 to 2.4.70) for CVE-2026-119618."
-        elif ver_ge "$ver" "$FIXED"; then
+        if ver_ge "$ver" "$FIXED"; then
             ok "Version $ver is at or above the fixed release ($FIXED)."
+        elif ver_ge "$ver" "2.4.17"; then
+            note "Version is in the affected range (2.4.17 to 2.4.71) for CVE-2026-137827 and CVE-2026-130807."
+            ver_ge "$ver" "2.4.71" || ! ver_ge "$ver" "2.4.55" || note "It is also in the affected range (2.4.55 to 2.4.70) for CVE-2026-119618."
         else
-            ok "Version $ver predates mod_http2's affected code (2.4.55)."
+            ok "Version $ver predates mod_http2 (2.4.17)."
+        fi
+        if command -v rpm >/dev/null 2>&1 && rpm -q httpd >/dev/null 2>&1; then
+            note "httpd here is an RPM package: Red Hat backports fixes without changing the version, so compare the release with Red Hat's advisory (rhsa.py verify --rpm httpd mod_http2). The verdict below goes by the upstream version."
+        elif command -v dpkg-query >/dev/null 2>&1 && dpkg-query -W apache2 >/dev/null 2>&1; then
+            note "apache2 here is a Debian package: Debian and Ubuntu backport fixes without changing the version, so check the package against their security tracker. The verdict below goes by the upstream version."
         fi
     fi
 
@@ -396,10 +433,25 @@ do_check() {
         fi
     fi
 
+    lookups_hit=""
+    if [ -n "$files" ]; then
+        if hit=$(active_lines '^[[:space:]]*(HostnameLookups[[:space:]]+(On|Double)|Require[[:space:]]+(not[[:space:]]+)?host[[:space:]])' $files); then
+            [ -n "$hit" ] && lookups_hit="$(echo "$hit" | head -3)"
+        fi
+    fi
+
     if [ -n "$module_hit" ] && [ -n "$protocols_hit" ]; then
         warn "mod_http2 is loaded ($module_hit) and an active Protocols directive offers h2/h2c:"
         printf '%s\n' "$protocols_hit" | sed 's/^/      /'
         exposed=1
+        if [ -n "$ver" ] && ver_ge "$ver" "$FIXED"; then
+            :
+        elif [ -n "$lookups_hit" ]; then
+            warn "The configuration also looks up client host names, the condition for CVE-2026-137827 (critical):"
+            printf '%s\n' "$lookups_hit" | sed 's/^/      /'
+        else
+            note "No HostnameLookups On/Double or Require host line was found, so CVE-2026-137827 may not be reachable here; CVE-2026-130807 needs only HTTP/2 over TLS."
+        fi
     elif [ -n "$module_hit" ] && [ -z "$protocols_hit" ]; then
         note "mod_http2 is loaded ($module_hit) but no active Protocols directive naming h2/h2c was found in the config files this script walked."
         note "Loading the module alone does not enable HTTP/2 negotiation per Apache's own documentation, but this script's config walk is not exhaustive (see the header). Treat this as undetermined, not clear."
@@ -408,7 +460,7 @@ do_check() {
         ok "mod_http2 does not appear to be loaded."
     fi
 
-    if [ -n "$ver" ] && ver_ge "$ver" "2.4.55" && ! ver_ge "$ver" "$FIXED" && [ "$exposed" -eq 1 ]; then
+    if [ -n "$ver" ] && ver_ge "$ver" "2.4.17" && ! ver_ge "$ver" "$FIXED" && [ "$exposed" -eq 1 ]; then
         warn "Verdict: EXPOSED. Apache $ver with mod_http2 loaded and HTTP/2 enabled. Upgrade to $FIXED, or run 'mitigate' to disable mod_http2 until you can. Advisory: ${ADVISORY} ; CVE: ${CVE_REF}"
         return 1
     elif [ "$undetermined" -eq 1 ]; then
@@ -529,24 +581,35 @@ do_rollback() {
 
 do_rules() {
     cat <<EOF
-CVE-2026-119618: Apache httpd mod_http2, CVSS 9.8, unauthenticated RCE.
+CVE-2026-137827 ("h2oodwink"): Apache httpd mod_http2, critical, heap
+corruption and possible code execution, 2.4.17 to 2.4.71, only with HTTP/2
+and reverse lookups of the client address ("Require host",
+"HostnameLookups On" or "Double").
+CVE-2026-130807: Apache httpd mod_ssl, important, use-after-free on a TLS
+error during HTTP/2, 2.4.17 to 2.4.71.
+CVE-2026-119618: Apache httpd mod_http2, CVSS 9.8, unauthenticated RCE,
+2.4.55 to 2.4.70.
 
-The fix is upgrading to Apache HTTP Server $FIXED. There is no configuration
-workaround that keeps HTTP/2 usable and closes this; the only mitigation
-short of upgrading is turning HTTP/2 off entirely ('mitigate' above), which
-drops every client to HTTP/1.1 (or leaves h2c negotiation off if you manage
-Protocols by hand and only disable the module).
+The fix for all three is upgrading to Apache HTTP Server $FIXED. Turning
+HTTP/2 off ('mitigate' above) closes all three and drops every client to
+HTTP/1.1. For CVE-2026-137827 alone, turning reverse lookups off
+(HostnameLookups Off, and access rules by IP address instead of
+"Require host") also closes it, and keeps HTTP/2.
+
+Distribution packages backport fixes without changing the upstream
+version: compare the package release with the vendor's advisory (on RHEL,
+rhsa.py verify --rpm httpd mod_http2).
 
 If this server uses the standalone mod_h2 project from GitHub rather than
 the mod_http2 that now ships inside httpd itself: that project was archived
-by its owner on 9 June 2026 and has no fix. Removing it and moving to a
+by its owner on June 9, 2026 and has no fix. Removing it and moving to a
 current httpd with the built-in mod_http2 is the only way to clear this.
 
 Red Hat's own httpd packaging on RHEL 9 and RHEL 10 allocates each HTTP/2
 stream from its own allocator, which Red Hat says substantially raises the
-bar to exploit this, without calling it fixed. RHEL 8 and earlier ship no
-mod_http2 package and are not affected for that reason alone, not because
-the code is patched there.
+bar to exploit CVE-2026-119618, without calling it fixed. RHEL 8 ships an
+older mod_http2 (1.15) that CVE-2026-119618 does not affect, but Red Hat's
+advisories fix CVE-2026-137827 on RHEL 8 too.
 EOF
 }
 
@@ -586,6 +649,10 @@ lock_for_change() {
     command -v flock >/dev/null 2>&1 || return 0
     lk_dir="${STATE_DIR:-/var/lib/psf-security-patches/${SCRIPT_NAME%.sh}}"
     { mkdir -p "$lk_dir" && [[ -w "$lk_dir" ]]; } 2>/dev/null || return 0
+    if [[ "${_PSF_FMT:-}" == jsonl ]]; then   # --output jsonl: take the lock in this run, so its records are kept
+        { exec {lk_rc}>>"$lk_dir/.lock" && flock -w "${PSF_LOCK_WAIT:-30}" "$lk_rc"; } 2>/dev/null || die "another run of ${SCRIPT_NAME} that changes this host is still in progress after ${PSF_LOCK_WAIT:-30} seconds (lock: $lk_dir/.lock): wait for it to finish, then run it again"
+        PSF_LOCK_HELD=1; return 0
+    fi
     lk_rc=0; PSF_LOCK_HELD=1 flock -o -E 99 -w "${PSF_LOCK_WAIT:-30}" "$lk_dir/.lock" "${BASH:-bash}" "$0" "$@" || lk_rc=$?   # || keeps set -e from stopping here
     [[ $lk_rc -eq 99 ]] && die "another run of ${SCRIPT_NAME} that changes this host is still in progress after ${PSF_LOCK_WAIT:-30} seconds (lock: $lk_dir/.lock): wait for it to finish, then run it again"
     exit "$lk_rc"

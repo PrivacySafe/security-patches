@@ -8,14 +8,14 @@
 # https://privacysafe.foundation
 # Help and documentation: https://privacysafe.app/docs/security-patches/system/apt/
 #
-# APT, the package manager of Debian, Ubuntu and their derivatives, can merge two
+# APT, the package manager of Debian, Ubuntu, and their derivatives, can merge two
 # different package downloads when an HTTP redirect gives them the same address, and
 # it reuses a file through a hard link when it retries a download. Someone who can
 # alter the HTTP traffic between the host and the archive (an attacker on the network
 # path, a malicious mirror or a proxy) can use redirects and ordinary temporary server
 # errors to make APT retry, and replace a package after APT has checked it. The
 # replaced package is installed as root. CWE-62 (hard link) and CWE-367 (a time of check
-# to time of use race), CVSS 4.0 score 7.7 (High); the APT developers call it critical. Reported by Max Justicz, disclosed on 4 November 2026.
+# to time of use race), CVSS 4.0 score 7.7 (High); the APT developers call it critical. Reported by Max Justicz, disclosed on Nov. 4, 2026.
 #
 # The attack needs both of these at once: APT follows redirects (it does by default)
 # and Acquire::Retries is above 0. The default is 3 on Debian 12 and Ubuntu 22.04 and
@@ -27,8 +27,8 @@
 #     1.4.12 and 1.2.36. APT 1.8.3 through 1.8.5 are affected and have no fixed 1.8
 #     release.
 #   Debian:  13 (trixie) 3.0.4, DSA-6607-1. 12 (bookworm) 2.6.2, DLA-4880-1. 11
-#            (bullseye) 2.2.5, published by the APT developers after its long term
-#            support ended on 31 August 2026. Unstable has 3.3.6; testing (forky) was
+#            (bullseye) 2.2.5, published by the APT developers after its long-term
+#            support ended on Aug. 31, 2026. Unstable has 3.3.6; testing (forky) was
 #            still on the affected 3.3.5 in Debian's security tracker.
 #   Ubuntu:  26.10 3.3.3ubuntu0.1, 26.04 LTS 3.2.1ubuntu0.1, 24.04 LTS 2.8.4ubuntu0.1,
 #            22.04 LTS 2.4.15ubuntu0.1, Ubuntu Pro 20.04 2.0.12+esm1.
@@ -86,8 +86,8 @@
 set -uo pipefail
 
 SCRIPT_NAME="apt-nov2026-check.sh"
-SCRIPT_VERSION="1.1.1"
-SCRIPT_DATE="2026-11-29"
+SCRIPT_VERSION="1.1.3"
+SCRIPT_DATE="2026-12-12"
 SELF="$0"
 STATE_DIR="${STATE_DIR:-/var/lib/psf-security-patches/apt}"
 APT_CONF_DIR="${APT_CONF_DIR:-/etc/apt/apt.conf.d}"
@@ -127,7 +127,7 @@ while (($#)); do
     esac
 done
 set -- "${_psf_a[@]+"${_psf_a[@]}"}"; unset _psf_a
-case "$_PSF_FMT" in text|jsonl) ;; *) echo "--output: unknown format '$_PSF_FMT' (text or jsonl; psf-report renders Markdown, HTML and PDF)" >&2; exit 2 ;; esac
+case "$_PSF_FMT" in text|jsonl) ;; *) echo "--output: unknown format '$_PSF_FMT' (text or jsonl; psf-report renders Markdown, HTML, and PDF)" >&2; exit 2 ;; esac
 _PSF_CMD=""; for _psf_x in "$@"; do [[ "$_psf_x" == -* ]] || { _PSF_CMD="$_psf_x"; break; }; done; unset _psf_x
 
 # A command that changes the host is refused in read-only mode, whatever else it is asked to do.
@@ -157,7 +157,7 @@ if [[ "$_PSF_FMT" == jsonl ]]; then
            esac ;;
     esac; unset _psf_d _psf_c _psf_g
 
-    _psf_s() {   # a JSON string: escapes, newlines kept, color codes and other control characters dropped
+    _psf_s() {   # a JSON string: escapes, newlines kept, color codes, and other control characters dropped
         local s="$1"
         while [[ "$s" =~ $'\e'\[[0-9\;]*[A-Za-z] ]]; do s="${s/"${BASH_REMATCH[0]}"/}"; done
         s="${s//\\/\\\\}"; s="${s//\"/\\\"}"; s="${s//$'\n'/\\n}"; s="${s//$'\r'/}"; s="${s//$'\t'/\\t}"
@@ -364,7 +364,7 @@ fix_target() {
     case "$1:$2" in
         debian:13) echo "3.0.4 (DSA-6607-1)" ;;
         debian:12) echo "2.6.2 (DLA-4880-1)" ;;
-        debian:11) echo "2.2.5, published by the APT developers (Debian 11 long term support ended on 31 August 2026)" ;;
+        debian:11) echo "2.2.5, published by the APT developers (Debian 11 long-term support ended on Aug. 31, 2026)" ;;
         ubuntu:26.10) echo "3.3.3ubuntu0.1" ;;
         ubuntu:26.04) echo "3.2.1ubuntu0.1" ;;
         ubuntu:24.04) echo "2.8.4ubuntu0.1" ;;
@@ -638,6 +638,10 @@ lock_for_change() {
     command -v flock >/dev/null 2>&1 || return 0
     lk_dir="${STATE_DIR:-/var/lib/psf-security-patches/${SCRIPT_NAME%.sh}}"
     { mkdir -p "$lk_dir" && [[ -w "$lk_dir" ]]; } 2>/dev/null || return 0
+    if [[ "${_PSF_FMT:-}" == jsonl ]]; then   # --output jsonl: take the lock in this run, so its records are kept
+        { exec {lk_rc}>>"$lk_dir/.lock" && flock -w "${PSF_LOCK_WAIT:-30}" "$lk_rc"; } 2>/dev/null || die "another run of ${SCRIPT_NAME} that changes this host is still in progress after ${PSF_LOCK_WAIT:-30} seconds (lock: $lk_dir/.lock): wait for it to finish, then run it again"
+        PSF_LOCK_HELD=1; return 0
+    fi
     lk_rc=0; PSF_LOCK_HELD=1 flock -o -E 99 -w "${PSF_LOCK_WAIT:-30}" "$lk_dir/.lock" "${BASH:-bash}" "$0" "$@" || lk_rc=$?   # || keeps set -e from stopping here
     [[ $lk_rc -eq 99 ]] && die "another run of ${SCRIPT_NAME} that changes this host is still in progress after ${PSF_LOCK_WAIT:-30} seconds (lock: $lk_dir/.lock): wait for it to finish, then run it again"
     exit "$lk_rc"

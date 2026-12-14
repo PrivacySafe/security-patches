@@ -3,14 +3,14 @@
 # =============================================================================
 # rhsa.py: find Red Hat security advisories, check installed packages against
 # them, and keep the Red Hat sections of the PrivacySafe Security Patches
-# READMEs up to date
+# READMEs up-to-date
 #
 # If this software is helpful, consider a donation to our 501c3 nonprofit:
 # https://privacysafe.foundation
 #
 # Red Hat publishes a security advisory (RHSA) for each fix it ships. Given Red Hat's
 # list of advisories (a CSV or JSON file with one record per advisory: release date,
-# RHSA, severity, CVEs and packages) this tool answers four questions.
+# RHSA, severity, CVEs, and packages) this tool answers four questions.
 #
 #   rhsa.py find CVE... [--list FILE | --index FILE] [--stream 9.6] [--package kernel] [--json]
 #       Which advisories name this CVE, for which RHEL stream, and which package release fixes it?
@@ -21,13 +21,13 @@
 #       Exit 1 when a package is older than a fix.
 #   rhsa.py index LIST [PAIRS] [--repo DIR] [--cve CVE]... [--all] [--out FILE]
 #       Build the small index this tool works from: the advisories of the CVEs the repository's
-#       READMEs name (and those in placement.json). PAIRS, Red Hat's list of advisory and CVE
+#       READMEs name (and those in placement.json). PAIRS, Red Hat's list of advisory, and CVE
 #       pairs, is optional: the CVEs are read from LIST, and PAIRS is only compared with them.
 #   rhsa.py docs --repo DIR (--write | --check)
 #       Write a "Red Hat advisories" section into each README that placement.json names, and the index
 #       document REDHAT-ADVISORIES.md; or list what is out of date.
 #   rhsa.py audit --repo DIR
-#       Check the repository against the index: sections up to date, every CVE with an advisory placed or
+#       Check the repository against the index: sections up-to-date, every CVE with an advisory placed or
 #       excluded on purpose, every advisory id cited anywhere really in the data. Exit 1 on a problem.
 #   rhsa.py fetch --after YYYY-MM-DD --out LIST.json [--merge LIST.json]
 #       Download Red Hat's list from the CSAF index of its Security Data API (the only command that uses
@@ -36,7 +36,7 @@
 #   rhsa.py fetch --by-cve --repo DIR [--cve CVE]... --after YYYY-MM-DD --out LIST.json
 #       The same list, built CVE by CVE: for each CVE the READMEs and the placement table name, Red Hat's
 #       CVE record gives the advisories that fix it, and each advisory's CSAF document gives its date,
-#       severity, CVEs and packages. Far fewer requests than the whole list, and it reads only the
+#       severity, CVEs, and packages. Far fewer requests than the whole list, and it reads only the
 #       documented CVE record and the CSAF standard.
 #   rhsa.py stats [--index FILE]     what the index holds
 #
@@ -65,8 +65,8 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
-VERSION = "1.0.2"
-DATE = "2026-11-25"
+VERSION = "1.0.4"
+DATE = "2026-12-12"
 HERE = os.path.dirname(os.path.abspath(__file__))
 # The CSAF index of the Security Data API. Red Hat retired the CVRF index (cvrf.json), which now answers 404.
 API = "https://access.redhat.com/hydra/rest/securitydata/csaf.json"
@@ -376,7 +376,7 @@ def stream_of(name, rel, entry=""):
 
 
 def rpmvercmp(a, b):
-    """rpm's version comparison: -1, 0 or 1."""
+    """rpm's version comparison: -1, 0, or 1."""
     if a == b:
         return 0
     i = j = 0
@@ -818,8 +818,8 @@ def cmd_docs(a):
             open(d, "w", encoding="utf-8").write(new)
     if a.check:
         for s in stale:
-            print("not up to date:", s)
-        print("%d file(s) not up to date" % len(stale))
+            print("not up-to-date:", s)
+        print("%d file(s) not up-to-date" % len(stale))
         return 1 if stale else 0
     print("written: %d file(s) changed" % len(stale))
     return 0
@@ -1290,7 +1290,7 @@ def main(argv):
         "audit",
         help="check the repository against the index",
         description=(
-            "Check the repository against the index: sections up to date, every CVE with an advisory placed or "
+            "Check the repository against the index: sections up-to-date, every CVE with an advisory placed or "
             "excluded on purpose, every advisory id cited anywhere in the data. Exit 1 on a problem."
         ),
     )
@@ -1301,7 +1301,7 @@ def main(argv):
     p = sp.add_parser(
         "stats",
         help="what the index holds",
-        description="Print what the index holds: advisories, CVEs, severities and streams.",
+        description="Print what the index holds: advisories, CVEs, severities, and streams.",
     )
     p.add_argument("--index", default=INDEX, help=IDX)
     p.set_defaults(fn=cmd_stats)

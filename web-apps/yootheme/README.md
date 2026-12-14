@@ -8,14 +8,14 @@ Part of the [PrivacySafe Security Patches](../../README.md) collection.
 
 **Script:** [`web-apps/yootheme/yootheme-check.sh`](yootheme-check.sh)
 
-YOOtheme Pro is a widely used commercial theme and page builder for WordPress and Joomla. Its public image handler, the route that creates and caches resized images, does not fully tie the image operations and the output location to the request signature (CVE-2026-102785, CVSS 10.0). Without logging in, an attacker can reuse a signature from an ordinary public image URL, add image operations, step out of the cache directory and write a PNG/PHP polyglot into a public media directory that runs PHP. Requesting that file runs the attacker's code.
+YOOtheme Pro is a widely used commercial theme and page builder for WordPress and Joomla. Its public image handler, the route that creates and caches resized images, does not fully tie the image operations and the output location to the request signature (CVE-2026-102785, CVSS 10.0). Without logging in, an attacker can reuse a signature from an ordinary public image URL, add image operations, step out of the cache directory, and write a PNG/PHP polyglot into a public media directory that runs PHP. Requesting that file runs the attacker's code.
 
 | | |
 |---|---|
-| CVE | CVE-2026-102785 (CWE-434, published 22 October 2026) |
+| CVE | CVE-2026-102785 (CWE-434, published Oct. 22, 2026) |
 | Severity | **Critical, CVSS 10.0** |
 | Affected | YOOtheme Pro 5.0.0 through 5.0.52 |
-| Fixed | **5.0.53** (released 21 October 2026) |
+| Fixed | **5.0.53** (released Oct. 21, 2026) |
 | Not affected | YOOtheme Pro 4 and earlier (vendor statement) |
 | Needs | Nothing: no account is required |
 | Exploited | Not listed as known exploited. A CVSS 10 pre-authentication flaw with a published mechanism should be treated as likely to be exploited quickly |
@@ -76,7 +76,7 @@ sudo ./yootheme-check.sh rollback
 
 | Where | Indicator |
 |---|---|
-| Upload, media and cache directories (WordPress: `uploads`, `wp-content/cache`, the theme's `cache`; Joomla: `images`, `cache`, `media`, the template's `cache`) | PHP files (`.php`, `.phtml`, `.phar`, `.pht`, `.php5` and similar). The harmless WordPress placeholder `index.php` containing "Silence is golden" is ignored |
+| Upload, media, and cache directories (WordPress: `uploads`, `wp-content/cache`, the theme's `cache`; Joomla: `images`, `cache`, `media`, the template's `cache`) | PHP files (`.php`, `.phtml`, `.phar`, `.pht`, `.php5` and similar). The harmless WordPress placeholder `index.php` containing "Silence is golden" is ignored |
 | The same directories | Image files (PNG, JPEG, GIF, WebP) that contain a `<?php` open tag, which is what a polyglot looks like. Only the five-byte `<?php` is searched: a three-byte `<?=` would match random image data |
 | Web access logs | Successful (2xx) requests to a PHP file under a `cache`, `images`, `media` or `uploads` path, counted by client and path. The match is case-insensitive and ignores the query string |
 
@@ -87,7 +87,7 @@ A clean hunt does not prove a site is clean: the attacker may have used a path o
 1. Keep a copy of the file for analysis before you delete it.
 2. Update YOOtheme Pro to 5.0.53 or later, and remove any file you did not put there.
 3. Look for other changes: new administrator users, modified theme and plugin files, new scheduled tasks.
-4. Rotate the CMS, database and hosting credentials, and consider restoring from a backup taken before 21 October 2026.
+4. Rotate the CMS, database and hosting credentials, and consider restoring from a backup taken before Oct. 21, 2026.
 
 An update does not remove a file an attacker already wrote.
 
@@ -95,7 +95,7 @@ An update does not remove a file an attacker already wrote.
 
 `./yootheme-check.sh mitigate --dry-run` and then `mitigate --reload` apply the rules below. `rollback` removes them. Verified on nginx 1.24: PHP under `uploads` and `cache` (including `.PHP` and `.phtml`) gets 403 after the change and reached the PHP handler before. `index.php` and static files are unaffected. On Apache 2.4.58 with mod_php and two virtual hosts, the same rule stopped an uploaded PHP file from running on both, and in the Debian layout `a2enconf` and Apache's own `configtest` accepted it and `rollback` removed it. The rule applies to every PHP virtual host on the machine.
 
-PrivacySafe recommendation. It stops a written file from running. It does not stop the write, so it does not replace the update. On nginx and Apache, both rules answer 403 for PHP under uploads, media, images and cache paths. That includes upper-case extensions, a query string, and the `/images/a.jpg/x.php` path-info trick. Ordinary PHP entry points such as `/index.php` and `admin-ajax.php`, a file merely *named* `cache.php`, and static images are served as before.
+PrivacySafe recommendation. It stops a written file from running. It does not stop the write, so it does not replace the update. On nginx and Apache, both rules answer 403 for PHP under uploads, media, images, and cache paths. That includes upper-case extensions, a query string, and the `/images/a.jpg/x.php` path-info trick. Ordinary PHP entry points such as `/index.php` and `admin-ajax.php`, a file merely *named* `cache.php`, and static images are served as before.
 
 nginx (this location must come **before** your generic PHP location, because the first matching regex wins):
 
@@ -130,24 +130,24 @@ These rules also block any legitimate PHP file that lives under a directory name
 
 ## ⚠️ Important notice
 
-These scripts are used on our production systems and undergo testing, but they may require adaptation for other environments. Review the source code before running any script, test changes in a non-production environment where possible, and maintain current backups. This software is provided without warranty.
+We test these scripts and use them on our production systems, but they may require adaptation for other environments. Review the source code before running a script, test changes outside production where possible, and maintain current backups. This software is provided without warranty.
 
 ## 🏛️ Support PrivacySafe Foundation
 
 [PrivacySafe Foundation](https://privacysafe.foundation) is a 501(c)(3) nonprofit public charity supporting Free/Libre and Open Source Software (FLOSS), cybersecurity education, decentralized technology, documentation, standards work, and public-interest privacy and security research.
 
-Security work doesn't stop when a disclosure drops at midnight. If this repository helped you protect your users, please help us keep doing it:
+Security work continues long after a vulnerability is disclosed. If this repository has helped you protect your users, please support our work:
 
 * **[Donate directly to the Foundation](https://privacysafe.foundation)**
 * [Open Collective](https://opencollective.com/privacysafe)
 * [Ko-fi](https://ko-fi.com/R6R1194HN7)
 * [Liberapay](https://liberapay.com/PrivacySafe/donate)
 
-The Foundation website provides options for card donations, PayPal/Venmo, cryptocurrency, checks, and other forms of support. Donations are often tax-deductible in the USA. Federal EIN: 41-5237617.
+The Foundation website accepts donations by card, PayPal, Venmo, cryptocurrency, check, and other methods. Donations may be tax-deductible in the U.S. Federal EIN: 41-5237617.
 
 ## 🤝 Contributing
 
-Found a bug in a script, or have a mitigation that belongs here? Please fork and submit a focused pull request.
+If you find a bug or have a mitigation to contribute, please fork the repository and submit a focused pull request.
 
 ⚠️ **Do not report unpatched vulnerabilities in a public issue.** Follow our [security policy](../../SECURITY.md) instead. Never send sensitive information through ordinary direct messages or unencrypted email.
 

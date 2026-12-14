@@ -12,14 +12,14 @@ Laravel's built-in token guard (`'driver' => 'token'`) does not reject a crafted
 
 | | |
 |---|---|
-| CVE | CVE-2026-114509 (GitHub advisory GHSA-f9x3-7vq9-cph6, published 19 October 2026) |
+| CVE | CVE-2026-114509 (GitHub advisory GHSA-f9x3-7vq9-cph6, published Oct. 19, 2026) |
 | Severity | 9.2 Critical (CVSS 4.0) |
 | Affected | `laravel/framework` below 12.68.0, and 13.0.0 up to 13.29.0 |
-| Fixed | 12.68.0 and 13.29.0, both released 25 August 2026, nearly two months before the advisory. The 11.x branch carries the same `is_string()` check from v11.56.1, although the advisory does not list it |
+| Fixed | 12.68.0 and 13.29.0, both released Aug. 25, 2026, nearly two months before the advisory. The 11.x branch carries the same `is_string()` check from v11.56.1, although the advisory does not list it |
 | Move to | 12.68.0, 13.29.0 or, on 11.x, 11.56.1 or later: 10.x and 9.x apps upgrade to one of them |
 | Needs | A guard that uses the `token` driver, routes that use it, and MySQL or MariaDB |
 | Not the target | Apps that authenticate with Laravel Sanctum or Laravel Passport, which register their own guard drivers |
-| Exploited | None confirmed, and no public proof of concept confirmed, as of 21 October 2026 |
+| Exploited | None confirmed, and no public proof of concept confirmed, as of Oct. 21, 2026 |
 
 The fix is two lines: the guard now requires `is_string($token)` before it queries the database.
 
@@ -66,9 +66,9 @@ Exit codes: `0` nothing exposed, `1` an affected project looks exposed or is on 
 
 ## How to read the result
 
-- Affected version, token guard in use, MySQL or MariaDB: exposed. Upgrade.
+- Affected version, token guard in use, MySQL, or MariaDB: exposed. Upgrade.
 - Affected version and no token guard: the vulnerable path is not in use. The script still warns, because custom code could construct a `TokenGuard` directly.
-- Token guard defined but nothing references it: a warning. This is a text search of `routes`, `app` and `bootstrap`, so a guard selected some other way can be missed.
+- Token guard defined but nothing references it: a warning. This is a text search of `routes`, `app`, and `bootstrap`, so a guard selected some other way can be missed.
 - Other database: the advisory describes the bypass on MySQL and MariaDB. The script prints a warning and still recommends upgrading. A project with an unknown database driver is treated as exposed.
 - 9.x and 10.x: affected. Upgrade to 12.68.0, 13.29.0 or, on 11.x, 11.56.1 or later.
 
@@ -95,24 +95,24 @@ Many older skeletons ship an `api` guard with the `token` driver in `config/auth
 
 ## ⚠️ Important notice
 
-These scripts are used on our production systems and undergo testing, but they may require adaptation for other environments. Review the source code before running any script, test changes in a non-production environment where possible, and maintain current backups. This software is provided without warranty.
+We test these scripts and use them on our production systems, but they may require adaptation for other environments. Review the source code before running a script, test changes outside production where possible, and maintain current backups. This software is provided without warranty.
 
 ## 🏛️ Support PrivacySafe Foundation
 
 [PrivacySafe Foundation](https://privacysafe.foundation) is a 501(c)(3) nonprofit public charity supporting Free/Libre and Open Source Software (FLOSS), cybersecurity education, decentralized technology, documentation, standards work, and public-interest privacy and security research.
 
-Security work doesn't stop when a disclosure drops at midnight. If this repository helped you protect your users, please help us keep doing it:
+Security work continues long after a vulnerability is disclosed. If this repository has helped you protect your users, please support our work:
 
 * **[Donate directly to the Foundation](https://privacysafe.foundation)**
 * [Open Collective](https://opencollective.com/privacysafe)
 * [Ko-fi](https://ko-fi.com/R6R1194HN7)
 * [Liberapay](https://liberapay.com/PrivacySafe/donate)
 
-The Foundation website provides options for card donations, PayPal/Venmo, cryptocurrency, checks, and other forms of support. Donations are often tax-deductible in the USA. Federal EIN: 41-5237617.
+The Foundation website accepts donations by card, PayPal, Venmo, cryptocurrency, check, and other methods. Donations may be tax-deductible in the U.S. Federal EIN: 41-5237617.
 
 ## 🤝 Contributing
 
-Found a bug in a script, or have a mitigation that belongs here? Please fork and submit a focused pull request.
+If you find a bug or have a mitigation to contribute, please fork the repository and submit a focused pull request.
 
 ⚠️ **Do not report unpatched vulnerabilities in a public issue.** Follow our [security policy](../../SECURITY.md) instead. Never send sensitive information through ordinary direct messages or unencrypted email.
 

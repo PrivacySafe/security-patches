@@ -3,13 +3,13 @@
 # psf-run: manual (check needs the site: --url URL or --file PATH)
 # =============================================================================
 # Optimizely Web Experimentation supply-chain compromise ("OPTIMJACK"): checker  (v1)
-# CVE-2026-132224 (published 18 Nov 2026; disclosed 16-17 Nov 2026 by Scott Helme / Report URI); on CISA's KEV list since 24 Nov 2026
+# CVE-2026-132224 (published Nov. 18, 2026; disclosed 16-Nov. 17, 2026 by Scott Helme / Report URI); on CISA's KEV list since Nov. 24, 2026
 #
 # If this software is helpful, consider a donation to our 501c3 nonprofit:
 # https://privacysafe.foundation
 # Help and documentation: https://privacysafe.app/docs/security-patches/developer/optimizely/
 #
-# On 16 November 2026 an attacker got write access to many unrelated customer
+# On Nov. 16, 2026 an attacker got write access to many unrelated customer
 # projects on Optimizely's Web Experimentation platform and injected a loader
 # into each project's "Project JavaScript" field, the one piece of custom code
 # that runs on every page of every experiment in that project. The file is
@@ -18,9 +18,9 @@
 # the file actually contains. Report URI found 188 infected snippets across
 # 178 organisations (Zoom, the BBC, CNN, Salesforce, GitLab, IKEA, HSBC and
 # many others); Optimizely has since fixed the vulnerability and removed the
-# injected code, and by 16 Nov 23:11 UTC Report URI found every snippet clean.
+# injected code, and by Nov. 16 23:11 UTC Report URI found every snippet clean.
 # The main command-and-control domain, 1688360.cc, was put on clientHold at
-# 17 Nov 00:37 UTC and no longer resolves; this incident is winding down, not
+# Nov. 17 00:37 UTC and no longer resolves; this incident is winding down, not
 # live, but a site that was compromised still needs to check what was taken
 # and whether write access to its Optimizely account is still open.
 #
@@ -77,8 +77,8 @@
 set -uo pipefail
 SELF="$0"
 SCRIPT_NAME="optimizely-optimjack-check.sh"
-SCRIPT_VERSION="1.1.1"
-SCRIPT_DATE="2026-11-29"
+SCRIPT_VERSION="1.1.2"
+SCRIPT_DATE="2026-12-12"
 
 # ---------- common helpers (the same block is used in every check script) ----
 RED='\033[0;31m'; GREEN='\033[0;32m'; YELLOW='\033[1;33m'; CYAN='\033[0;36m'; NC='\033[0m'
@@ -109,7 +109,7 @@ while (($#)); do
     esac
 done
 set -- "${_psf_a[@]+"${_psf_a[@]}"}"; unset _psf_a
-case "$_PSF_FMT" in text|jsonl) ;; *) echo "--output: unknown format '$_PSF_FMT' (text or jsonl; psf-report renders Markdown, HTML and PDF)" >&2; exit 2 ;; esac
+case "$_PSF_FMT" in text|jsonl) ;; *) echo "--output: unknown format '$_PSF_FMT' (text or jsonl; psf-report renders Markdown, HTML, and PDF)" >&2; exit 2 ;; esac
 _PSF_CMD=""; for _psf_x in "$@"; do [[ "$_psf_x" == -* ]] || { _PSF_CMD="$_psf_x"; break; }; done; unset _psf_x
 
 # A command that changes the host is refused in read-only mode, whatever else it is asked to do.
@@ -139,7 +139,7 @@ if [[ "$_PSF_FMT" == jsonl ]]; then
            esac ;;
     esac; unset _psf_d _psf_c _psf_g
 
-    _psf_s() {   # a JSON string: escapes, newlines kept, color codes and other control characters dropped
+    _psf_s() {   # a JSON string: escapes, newlines kept, color codes, and other control characters dropped
         local s="$1"
         while [[ "$s" =~ $'\e'\[[0-9\;]*[A-Za-z] ]]; do s="${s/"${BASH_REMATCH[0]}"/}"; done
         s="${s//\\/\\\\}"; s="${s//\"/\\\"}"; s="${s//$'\n'/\\n}"; s="${s//$'\r'/}"; s="${s//$'\t'/\\t}"
@@ -274,7 +274,7 @@ print_help() { awk 'f && /^# =+$/ {exit} f {sub(/^# ?/,""); print} /^# =+$/ {f=1
 # Domains the attacker controlled. Confirmed independently by Report URI and corroborated by The
 # Register and other coverage. 1688360.cc was the main C2 (track.js, card.php, hit.php); the .icu
 # domains served the iOS router and exploit chains; webshell.lol and linkforge.cc belong to an
-# earlier wave by the same actor. All are reported taken down or unresponsive as of 17 Nov 2026,
+# earlier wave by the same actor. All are reported taken down or unresponsive as of Nov. 17, 2026,
 # which does not change whether a cached copy of the payload on your own disk still names them.
 declare -a IOC_DOMAIN_LIST=(
     "1688360.cc" "5vobauua3ojpklx.icu" "eil786npto9u5bq.icu" "l7bcsnwc7nzr3uo.icu"
@@ -310,8 +310,8 @@ declare -A IOC_WALLETS=(
 # SHA-256 of two published builds of the payload file itself (the attacker rebuilt it 26 times
 # during the day; these two are the ones Report URI published a hash for).
 declare -A IOC_HASHES=(
-    [814A963C0DA480E2449D9B6664480156E1CD6D731014117401BF635BADEC3A0F]="track.js build, 17:13 UTC 16 Nov"
-    [F7B84B9A94F749F8CED3F0112D0A66894E8BBC3B4AA5592021D1B8976A9BAD40]="track.js build, 17:57 UTC 16 Nov (latest)"
+    [814A963C0DA480E2449D9B6664480156E1CD6D731014117401BF635BADEC3A0F]="track.js build, 17:13 UTC Nov. 16"
+    [F7B84B9A94F749F8CED3F0112D0A66894E8BBC3B4AA5592021D1B8976A9BAD40]="track.js build, 17:57 UTC Nov. 16 (latest)"
 )
 
 # scan_text FILE LABEL: prints CRIT/ok lines for FILE, returns 0 if clean, 1 if something matched
@@ -394,7 +394,7 @@ cmd_check() {
     fi
     if [[ $rc -eq 0 ]]; then
         inf "a clean result here does not prove your Optimizely project was never affected: Report URI"
-        inf "found the injected code was removed from every snippet by 16 Nov 23:11 UTC, so a check run"
+        inf "found the injected code was removed from every snippet by Nov. 16 23:11 UTC, so a check run"
         inf "after that time will not see it even on a project that was compromised earlier that day."
         inf "Check your project's change history (Settings > History) for the 16th regardless."
     fi
@@ -430,7 +430,7 @@ cmd_hunt() {
             # stderr rather than failing outright, which is the only sign that the search of $p
             # was not complete.
             [[ -n "$finderr" && -s "$finderr" ]] && { degraded=1; caution "$p: $(head -n1 "$finderr")"; }
-            [[ $file_count -eq 0 ]] && inf "$p: no .js, .html or .htm file found under it"
+            [[ $file_count -eq 0 ]] && inf "$p: no .js, .html, or .htm file found under it"
         else
             caution "$p: not a file or directory"
             degraded=1
@@ -443,7 +443,7 @@ cmd_hunt() {
     if [[ $lead -eq 1 ]]; then
         bad "found at least one known indicator. Treat the matching file's project as compromised:"
         bad "check its Optimizely change history, rotate account credentials and API tokens, and"
-        bad "treat cards or secrets handled by the matching page on 16 November as exposed."
+        bad "treat cards or secrets handled by the matching page on Nov. 16 as exposed."
         return 1
     fi
     if [[ $degraded -eq 1 ]]; then
@@ -500,7 +500,7 @@ cmd_csp() {
         ok "no 'strict-dynamic' or 'unsafe-eval': the loader script tag and the eval() fallback are both blocked"
     fi
     if ! echo "$header" | grep -qiE 'connect-src|default-src'; then
-        caution "no connect-src (or default-src) restriction found: card, cookie and screenshot exfiltration would reach the attacker uncontrolled"
+        caution "no connect-src (or default-src) restriction found: card, cookie, and screenshot exfiltration would reach the attacker uncontrolled"
         rc=1
     else
         ok "connect-src or default-src present: exfiltration to an undeclared host should be blocked"

@@ -8,7 +8,7 @@
 # https://privacysafe.foundation
 # Help and documentation: https://privacysafe.app/docs/security-patches/system/linux-kernel/
 #
-# Terra Security (Oren Yomtov) disclosed CVE-2026-99312 on 18 November 2026: a guest VM on an
+# Terra Security (Oren Yomtov) disclosed CVE-2026-99312 on Nov. 18, 2026: a guest VM on an
 # AMD KVM host with nested virtualization on can read and write the host's physical memory,
 # which on a shared host means every other tenant's memory too. Terra demonstrated the read on
 # an ordinary DigitalOcean droplet (the host's kernel banner, then about 127 GB of host RAM) and
@@ -40,7 +40,7 @@
 # confirms that other branches below 6.1 also receiving backports in November 2022 (5.10 and
 # 5.4, for instance) escaped it, so `check` reports those as unknown rather than clear. First
 # fixed stable release of each currently maintained branch: 6.12.118, 6.18.64, 7.3.5; first
-# mainline release with the fix: 7.4-rc2 (9 November 2026).
+# mainline release with the fix: 7.4-rc2 (Nov. 9, 2026).
 #
 # check and hunt change nothing. check reports the kernel version against the fixed releases,
 # whether this is an AMD host, whether kvm_amd is loaded, and the current nested parameter.
@@ -83,8 +83,8 @@
 set -uo pipefail
 SELF="$0"
 SCRIPT_NAME="linux-kernel-kvm-escape-check.sh"
-SCRIPT_VERSION="1.1.1"
-SCRIPT_DATE="2026-11-29"
+SCRIPT_VERSION="1.1.2"
+SCRIPT_DATE="2026-12-12"
 STATE_DIR="${STATE_DIR:-/var/lib/psf-security-patches/linux-kernel-kvm-escape}"
 MODPROBE_FILE="/etc/modprobe.d/psf-kvm-amd-nested-off.conf"
 ADVISORY="https://www.terra.security/blog/kvm-guest-to-host-escape"
@@ -119,7 +119,7 @@ while (($#)); do
     esac
 done
 set -- "${_psf_a[@]+"${_psf_a[@]}"}"; unset _psf_a
-case "$_PSF_FMT" in text|jsonl) ;; *) echo "--output: unknown format '$_PSF_FMT' (text or jsonl; psf-report renders Markdown, HTML and PDF)" >&2; exit 2 ;; esac
+case "$_PSF_FMT" in text|jsonl) ;; *) echo "--output: unknown format '$_PSF_FMT' (text or jsonl; psf-report renders Markdown, HTML, and PDF)" >&2; exit 2 ;; esac
 _PSF_CMD=""; for _psf_x in "$@"; do [[ "$_psf_x" == -* ]] || { _PSF_CMD="$_psf_x"; break; }; done; unset _psf_x
 
 # A command that changes the host is refused in read-only mode, whatever else it is asked to do.
@@ -149,7 +149,7 @@ if [[ "$_PSF_FMT" == jsonl ]]; then
            esac ;;
     esac; unset _psf_d _psf_c _psf_g
 
-    _psf_s() {   # a JSON string: escapes, newlines kept, color codes and other control characters dropped
+    _psf_s() {   # a JSON string: escapes, newlines kept, color codes, and other control characters dropped
         local s="$1"
         while [[ "$s" =~ $'\e'\[[0-9\;]*[A-Za-z] ]]; do s="${s/"${BASH_REMATCH[0]}"/}"; done
         s="${s//\\/\\\\}"; s="${s//\"/\\\"}"; s="${s//$'\n'/\\n}"; s="${s//$'\r'/}"; s="${s//$'\t'/\\t}"

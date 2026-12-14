@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: CC0-1.0
 # =============================================================================
-# LiteLLM 1.107.0 supply-chain compromise: detect, hunt and contain  (v1)
-# No CVE (malicious package release, PyPI and Docker)
+# LiteLLM 1.107.0 supply-chain compromise: detect, hunt, and contain  (v1)
+# No CVE (malicious package release, PyPI, and Docker)
 #
 # If this software is helpful, consider a donation to our 501c3 nonprofit:
 # https://privacysafe.foundation
 # Help and documentation: https://privacysafe.app/docs/security-patches/developer/litellm/
 #
-# On 21 October 2026 a malicious release of litellm, version 1.107.0, was
+# On Oct. 21, 2026 a malicious release of litellm, version 1.107.0, was
 # published to PyPI (all seven wheels, plus an sdist with a tampered
 # pyproject.toml) and to the project's Docker images (tags v1.107.0, latest,
 # main-latest, main-stable), after attacker-controlled GitHub accounts
@@ -26,7 +26,7 @@
 # The last clean release before it is 1.106.2.
 #
 # The remedy is to rebuild, not to clean in place: if 1.107.0 was installed from
-# a wheel, or a LiteLLM container pulled on 21 October 2026 ran, treat the host
+# a wheel, or a LiteLLM container pulled on Oct. 21, 2026 ran, treat the host
 # as FULLY COMPROMISED. The stealer already ran. Rebuild the host, and from a
 # clean machine revoke and rotate every credential it could reach (cloud keys,
 # API tokens, SSH and signing keys, browser sessions, the LiteLLM proxy's
@@ -85,8 +85,8 @@ SITE_MARKERS='privcollect|PRIVCOLLECT|letters9813|remote_code_loader|litellm\.de
 NET_MARKERS='litellm\.dev|letters9813|remote_code_loader|/codepy|pythonclient-test'
 TMP_MARKERS=(/tmp/.pc_once_* /tmp/remote_code_loader.lock)
 SCRIPT_NAME="litellm-oct2026-check.sh"
-SCRIPT_VERSION="1.1.1"
-SCRIPT_DATE="2026-11-29"
+SCRIPT_VERSION="1.1.2"
+SCRIPT_DATE="2026-12-12"
 SELF="$0"
 REF="https://github.com/BerriAI/litellm/issues/47826"
 
@@ -121,7 +121,7 @@ while (($#)); do
     esac
 done
 set -- "${_psf_a[@]+"${_psf_a[@]}"}"; unset _psf_a
-case "$_PSF_FMT" in text|jsonl) ;; *) echo "--output: unknown format '$_PSF_FMT' (text or jsonl; psf-report renders Markdown, HTML and PDF)" >&2; exit 2 ;; esac
+case "$_PSF_FMT" in text|jsonl) ;; *) echo "--output: unknown format '$_PSF_FMT' (text or jsonl; psf-report renders Markdown, HTML, and PDF)" >&2; exit 2 ;; esac
 _PSF_CMD=""; for _psf_x in "$@"; do [[ "$_psf_x" == -* ]] || { _PSF_CMD="$_psf_x"; break; }; done; unset _psf_x
 
 # A command that changes the host is refused in read-only mode, whatever else it is asked to do.
@@ -151,7 +151,7 @@ if [[ "$_PSF_FMT" == jsonl ]]; then
            esac ;;
     esac; unset _psf_d _psf_c _psf_g
 
-    _psf_s() {   # a JSON string: escapes, newlines kept, color codes and other control characters dropped
+    _psf_s() {   # a JSON string: escapes, newlines kept, color codes, and other control characters dropped
         local s="$1"
         while [[ "$s" =~ $'\e'\[[0-9\;]*[A-Za-z] ]]; do s="${s/"${BASH_REMATCH[0]}"/}"; done
         s="${s//\\/\\\\}"; s="${s//\"/\\\"}"; s="${s//$'\n'/\\n}"; s="${s//$'\r'/}"; s="${s//$'\t'/\\t}"
@@ -495,6 +495,10 @@ lock_for_change() {
     command -v flock >/dev/null 2>&1 || return 0
     lk_dir="${STATE_DIR:-/var/lib/psf-security-patches/${SCRIPT_NAME%.sh}}"
     { mkdir -p "$lk_dir" && [[ -w "$lk_dir" ]]; } 2>/dev/null || return 0
+    if [[ "${_PSF_FMT:-}" == jsonl ]]; then   # --output jsonl: take the lock in this run, so its records are kept
+        { exec {lk_rc}>>"$lk_dir/.lock" && flock -w "${PSF_LOCK_WAIT:-30}" "$lk_rc"; } 2>/dev/null || die "another run of ${SCRIPT_NAME} that changes this host is still in progress after ${PSF_LOCK_WAIT:-30} seconds (lock: $lk_dir/.lock): wait for it to finish, then run it again"
+        PSF_LOCK_HELD=1; return 0
+    fi
     lk_rc=0; PSF_LOCK_HELD=1 flock -o -E 99 -w "${PSF_LOCK_WAIT:-30}" "$lk_dir/.lock" "${BASH:-bash}" "$0" "$@" || lk_rc=$?   # || keeps set -e from stopping here
     [[ $lk_rc -eq 99 ]] && die "another run of ${SCRIPT_NAME} that changes this host is still in progress after ${PSF_LOCK_WAIT:-30} seconds (lock: $lk_dir/.lock): wait for it to finish, then run it again"
     exit "$lk_rc"

@@ -19,7 +19,7 @@
 #
 #   Affected: Drupal core 8.9.0 up to 10.6.19, 11.0.0 up to 11.3.19,
 #             11.4.0 up to 11.4.10, and Drupal 12 before 12.0.0-beta2
-#   Fixed:    10.6.19, 11.3.19, 11.4.10 (released 14 October 2026), and
+#   Fixed:    10.6.19, 11.3.19, 11.4.10 (released Oct. 14, 2026), and
 #             12.0.0-beta2 for Drupal 12
 #   Move to:  a supported branch. 10.5.x and earlier, 11.2.x and earlier, 9.x and
 #             8.9.x are end of life
@@ -32,7 +32,7 @@
 # before 3.0.10 have a critical remote code execution flaw (Drupal rating 19/25).
 # It is not directly exploitable by itself, but multiple serious exploit paths exist
 # with other contributed modules, at least one needs no authentication, and custom
-# code may expose it. Fixed: Entity List 3.0.10 (14 October 2026). UPDATING DRUPAL
+# code may expose it. Fixed: Entity List 3.0.10 (Oct. 14, 2026). UPDATING DRUPAL
 # CORE DOES NOT REPLACE THE MODULE: it needs its own update. The script checks it on
 # every site it finds, whatever the core version is.
 #
@@ -78,8 +78,8 @@
 set -uo pipefail
 
 SCRIPT_NAME="drupal-core-check.sh"
-SCRIPT_VERSION="2.1.1"
-SCRIPT_DATE="2026-11-29"
+SCRIPT_VERSION="2.1.2"
+SCRIPT_DATE="2026-12-12"
 SELF="$0"
 STATE_DIR="${STATE_DIR:-/var/lib/psf-security-patches/drupal}"
 
@@ -114,7 +114,7 @@ while (($#)); do
     esac
 done
 set -- "${_psf_a[@]+"${_psf_a[@]}"}"; unset _psf_a
-case "$_PSF_FMT" in text|jsonl) ;; *) echo "--output: unknown format '$_PSF_FMT' (text or jsonl; psf-report renders Markdown, HTML and PDF)" >&2; exit 2 ;; esac
+case "$_PSF_FMT" in text|jsonl) ;; *) echo "--output: unknown format '$_PSF_FMT' (text or jsonl; psf-report renders Markdown, HTML, and PDF)" >&2; exit 2 ;; esac
 _PSF_CMD=""; for _psf_x in "$@"; do [[ "$_psf_x" == -* ]] || { _PSF_CMD="$_psf_x"; break; }; done; unset _psf_x
 
 # A command that changes the host is refused in read-only mode, whatever else it is asked to do.
@@ -144,7 +144,7 @@ if [[ "$_PSF_FMT" == jsonl ]]; then
            esac ;;
     esac; unset _psf_d _psf_c _psf_g
 
-    _psf_s() {   # a JSON string: escapes, newlines kept, color codes and other control characters dropped
+    _psf_s() {   # a JSON string: escapes, newlines kept, color codes, and other control characters dropped
         local s="$1"
         while [[ "$s" =~ $'\e'\[[0-9\;]*[A-Za-z] ]]; do s="${s/"${BASH_REMATCH[0]}"/}"; done
         s="${s//\\/\\\\}"; s="${s//\"/\\\"}"; s="${s//$'\n'/\\n}"; s="${s//$'\r'/}"; s="${s//$'\t'/\\t}"
@@ -458,7 +458,7 @@ cmd_check() {
             out)   caution "Drupal ${ver} is outside the affected range of this advisory (it is end of life; Drupal 7 has its own long-term-support fix path), and not confirmed clear of other issues"; rc=1; continue ;;
             old)   caution "Drupal ${ver} is older than 8.9.0, which the advisory does not describe; it is end of life regardless and not confirmed clear of other issues"; rc=1; continue ;;
             dev)   caution "development or unparseable version '${ver}': check the exact commit against the advisory"; rc=1; continue ;;
-            eol)   bad "Drupal core ${ver} is affected by CVE-2026-108097 and its branch is end of life: it will not be patched, move to 10.6.19, 11.3.19 or 11.4.10"; rc=1 ;;
+            eol)   bad "Drupal core ${ver} is affected by CVE-2026-108097 and its branch is end of life: it will not be patched, move to 10.6.19, 11.3.19, or 11.4.10"; rc=1 ;;
             vulnerable) bad "Drupal core ${ver} is affected by CVE-2026-108097 (fixed in 10.6.19, 11.3.19, 11.4.10, 12.0.0-beta2)" ;;
         esac
         fu="$(field_ui_state "$root")"
@@ -600,7 +600,7 @@ main() {
     case "$CMD" in -V|--version|version) echo "${SCRIPT_NAME} ${SCRIPT_VERSION} (${SCRIPT_DATE})"; exit 0 ;; esac
     case "$CMD" in -h|--help|help) print_help; exit 0 ;; esac
     echo "${SCRIPT_NAME} ${SCRIPT_VERSION} (${SCRIPT_DATE}) - ${CMD} on $(hostname 2>/dev/null || echo '?') at $(date -u +%FT%TZ)"
-    echo "CVE-2026-108097; fixed in Drupal 10.6.19, 11.3.19, 11.4.10 and 12.0.0-beta2"
+    echo "CVE-2026-108097; fixed in Drupal 10.6.19, 11.3.19, 11.4.10, and 12.0.0-beta2"
     case "$CMD" in
         check) cmd_check "$@" ;;
         mitigate) cmd_mitigate "$@" ;;
@@ -630,6 +630,10 @@ lock_for_change() {
     command -v flock >/dev/null 2>&1 || return 0
     lk_dir="${STATE_DIR:-/var/lib/psf-security-patches/${SCRIPT_NAME%.sh}}"
     { mkdir -p "$lk_dir" && [[ -w "$lk_dir" ]]; } 2>/dev/null || return 0
+    if [[ "${_PSF_FMT:-}" == jsonl ]]; then   # --output jsonl: take the lock in this run, so its records are kept
+        { exec {lk_rc}>>"$lk_dir/.lock" && flock -w "${PSF_LOCK_WAIT:-30}" "$lk_rc"; } 2>/dev/null || die "another run of ${SCRIPT_NAME} that changes this host is still in progress after ${PSF_LOCK_WAIT:-30} seconds (lock: $lk_dir/.lock): wait for it to finish, then run it again"
+        PSF_LOCK_HELD=1; return 0
+    fi
     lk_rc=0; PSF_LOCK_HELD=1 flock -o -E 99 -w "${PSF_LOCK_WAIT:-30}" "$lk_dir/.lock" "${BASH:-bash}" "$0" "$@" || lk_rc=$?   # || keeps set -e from stopping here
     [[ $lk_rc -eq 99 ]] && die "another run of ${SCRIPT_NAME} that changes this host is still in progress after ${PSF_LOCK_WAIT:-30} seconds (lock: $lk_dir/.lock): wait for it to finish, then run it again"
     exit "$lk_rc"

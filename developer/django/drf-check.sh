@@ -21,7 +21,7 @@
 #                  CVSS 7.5. Affected: every release before 3.18.2 (the 0.x and
 #                  2.x lines are not fixed upstream). The cost also involves
 #                  Django's own header parameter parser, which Django fixed
-#                  separately in 5.2.18, 6.0.9 and 6.1.2, so keep Django current
+#                  separately in 5.2.18, 6.0.9, and 6.1.2, so keep Django current
 #                  as well.
 #
 # CVE-2026-114137  From 3.12.0 until 3.18.2, TokenProxy.delete() in
@@ -51,7 +51,7 @@
 #                    which bounds the cost of the attack. Only when an affected copy is
 #                    found (--force overrides). Adds a map block right after "http {" and
 #                    an include as the first line of every server block that proxies
-#                    (proxy_pass, uwsgi_pass or scgi_pass), then checks with nginx -t; if
+#                    (proxy_pass, uwsgi_pass, or scgi_pass), then checks with nginx -t; if
 #                    nginx rejects the result everything is undone at once. nginx only.
 #                      --server-name NAME  only the server block that lists NAME (repeat)
 #                      --dir DIR           where to look for Django REST framework (repeat)
@@ -73,8 +73,8 @@
 set -uo pipefail
 
 SCRIPT_NAME="drf-check.sh"
-SCRIPT_VERSION="1.1.1"
-SCRIPT_DATE="2026-11-29"
+SCRIPT_VERSION="1.1.2"
+SCRIPT_DATE="2026-12-12"
 SELF="$0"
 STATE_DIR="${STATE_DIR:-/var/lib/psf-security-patches/drf}"
 
@@ -109,7 +109,7 @@ while (($#)); do
     esac
 done
 set -- "${_psf_a[@]+"${_psf_a[@]}"}"; unset _psf_a
-case "$_PSF_FMT" in text|jsonl) ;; *) echo "--output: unknown format '$_PSF_FMT' (text or jsonl; psf-report renders Markdown, HTML and PDF)" >&2; exit 2 ;; esac
+case "$_PSF_FMT" in text|jsonl) ;; *) echo "--output: unknown format '$_PSF_FMT' (text or jsonl; psf-report renders Markdown, HTML, and PDF)" >&2; exit 2 ;; esac
 _PSF_CMD=""; for _psf_x in "$@"; do [[ "$_psf_x" == -* ]] || { _PSF_CMD="$_psf_x"; break; }; done; unset _psf_x
 
 # A command that changes the host is refused in read-only mode, whatever else it is asked to do.
@@ -139,7 +139,7 @@ if [[ "$_PSF_FMT" == jsonl ]]; then
            esac ;;
     esac; unset _psf_d _psf_c _psf_g
 
-    _psf_s() {   # a JSON string: escapes, newlines kept, color codes and other control characters dropped
+    _psf_s() {   # a JSON string: escapes, newlines kept, color codes, and other control characters dropped
         local s="$1"
         while [[ "$s" =~ $'\e'\[[0-9\;]*[A-Za-z] ]]; do s="${s/"${BASH_REMATCH[0]}"/}"; done
         s="${s//\\/\\\\}"; s="${s//\"/\\\"}"; s="${s//$'\n'/\\n}"; s="${s//$'\r'/}"; s="${s//$'\t'/\\t}"
@@ -705,11 +705,11 @@ cmd_mitigate() {
     step "Result"
     if [[ $DJ_DRY -eq 1 ]]; then
         info "Dry run finished: nothing was changed"
-        [[ ${#names[@]} -gt 0 ]] || inf "without --server-name the include goes into EVERY server block that proxies (proxy_pass, uwsgi_pass or scgi_pass)"
+        [[ ${#names[@]} -gt 0 ]] || inf "without --server-name the include goes into EVERY server block that proxies (proxy_pass, uwsgi_pass, or scgi_pass)"
     elif [[ $any_web -eq 1 ]]; then
         info "Requests with an Accept header of 1024 characters or more now get 406. Backups and manifest: ${STATE_DIR}. Undo with: $0 rollback"
         [[ $DJ_RELOAD -eq 1 ]] || inf "reload nginx for it to take effect (or re-run with --reload)"
-        [[ ${#names[@]} -gt 0 ]] || inf "it was added to EVERY server block that proxies (proxy_pass, uwsgi_pass or scgi_pass): use --server-name to limit it to your API"
+        [[ ${#names[@]} -gt 0 ]] || inf "it was added to EVERY server block that proxies (proxy_pass, uwsgi_pass, or scgi_pass): use --server-name to limit it to your API"
     fi
     inf "PrivacySafe recommendation: it bounds the cost of the attack. Update Django REST framework."
     return "$rc"
@@ -770,6 +770,10 @@ lock_for_change() {
     command -v flock >/dev/null 2>&1 || return 0
     lk_dir="${STATE_DIR:-/var/lib/psf-security-patches/${SCRIPT_NAME%.sh}}"
     { mkdir -p "$lk_dir" && [[ -w "$lk_dir" ]]; } 2>/dev/null || return 0
+    if [[ "${_PSF_FMT:-}" == jsonl ]]; then   # --output jsonl: take the lock in this run, so its records are kept
+        { exec {lk_rc}>>"$lk_dir/.lock" && flock -w "${PSF_LOCK_WAIT:-30}" "$lk_rc"; } 2>/dev/null || die "another run of ${SCRIPT_NAME} that changes this host is still in progress after ${PSF_LOCK_WAIT:-30} seconds (lock: $lk_dir/.lock): wait for it to finish, then run it again"
+        PSF_LOCK_HELD=1; return 0
+    fi
     lk_rc=0; PSF_LOCK_HELD=1 flock -o -E 99 -w "${PSF_LOCK_WAIT:-30}" "$lk_dir/.lock" "${BASH:-bash}" "$0" "$@" || lk_rc=$?   # || keeps set -e from stopping here
     [[ $lk_rc -eq 99 ]] && die "another run of ${SCRIPT_NAME} that changes this host is still in progress after ${PSF_LOCK_WAIT:-30} seconds (lock: $lk_dir/.lock): wait for it to finish, then run it again"
     exit "$lk_rc"

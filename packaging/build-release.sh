@@ -15,7 +15,7 @@
 # /usr/share/man and /usr/share/info. No maintainer scripts are used.
 #
 # The manual pages and the info manual are generated here, from the scripts' --help text,
-# into a temporary folder, and checked (check-manuals.sh uses man-db, groff, mandoc and info
+# into a temporary folder, and checked (check-manuals.sh uses man-db, groff, mandoc, and info
 # where they are installed). They are not kept in the repository, which holds the scripts and
 # one README for each folder. The documentation site (privacysafe.app/docs/security-patches)
 # is built outside this repository, in the PrivacySafe documentation project, from these READMEs.
@@ -93,6 +93,7 @@ DOCS="$WORK/docs"
 command -v makeinfo >/dev/null 2>&1 || { echo "building the info manual needs makeinfo (apt install texinfo)" >&2; exit 1; }
 python3 "$ROOT/packaging/gen-docs.py" --out "$DOCS/man" --date "20${YY}-${MM}-${DD}" --release "$FULL" >/dev/null
 if [ -z "${PSF_SKIP_MANUAL_CHECK:-}" ]; then
+  python3 "$ROOT/packaging/check-style.py" >"$WORK/check-style.log" 2>&1 || { cat "$WORK/check-style.log" >&2; echo "the documentation failed packaging/check-style.py" >&2; exit 1; }
   "$ROOT/packaging/check-manuals.sh" "$DOCS/man" >"$WORK/check-manuals.log" 2>&1 || { cat "$WORK/check-manuals.log" >&2; echo "the manual pages failed packaging/check-manuals.sh (PSF_SKIP_MANUAL_CHECK=1 builds anyway)" >&2; exit 1; }
 fi
 
@@ -112,7 +113,7 @@ payload() {
   chmod 0755 "$1/opt/psf-security-patches/rhsa/rhsa.py" "$1/opt/psf-security-patches/automation/psf-report.py" \
              "$1/opt/psf-security-patches/automation/psf-status.py" "$1/opt/psf-security-patches/automation/psf-logs.py" \
              "$1/opt/psf-security-patches/automation/psf-run.py"
-  # psf-run, psf-status, psf-report and psf-logs on PATH: plain links, so installing still runs nothing
+  # psf-run, psf-status, psf-report, and psf-logs on PATH: plain links, so installing still runs nothing
   install -d "$1/usr/bin"
   ln -s /opt/psf-security-patches/automation/psf-status.py "$1/usr/bin/psf-status"
   ln -s /opt/psf-security-patches/automation/psf-logs.py "$1/usr/bin/psf-logs"

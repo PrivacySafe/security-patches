@@ -38,7 +38,7 @@ import stat
 import sys
 
 sys.dont_write_bytecode = True          # psf-logs writes nothing but the removals it is asked for
-NAME, VERSION, DATE = "psf-logs.py", "1.0.0", "2026-11-25"
+NAME, VERSION, DATE = "psf-logs.py", "1.0.1", "2026-12-12"
 DEFAULT_DIR = "/var/log/psf-security-patches"     # LOG_DIR from psf.conf or PSF_LOG_DIR replaces it in main()
 DAY = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 DEFAULT_KEEP = 90
@@ -209,7 +209,7 @@ def remove_day(base_fd, name, base, dry):
 
 
 COLOR = {"compromise": "\033[1;31m", "action": "\033[1;31m", "review": "\033[1;33m", "incomplete": "\033[1;35m",
-         "clean": "\033[1;32m", "empty": "\033[2m"}
+         "clean": "\033[1;32m", "empty": "\033[2m", "info": "\033[2m"}
 
 
 def cmd_list(base, base_fd, use_color=False):
@@ -312,7 +312,7 @@ def main(argv):
                     base = v
                 elif a == "--color":
                     if v not in ("auto", "always", "never"):
-                        raise ValueError("--color: auto, always or never")
+                        raise ValueError("--color: auto, always, or never")
                     color = v
                 else:
                     now = datetime.datetime.strptime(v, "%Y-%m-%d").date()
@@ -323,7 +323,7 @@ def main(argv):
         print(str(e).replace("invalid literal for int() with base 10", "not a whole number"), file=sys.stderr)
         return 2
     if cmd is None:
-        print("give a command: list, prune or clear (--help says more)", file=sys.stderr)
+        print("give a command: list, prune, or clear (--help says more)", file=sys.stderr)
         return 2
     changing = cmd in ("prune", "clear") and not dry
     if changing:

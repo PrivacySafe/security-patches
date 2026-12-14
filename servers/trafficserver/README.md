@@ -13,15 +13,15 @@ Apache Traffic Server (ATS) is a caching reverse and forward proxy used in front
 | | CVE-2026-111813 | CVE-2026-111811 |
 |---|---|---|
 | Plugin | `magick` | `tsmemcache` |
-| What | Passes client query strings unfiltered to ImageMagick's `convert` in its **default (unsigned) configuration**, so an unauthenticated client controls `convert`'s arguments: command and argument injection | Exposes the shared proxy cache over the network with **no authentication**: unauthenticated read, write and deletion of the cache |
+| What | Passes client query strings unfiltered to ImageMagick's `convert` in its **default (unsigned) configuration**, so an unauthenticated client controls `convert`'s arguments: command and argument injection | Exposes the shared proxy cache over the network with **no authentication**: unauthenticated read, write, and deletion of the cache |
 | Severity | **Critical, CVSS 10.0** | CVSS 9.0 by Apache's rating (Moderate on their scale); some aggregators list 9.4 Critical |
 | Needs | The `magick` plugin loaded, and no signing configured | The `tsmemcache` plugin loaded |
 
 | | |
 |---|---|
 | Affected | 8.0.0 through 8.1.11, 9.0.0 through 9.2.15, 10.0.0 through 10.1.4, and 10.2.0 (the `magick` plugin from 8.0.1) |
-| Fixed | **9.2.16, 10.1.5 and 10.2.1**, released 20 October 2026 |
-| Move to | **A fixed branch.** 8.x, 9.0, 9.1 and 10.0 are end-of-life branches |
+| Fixed | **9.2.16, 10.1.5 and 10.2.1**, released Oct. 20, 2026 |
+| Move to | **A fixed branch.** 8.x, 9.0, 9.1, and 10.0 are end-of-life branches |
 | Same release | Thirteen other flaws (request smuggling, cache poisoning, denial of service) that only the update fixes |
 
 **Both flaws only matter when the plugin is loaded.** The plugins are experimental and not enabled by default. So the tool reads the **configuration** (`plugin.config` and the remap files) for `magick.so` and `tsmemcache.so` rather than looking for files. This matters: on a typical Ubuntu host the only `magick.so` on disk is an *ImageMagick coder*, not the ATS plugin, and a check that merely searched for the file would give a false alarm.
@@ -78,11 +78,11 @@ Upgrade to 9.2.16, 10.1.5 or 10.2.1, or to a distribution build that carries the
 ## Sources
 
 - [Apache Traffic Server October 2026 CVE release](https://trafficserver.apache.org/security-2026-10.html)
-- [Apache announcement: multiple vulnerabilities fixed in 9.2.16, 10.1.5 and 10.2.1](https://lists.apache.org/thread/r95dq29ywcd1f4x30snxlqmb12z4s4kc)
+- [Apache announcement: multiple vulnerabilities fixed in 9.2.16, 10.1.5, and 10.2.1](https://lists.apache.org/thread/r95dq29ywcd1f4x30snxlqmb12z4s4kc)
 
 ## Before you run it
 
-- The fix. Update to 9.2.16, 10.1.5 or 10.2.1. The 8.x, 9.0, 9.1 and 10.0 branches are end of life: move to a fixed branch.
+- The fix. Update to 9.2.16, 10.1.5, or 10.2.1. The 8.x, 9.0, 9.1, and 10.0 branches are end of life: move to a fixed branch.
 - Both severe flaws are in experimental plugins and only matter when the plugin is loaded (`magick` for CVE-2026-111813, `tsmemcache` for CVE-2026-111811). The script reads the configuration to see whether it is. The October release fixes 15 vulnerabilities in all. Only these two are covered, and the other thirteen (request smuggling, cache poisoning, denial of service) are fixed only by the update.
 - It reads the configuration, not the files. The script looks in `plugin.config` and the remap files for `magick.so` and `tsmemcache.so`, because the plugins are experimental and not enabled by default, and a `magick.so` on disk can just as well be an ImageMagick coder. It also reads the version from `traffic_server -V` and checks the owning package's changelog for a backported fix.
 - There is no hunt. No indicators of exploitation have been published.
@@ -92,24 +92,24 @@ Upgrade to 9.2.16, 10.1.5 or 10.2.1, or to a distribution build that carries the
 
 ## ⚠️ Important notice
 
-These scripts are used on our production systems and undergo testing, but they may require adaptation for other environments. Review the source code before running any script, test changes in a non-production environment where possible, and maintain current backups. This software is provided without warranty.
+We test these scripts and use them on our production systems, but they may require adaptation for other environments. Review the source code before running a script, test changes outside production where possible, and maintain current backups. This software is provided without warranty.
 
 ## 🏛️ Support PrivacySafe Foundation
 
 [PrivacySafe Foundation](https://privacysafe.foundation) is a 501(c)(3) nonprofit public charity supporting Free/Libre and Open Source Software (FLOSS), cybersecurity education, decentralized technology, documentation, standards work, and public-interest privacy and security research.
 
-Security work doesn't stop when a disclosure drops at midnight. If this repository helped you protect your users, please help us keep doing it:
+Security work continues long after a vulnerability is disclosed. If this repository has helped you protect your users, please support our work:
 
 * **[Donate directly to the Foundation](https://privacysafe.foundation)**
 * [Open Collective](https://opencollective.com/privacysafe)
 * [Ko-fi](https://ko-fi.com/R6R1194HN7)
 * [Liberapay](https://liberapay.com/PrivacySafe/donate)
 
-The Foundation website provides options for card donations, PayPal/Venmo, cryptocurrency, checks, and other forms of support. Donations are often tax-deductible in the USA. Federal EIN: 41-5237617.
+The Foundation website accepts donations by card, PayPal, Venmo, cryptocurrency, check, and other methods. Donations may be tax-deductible in the U.S. Federal EIN: 41-5237617.
 
 ## 🤝 Contributing
 
-Found a bug in a script, or have a mitigation that belongs here? Please fork and submit a focused pull request.
+If you find a bug or have a mitigation to contribute, please fork the repository and submit a focused pull request.
 
 ⚠️ **Do not report unpatched vulnerabilities in a public issue.** Follow our [security policy](../../SECURITY.md) instead. Never send sensitive information through ordinary direct messages or unencrypted email.
 

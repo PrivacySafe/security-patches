@@ -1,6 +1,6 @@
 # Contributor Guidelines
 
-_Last updated: September 6, 2026_
+_Last updated: Sept. 6, 2026_
 
 ## Purpose
 

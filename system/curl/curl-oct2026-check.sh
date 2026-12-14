@@ -19,14 +19,14 @@
 # many other programs, the exposure is not limited to the curl command.
 #
 # Affected: curl and libcurl 8.12.0 through 8.22.0. Not present before 8.12.0.
-# Fixed upstream in 8.23.0, with branch backports 8.14.3, 8.16.2 and 8.20.2.
+# Fixed upstream in 8.23.0, with branch backports 8.14.3, 8.16.2, and 8.20.2.
 # Distributions backport the fix into their own builds under older numbers
 # (Debian 13 trixie: 8.14.1-2+deb13u7, DSA-6558-1; Debian 12 is not affected).
 #
-# This is read-only: it finds what needs updating and judges each against the
+# This is read-only: it finds what needs updating and compares each with the
 # fixes. It changes nothing. The fix is to update curl/libcurl and restart the
-# programs that use it. Where you cannot update, curl's advice is to
-# avoid HTTP/2: the command's --http1.1 option, or CURLOPT_HTTP_VERSION set to
+# programs that use it. Where you cannot update, curl's advice is to avoid
+# HTTP/2: the command's --http1.1 option, or CURLOPT_HTTP_VERSION set to
 # CURL_HTTP_VERSION_1_1 in an application (a request, since an existing
 # connection may be reused). A libcurl built without HTTP/2 cannot reach the
 # path at all.
@@ -84,8 +84,8 @@ SCAN_CONTAINERS="${SCAN_CONTAINERS:-1}"
 HUNT_SINCE="${HUNT_SINCE:-2026-10-01}"
 HUNT_LOGS="${HUNT_LOGS:-}"
 SCRIPT_NAME="curl-oct2026-check.sh"
-SCRIPT_VERSION="1.1.1"
-SCRIPT_DATE="2026-11-29"
+SCRIPT_VERSION="1.1.3"
+SCRIPT_DATE="2026-12-12"
 SELF="$0"
 UPSTREAM="https://curl.se/docs/CVE-2026-92392.html"
 
@@ -150,7 +150,7 @@ while (($#)); do
     esac
 done
 set -- "${_psf_a[@]+"${_psf_a[@]}"}"; unset _psf_a
-case "$_PSF_FMT" in text|jsonl) ;; *) echo "--output: unknown format '$_PSF_FMT' (text or jsonl; psf-report renders Markdown, HTML and PDF)" >&2; exit 2 ;; esac
+case "$_PSF_FMT" in text|jsonl) ;; *) echo "--output: unknown format '$_PSF_FMT' (text or jsonl; psf-report renders Markdown, HTML, and PDF)" >&2; exit 2 ;; esac
 _PSF_CMD=""; for _psf_x in "$@"; do [[ "$_psf_x" == -* ]] || { _PSF_CMD="$_psf_x"; break; }; done; unset _psf_x
 
 # A command that changes the host is refused in read-only mode, whatever else it is asked to do.
@@ -180,7 +180,7 @@ if [[ "$_PSF_FMT" == jsonl ]]; then
            esac ;;
     esac; unset _psf_d _psf_c _psf_g
 
-    _psf_s() {   # a JSON string: escapes, newlines kept, color codes and other control characters dropped
+    _psf_s() {   # a JSON string: escapes, newlines kept, color codes, and other control characters dropped
         local s="$1"
         while [[ "$s" =~ $'\e'\[[0-9\;]*[A-Za-z] ]]; do s="${s/"${BASH_REMATCH[0]}"/}"; done
         s="${s//\\/\\\\}"; s="${s//\"/\\\"}"; s="${s//$'\n'/\\n}"; s="${s//$'\r'/}"; s="${s//$'\t'/\\t}"

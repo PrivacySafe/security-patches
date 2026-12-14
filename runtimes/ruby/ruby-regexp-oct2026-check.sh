@@ -5,7 +5,7 @@
 # read-only checker  (v2)
 #
 # October 2026: GitLab CVE-2026-89078, CVE-2026-93577, CVE-2026-97229,
-# CVE-2026-110264. Fixed in Ruby 4.0.9, 3.4.12 and 3.3.13 (23 Oct 2026) and in
+# CVE-2026-110264. Fixed in Ruby 4.0.9, 3.4.12 and 3.3.13 (Oct. 23, 2026) and in
 # GitLab 18.11.13, 19.0.10, 19.1.9, 19.2.9, 19.3.6, 19.4.3 and 19.5.1.
 #
 # November 2026: seven more flaws in the same two areas, reported to Ruby
@@ -21,9 +21,9 @@
 # Ruby says it has seen working proof-of-concept code reaching remote code
 # execution for six of the seven (every one except the backreference read,
 # which only discloses memory or crashes the process). Fixed in Ruby 4.0.10,
-# 3.4.13 and 3.3.14 (18 Nov 2026). A few trackers have started calling this
+# 3.4.13 and 3.3.14 (Nov. 18, 2026). A few trackers have started calling this
 # batch "Ruby2Shell"; that name is not Ruby's own and this script does not
-# rely on it. As of 19 November 2026, CVE-2026-132825 has been assigned to
+# rely on it. As of Nov. 19, 2026, CVE-2026-132825 has been assigned to
 # GHSA-34m4-m9fh-gqp5 specifically (the one-byte case-conversion overflow);
 # the other six GHSAs in this batch have no CVE yet. The CVE number is
 # tracked alongside the GHSA below purely for anyone searching by it; it
@@ -38,7 +38,7 @@
 # one this script's 'scan' command can usefully narrow down.
 #
 # Self-hosted software that bundles its own Ruby needs that product's own
-# update, on its own schedule, not just a system Ruby upgrade. As of 19 Nov
+# update, on its own schedule, not just a system Ruby upgrade. As of Nov. 19
 # 2026, public tracking (https://verialabs.com/ruby2shell/) showed the
 # current release of each of these still running an unfixed Ruby: GitLab
 # (19.6.0, Ruby 3.3.13), GitHub Enterprise Server (3.22.5, Ruby 4.0.9),
@@ -47,7 +47,7 @@
 # checks GitLab's and Discourse's bundled Ruby directly against the new
 # thresholds, since neither's own version number says anything about the
 # November fix yet; it has no install detection for GitHub Enterprise
-# Server, Mastodon, OpenProject or Chatwoot, so check those directly against
+# Server, Mastodon, OpenProject, or Chatwoot, so check those directly against
 # their own vendor's advisory.
 #
 # If this software is helpful, consider a donation to our 501c3 nonprofit:
@@ -60,7 +60,7 @@
 #   check (default)  every Ruby runtime on the host (system packages, rbenv,
 #                    rvm, chruby, asdf, mise, vendor-bundled Rubies under /opt),
 #                    every running Ruby process (Puma, Sidekiq, Unicorn...),
-#                    GitLab (Omnibus, source and container installs) and
+#                    GitLab (Omnibus, source, and container installs) and
 #                    Discourse (Docker launcher and bare-metal installs),
 #                    with whether each is fixed for the October batch, the
 #                    November batch, both, or neither. Root optional (root
@@ -128,8 +128,8 @@ GITLAB_ROOT="${GITLAB_ROOT:-/opt/gitlab}"
 DISCOURSE_ROOT="${DISCOURSE_ROOT:-/var/discourse}"
 DISCOURSE_APP="${DISCOURSE_APP:-/var/www/discourse}"
 SCRIPT_NAME="ruby-regexp-oct2026-check.sh"
-SCRIPT_VERSION="2.1.1"
-SCRIPT_DATE="2026-11-29"
+SCRIPT_VERSION="2.1.2"
+SCRIPT_DATE="2026-12-12"
 SELF="$0"
 RUBY_ADVISORY="https://www.ruby-lang.org/en/news/2026/10/23/regexp-fixes-for-gitlab-cves/"
 RUBY_ADVISORY_NOV="https://www.ruby-lang.org/en/news/2026/11/18/multiple-vulnerabilities-in-regexp-and-string/"
@@ -165,7 +165,7 @@ while (($#)); do
     esac
 done
 set -- "${_psf_a[@]+"${_psf_a[@]}"}"; unset _psf_a
-case "$_PSF_FMT" in text|jsonl) ;; *) echo "--output: unknown format '$_PSF_FMT' (text or jsonl; psf-report renders Markdown, HTML and PDF)" >&2; exit 2 ;; esac
+case "$_PSF_FMT" in text|jsonl) ;; *) echo "--output: unknown format '$_PSF_FMT' (text or jsonl; psf-report renders Markdown, HTML, and PDF)" >&2; exit 2 ;; esac
 _PSF_CMD=""; for _psf_x in "$@"; do [[ "$_psf_x" == -* ]] || { _PSF_CMD="$_psf_x"; break; }; done; unset _psf_x
 
 # A command that changes the host is refused in read-only mode, whatever else it is asked to do.
@@ -195,7 +195,7 @@ if [[ "$_PSF_FMT" == jsonl ]]; then
            esac ;;
     esac; unset _psf_d _psf_c _psf_g
 
-    _psf_s() {   # a JSON string: escapes, newlines kept, color codes and other control characters dropped
+    _psf_s() {   # a JSON string: escapes, newlines kept, color codes, and other control characters dropped
         local s="$1"
         while [[ "$s" =~ $'\e'\[[0-9\;]*[A-Za-z] ]]; do s="${s/"${BASH_REMATCH[0]}"/}"; done
         s="${s//\\/\\\\}"; s="${s//\"/\\\"}"; s="${s//$'\n'/\\n}"; s="${s//$'\r'/}"; s="${s//$'\t'/\\t}"
@@ -419,11 +419,11 @@ ruby_state() {   # <X.Y.Z> [binary] [libruby]
         return
     fi
     if ver_ge "$v" "4.1.0"; then
-        echo "2|${v} is newer than the 18 Nov releases: check the build includes both the October and November fixes"
+        echo "2|${v} is newer than the Nov. 18 releases: check the build includes both the October and November fixes"
     elif [[ -n "${pkg:-}" ]]; then
         echo "1|${v} (${pkg} ${full}): Ruby ${mm} is an older line and the changelog doesn't name the GitLab CVEs or a November GHSA"
     else
-        echo "1|${v}: Ruby ${mm} is an older line, before either fix. Move to 3.3.14, 3.4.13 or 4.0.10"
+        echo "1|${v}: Ruby ${mm} is an older line, before either fix. Move to 3.3.14, 3.4.13, or 4.0.10"
     fi
 }
 
@@ -596,7 +596,7 @@ cmd_check() {
         fi
     done < <(discourse_installs)
     if [[ $any -eq 1 ]]; then
-        [[ $exposed -eq 1 ]] && inf "Discourse compiles patterns from admin and user input (watched words, search, theme and automation settings), so an unfixed Ruby is reachable. Upgrade the Ruby it runs, then restart it"
+        [[ $exposed -eq 1 ]] && inf "Discourse compiles patterns from admin and user input (watched words, search, theme, and automation settings), so an unfixed Ruby is reachable. Upgrade the Ruby it runs, then restart it"
         inf "Note: this is the Ruby Regexp issue, not the separate Discourse libheif/ImageMagick image-upload RCE. For that, rebuild the container (${DISCOURSE_ROOT}/launcher rebuild app)"
     else
         inf "no Discourse install found (Docker launcher under ${DISCOURSE_ROOT}, checkout under ${DISCOURSE_APP}, or discourse/discourse|base images)"
@@ -673,7 +673,7 @@ cmd_check() {
     step "What this check can't see"
     inf "Rubies inside containers: each image carries its own. Rebuild on ruby:3.3.14, 3.4.13, 4.0.10 or later"
     inf "Whether an app compiles attacker-controlled patterns at all: run '${SELF} scan'. This narrows down the regex-compilation half only; the case-conversion half (String#upcase/downcase/capitalize/swapcase) is reached by code far more ordinary than pattern compilation, and this script treats any unfixed Ruby as exposed to it by default"
-    inf "GitHub Enterprise Server, Mastodon, OpenProject and Chatwoot: each bundles its own Ruby the same way GitLab and Discourse do, but this script has no install detection for them. Check that product's own advisory, and as of 19 Nov 2026, public tracking (https://verialabs.com/ruby2shell/) showed the current release of each still running an unfixed Ruby"
+    inf "GitHub Enterprise Server, Mastodon, OpenProject, and Chatwoot: each bundles its own Ruby the same way GitLab and Discourse do, but this script has no install detection for them. Check that product's own advisory, and as of Nov. 19, 2026, public tracking (https://verialabs.com/ruby2shell/) showed the current release of each still running an unfixed Ruby"
     inf "The October fixes had no Ruby CVE of their own, tracked instead by GitLab's four CVEs; the November fixes have none yet either, tracked by their GHSA IDs until Ruby requests CVEs for them. A scanner keyed only on CVE numbers will show nothing for either batch"
 
     step "Verdict"

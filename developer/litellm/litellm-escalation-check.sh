@@ -17,7 +17,7 @@
 #
 #   Affected (CVE record): 1.87.0 up to 1.100.4, 1.101.0 up to 1.101.3, 1.102.0 up to
 #             1.102.2, 1.103.0 up to 1.103.1, and 1.104.0-rc.1 up to 1.104.0-rc.2
-#   Fixed:    1.100.4, 1.101.3, 1.102.2, 1.103.1 and 1.104.0-rc.2 (all on PyPI), and
+#   Fixed:    1.100.4, 1.101.3, 1.102.2, 1.103.1, and 1.104.0-rc.2 (all on PyPI), and
 #             every later release. move 1.87.0 through 1.99.x to 1.100.4 or newer.
 #   Note:     The vendor advisory lists 1.91.0 as the first exploitable version; a
 #             third-party reading says 1.87.0 to 1.90.x need EXPERIMENTAL_UI_LOGIN and
@@ -31,10 +31,10 @@
 # (a supply-chain compromise, see litellm-oct2026-check.sh in this folder). If this script
 # meets 1.107.0 it says so and stops: treat that host as compromised.
 #
-# This script is read-only. It finds installed copies (dist-info), pinned versions
-# (requirements, poetry.lock, uv.lock, pdm.lock, Pipfile.lock), and container image tags
-# in compose, Helm and Kubernetes files, and looks for proxy evidence. It does not open
-# running containers.
+# The script makes no changes to the host. It finds installed copies
+# (dist-info), pinned versions (requirements, poetry.lock, uv.lock, pdm.lock,
+# Pipfile.lock), and container image tags in compose, Helm and Kubernetes
+# files, and looks for proxy evidence. It does not open running containers.
 #
 # Usage:
 #   ./litellm-escalation-check.sh [command] [DIR ...]
@@ -57,8 +57,8 @@
 set -uo pipefail
 
 SCRIPT_NAME="litellm-escalation-check.sh"
-SCRIPT_VERSION="1.1.1"
-SCRIPT_DATE="2026-11-29"
+SCRIPT_VERSION="1.1.3"
+SCRIPT_DATE="2026-12-12"
 SELF="$0"
 
 # ---------- common helpers (the same block is used in every check script) ----
@@ -92,7 +92,7 @@ while (($#)); do
     esac
 done
 set -- "${_psf_a[@]+"${_psf_a[@]}"}"; unset _psf_a
-case "$_PSF_FMT" in text|jsonl) ;; *) echo "--output: unknown format '$_PSF_FMT' (text or jsonl; psf-report renders Markdown, HTML and PDF)" >&2; exit 2 ;; esac
+case "$_PSF_FMT" in text|jsonl) ;; *) echo "--output: unknown format '$_PSF_FMT' (text or jsonl; psf-report renders Markdown, HTML, and PDF)" >&2; exit 2 ;; esac
 _PSF_CMD=""; for _psf_x in "$@"; do [[ "$_psf_x" == -* ]] || { _PSF_CMD="$_psf_x"; break; }; done; unset _psf_x
 
 # A command that changes the host is refused in read-only mode, whatever else it is asked to do.
@@ -122,7 +122,7 @@ if [[ "$_PSF_FMT" == jsonl ]]; then
            esac ;;
     esac; unset _psf_d _psf_c _psf_g
 
-    _psf_s() {   # a JSON string: escapes, newlines kept, color codes and other control characters dropped
+    _psf_s() {   # a JSON string: escapes, newlines kept, color codes, and other control characters dropped
         local s="$1"
         while [[ "$s" =~ $'\e'\[[0-9\;]*[A-Za-z] ]]; do s="${s/"${BASH_REMATCH[0]}"/}"; done
         s="${s//\\/\\\\}"; s="${s//\"/\\\"}"; s="${s//$'\n'/\\n}"; s="${s//$'\r'/}"; s="${s//$'\t'/\\t}"
@@ -460,7 +460,7 @@ cmd_check_host() {
     if [[ $found -eq 0 ]]; then
         info "No LiteLLM found under: ${existing[*]}"
     elif [[ $rc -eq 0 ]]; then
-        info "No exposed LiteLLM proxy found (${found} copy, pin or image checked)."
+        info "No exposed LiteLLM proxy found (${found} copy, pin, or image checked)."
     else
         warn "Exposed or unverifiable LiteLLM found. Upgrade to 1.100.4, 1.101.3, 1.102.2, 1.103.1 or 1.104.0-rc.2 or newer, on the line you run."
         inf "Never install 1.107.0: it is the malicious release. The last clean release before it is 1.106.2."
@@ -476,7 +476,7 @@ main() {
     case "$CMD" in -V|--version|version) echo "${SCRIPT_NAME} ${SCRIPT_VERSION} (${SCRIPT_DATE})"; exit 0 ;; esac
     case "$CMD" in -h|--help|help) print_help; exit 0 ;; esac
     echo "${SCRIPT_NAME} ${SCRIPT_VERSION} (${SCRIPT_DATE}) - ${CMD} on $(hostname 2>/dev/null || echo '?') at $(date -u +%FT%TZ)"
-    echo "CVE-2026-114612; fixed in LiteLLM 1.100.4, 1.101.3, 1.102.2, 1.103.1 and 1.104.0-rc.2"
+    echo "CVE-2026-114612; fixed in LiteLLM 1.100.4, 1.101.3, 1.102.2, 1.103.1, and 1.104.0-rc.2"
     case "$CMD" in
         check) cmd_check "$@" ;;
         *) die "Unknown command: ${CMD} (check|version)" ;;

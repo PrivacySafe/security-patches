@@ -12,17 +12,17 @@
 # Under conditions Drupal does not publish, an anonymous visitor can use it to reinstall a running
 # site: a site takeover, or code execution.
 #
-#   SA-CORE-2026-017 (CVE-2026-132165), 18 November 2026: Highly critical, 20/25. Exploited on live
-#     sites from 2026-11-19 19:00 UTC; on CISA's KEV list since 24 November (federal deadline
-#     27 November). Fixed in 10.6.22, 11.3.22 and 11.4.13. Drupal: "some (but not all) exploit
+#   SA-CORE-2026-017 (CVE-2026-132165), Nov. 18, 2026: Highly critical, 20/25. Exploited on live
+#     sites from 2026-11-19 19:00 UTC; on CISA's KEV list since Nov. 24 (federal deadline
+#     Nov. 27). Fixed in 10.6.22, 11.3.22 and 11.4.13. Drupal: "some (but not all) exploit
 #     paths are mitigated if the web server cannot write to or change permissions on settings.php."
-#   SA-CORE-2026-019 (CVE-2026-136716), 25 November 2026: Highly critical, 21/25, exploited. Sites
+#   SA-CORE-2026-019 (CVE-2026-136716), Nov. 25, 2026: Highly critical, 21/25, exploited. Sites
 #     "in unusual or incomplete install states" stayed open to takeover after SA-CORE-2026-017,
 #     production sites included, and nothing in the interface shows it. Its affected range ends
 #     before 10.6.23, 11.3.23 and 11.4.14 (the advisory's solution text still names 10.6.22,
 #     11.3.22 and 11.4.13 while the releases were packaged; this script judges by the range).
-#     Those releases came out on 25 November 2026. On CISA's KEV list since 27 November (federal
-#     deadline 30 November), so both installer CVEs are listed.
+#     Those releases came out on Nov. 25, 2026. On CISA's KEV list since Nov. 27 (federal
+#     deadline Nov. 30), so both installer CVEs are listed.
 #     After updating, run update.php (or drush updatedb): an update hook repairs sites in that state.
 #     "If you have already secured the installer, you are not vulnerable."
 #   Drupal 11.2 and below and 10.5 and below are end of life and get no fix. Drupal 8 and 9 too.
@@ -41,7 +41,7 @@
 #                    version against both advisories, whether core/install.php is there, any rule
 #                    that names install.php in its .htaccess or the nginx configuration, and who can
 #                    change settings.php. --url URL (repeatable) also asks the live site for
-#                    /core/install.php, /install.php and /core/install.php/x: the installer is
+#                    /core/install.php, /install.php, and /core/install.php/x: the installer is
 #                    blocked only when all three answer 403 or 404. Exit 0 = nothing to do,
 #                    1 = a site is affected or its installer reachable, 2 = could not check.
 #                    Read-only.
@@ -77,8 +77,8 @@
 set -uo pipefail
 
 SCRIPT_NAME="drupal-installer-check.sh"
-SCRIPT_VERSION="1.0.1"
-SCRIPT_DATE="2026-11-29"
+SCRIPT_VERSION="1.0.2"
+SCRIPT_DATE="2026-12-12"
 SELF="$0"
 STATE_DIR="${STATE_DIR:-/var/lib/psf-security-patches/drupal-installer}"
 CVE17="CVE-2026-132165"
@@ -115,7 +115,7 @@ while (($#)); do
     esac
 done
 set -- "${_psf_a[@]+"${_psf_a[@]}"}"; unset _psf_a
-case "$_PSF_FMT" in text|jsonl) ;; *) echo "--output: unknown format '$_PSF_FMT' (text or jsonl; psf-report renders Markdown, HTML and PDF)" >&2; exit 2 ;; esac
+case "$_PSF_FMT" in text|jsonl) ;; *) echo "--output: unknown format '$_PSF_FMT' (text or jsonl; psf-report renders Markdown, HTML, and PDF)" >&2; exit 2 ;; esac
 _PSF_CMD=""; for _psf_x in "$@"; do [[ "$_psf_x" == -* ]] || { _PSF_CMD="$_psf_x"; break; }; done; unset _psf_x
 
 # A command that changes the host is refused in read-only mode, whatever else it is asked to do.
@@ -145,7 +145,7 @@ if [[ "$_PSF_FMT" == jsonl ]]; then
            esac ;;
     esac; unset _psf_d _psf_c _psf_g
 
-    _psf_s() {   # a JSON string: escapes, newlines kept, color codes and other control characters dropped
+    _psf_s() {   # a JSON string: escapes, newlines kept, color codes, and other control characters dropped
         local s="$1"
         while [[ "$s" =~ $'\e'\[[0-9\;]*[A-Za-z] ]]; do s="${s/"${BASH_REMATCH[0]}"/}"; done
         s="${s//\\/\\\\}"; s="${s//\"/\\\"}"; s="${s//$'\n'/\\n}"; s="${s//$'\r'/}"; s="${s//$'\t'/\\t}"
@@ -373,7 +373,7 @@ web_users() {
     ps -eo user=,stat=,comm= 2>/dev/null | awk '$3 ~ /^(nginx|apache2|httpd|php-fpm|php-fpm[0-9.]+|lsphp|litespeed|lshttpd|caddy|frankenphp)$/ && $1 != "root" && $2 !~ /^Z/ {print $1}' | sort -u
 }
 
-# can account <user> write <path>, going by owner, group and mode alone
+# can account <user> write <path>, going by owner, group, and mode alone
 writable_by() {   # <user> <path>
     local u="$1" p="$2" st uid gid mode ug
     st="$(stat -c '%u %g %a' "$p" 2>/dev/null)" || return 1
@@ -460,7 +460,7 @@ cmd_check() {
     fi
     if [[ $rc -eq 0 ]]; then info "${n} site(s): nothing to do."
     else
-        warn "Update core to 10.6.23, 11.3.23 or 11.4.14 (released 25 November 2026), run update.php, and secure the installer: mitigate blocks it in Apache and nginx (403), which lasts across core updates."
+        warn "Update core to 10.6.23, 11.3.23, or 11.4.14 (released Nov. 25, 2026), run update.php, and secure the installer: mitigate blocks it in Apache and nginx (403), which lasts across core updates."
         inf "Then run hunt: SA-CORE-2026-019 is exploited, and Drupal asks every site that left its installer open to check user 1."
     fi
     return "$rc"
@@ -822,6 +822,10 @@ lock_for_change() {
     have flock || return 0
     lk_dir="$STATE_DIR"
     { mkdir -p "$lk_dir" && [[ -w "$lk_dir" ]]; } 2>/dev/null || return 0
+    if [[ "${_PSF_FMT:-}" == jsonl ]]; then   # --output jsonl: take the lock in this run, so its records are kept
+        { exec {lk_rc}>>"$lk_dir/.lock" && flock -w "${PSF_LOCK_WAIT:-30}" "$lk_rc"; } 2>/dev/null || die "another run of ${SCRIPT_NAME} that changes this host is still in progress after ${PSF_LOCK_WAIT:-30} seconds (lock: $lk_dir/.lock): wait for it to finish, then run it again"
+        PSF_LOCK_HELD=1; return 0
+    fi
     lk_rc=0; PSF_LOCK_HELD=1 flock -o -E 99 -w "${PSF_LOCK_WAIT:-30}" "$lk_dir/.lock" "${BASH:-bash}" "$0" "$@" || lk_rc=$?
     [[ $lk_rc -eq 99 ]] && die "another run of ${SCRIPT_NAME} that changes this host is still in progress after ${PSF_LOCK_WAIT:-30} seconds (lock: $lk_dir/.lock): wait for it to finish, then run it again"
     exit "$lk_rc"

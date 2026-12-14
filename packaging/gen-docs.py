@@ -42,30 +42,30 @@ LONGDATE = datetime.date.fromisoformat(DATE).strftime("%-d %B %Y")
 URL = "https://codeberg.org/PrivacySafe/security-patches"
 
 NEWEST = [  # (date, script, what happened)
- ("25 November 2026", "web-apps/drupal/drupal-installer-check.sh", "Drupal core installer site takeover, exploited (CVE-2026-132165, CVE-2026-136716)"),
- ("23 November 2026", "web-apps/aspnet/idunno-anticsrf-check.sh", "Idunno.AntiCsrf on Mono and IIS, exploited (CVE-2026-131914)"),
- ("23 November 2026", "servers/vmware/vcenter-dirsvc-check.sh", "VMware vCenter directory service authentication bypass, exploited (CVE-2026-123890)"),
- ("23 November 2026", "servers/n-central/ncentral-legacyapi-check.sh", "N-central Legacy API and Apache Axis, exploited (CVE-2026-90436)"),
- ("23 November 2026", "runtimes/java/java4shell-check.sh", "Java4Shell, OpenJDK Base64 decoder (CVE-2026-114938)"),
- ("23 November 2026", "system/pam-mysql/pam-mysql-check.sh", "pam-mysql lets accounts with no password in (CVE-2026-124749)"),
- ("23 November 2026", "threats/agentic-attacks/agentic-attack-check.sh", "AI-driven attack frameworks (ARTEX, CAIRN, PentAGI, HexStrike, CyberStrikeAI and more) on GNU/Linux hosts (no CVE)"),
- ("23 November 2026", "developer/iterm2/iterm2-kitty-check.sh", "iTerm2 on macOS: a displayed file types commands (no CVE)"),
- ("23 November 2026", "developer/binary-parser/binary-parser-check.sh", "binary-parser code injection through a parser definition (CVE-2026-134814, CVE-2026-1245)"),
- ("22 November 2026", "web-apps/apache-roller/apache-roller-xmlrpc-check.sh", "Apache Roller XML-RPC deserialization, exploited (CVE-2026-129448, CVE-2026-82384)"),
- ("22 November 2026", "system/ghostscript/ghostscript-upload2shell-check.sh", "Ghostscript Upload2Shell sandbox escape (CVE-2026-125396)"),
- ("20 November 2026", "web-apps/etherpad/etherpad-static-traversal-check.sh", "Etherpad static path traversal (CVE-2026-114516)"),
- ("20 November 2026", "system/linux-kernel/linux-kernel-kvm-escape-check.sh", "KVM guest-to-host escape on AMD nested virtualization (CVE-2026-99312)"),
- ("19 November 2026", "servers/apache/apache-mod-http2-check.sh", "Apache HTTP Server mod_http2 remote code execution (CVE-2026-119618)"),
- ("19 November 2026", "servers/mysql/mysql-client-check.sh", "MySQL client programs (CVE-2026-114952)"),
- ("19 November 2026", "runtimes/php/php-session-audit.sh", "phpAfterShell, PHP session corruption (CVE-2026-126714)"),
- ("18 November 2026", "servers/nginx/nginx2root-check.sh", "nginx2root: HTTP/2, HTTP/3, resolver and mail proxy (CVE-2026-123007 and others)"),
- ("17 November 2026", "developer/optimizely/optimizely-optimjack-check.sh", "Optimizely OPTIMJACK supply-chain compromise (no CVE)"),
- ("15 November 2026", "system/linux-kernel/linux-kernel-noisytcp-check.sh", "NoisyTCP: Linux kernel TCP pre-auth remote crash (CVE-2026-99288, CVE-2026-99676)"),
- ("5 November 2026", "system/openssh-musl/openssh-musl-check.sh", "OpenSSH password bypass on musl without PAM (CVE-2026-123158)"),
- ("4 November 2026", "web-apps/wordpress-upgrade/wordpress-upgrade-check.sh", "WordPress core upgrade-window remote code execution (CVE-2026-119977)"),
- ("4 November 2026", "system/apt/apt-nov2026-check.sh", "APT package downloads swapped after verification (CVE-2026-109518)"),
- ("3 November 2026", "system/linux-kernel/linux-kernel-ireq-opt-check.sh", "Linux kernel IPv4 TCP use-after-free (CVE-2026-98432)"),
- ("2 November 2026", "web-apps/btcpayserver/btcpayserver-nov2026-check.sh", "BTCPay Server hot wallet thefts on 2.4.1 and earlier (no CVE)"),
+ ("Nov. 25, 2026", "web-apps/drupal/drupal-installer-check.sh", "Drupal core installer site takeover, exploited (CVE-2026-132165, CVE-2026-136716)"),
+ ("Nov. 23, 2026", "web-apps/aspnet/idunno-anticsrf-check.sh", "Idunno.AntiCsrf on Mono and IIS, exploited (CVE-2026-131914)"),
+ ("Nov. 23, 2026", "servers/vmware/vcenter-dirsvc-check.sh", "VMware vCenter directory service authentication bypass, exploited (CVE-2026-123890)"),
+ ("Nov. 23, 2026", "servers/n-central/ncentral-legacyapi-check.sh", "N-central Legacy API and Apache Axis, exploited (CVE-2026-90436)"),
+ ("Nov. 23, 2026", "runtimes/java/java4shell-check.sh", "Java4Shell, OpenJDK Base64 decoder (CVE-2026-114938)"),
+ ("Nov. 23, 2026", "system/pam-mysql/pam-mysql-check.sh", "pam-mysql lets accounts with no password in (CVE-2026-124749)"),
+ ("Nov. 23, 2026", "threats/agentic-attacks/agentic-attack-check.sh", "AI-driven attack frameworks (ARTEX, CAIRN, PentAGI, HexStrike, CyberStrikeAI and more) on GNU/Linux hosts (no CVE)"),
+ ("Nov. 23, 2026", "developer/iterm2/iterm2-kitty-check.sh", "iTerm2 on macOS: a displayed file types commands (no CVE)"),
+ ("Nov. 23, 2026", "developer/binary-parser/binary-parser-check.sh", "binary-parser code injection through a parser definition (CVE-2026-134814, CVE-2026-1245)"),
+ ("Nov. 22, 2026", "web-apps/apache-roller/apache-roller-xmlrpc-check.sh", "Apache Roller XML-RPC deserialization, exploited (CVE-2026-129448, CVE-2026-82384)"),
+ ("Nov. 22, 2026", "system/ghostscript/ghostscript-upload2shell-check.sh", "Ghostscript Upload2Shell sandbox escape (CVE-2026-125396)"),
+ ("Nov. 20, 2026", "web-apps/etherpad/etherpad-static-traversal-check.sh", "Etherpad static path traversal (CVE-2026-114516)"),
+ ("Nov. 20, 2026", "system/linux-kernel/linux-kernel-kvm-escape-check.sh", "KVM guest-to-host escape on AMD nested virtualization (CVE-2026-99312)"),
+ ("Nov. 19, 2026", "servers/apache/apache-mod-http2-check.sh", "Apache HTTP Server mod_http2 and mod_ssl with HTTP/2 (CVE-2026-137827, CVE-2026-130807, CVE-2026-119618)"),
+ ("Nov. 19, 2026", "servers/mysql/mysql-client-check.sh", "MySQL client programs (CVE-2026-114952)"),
+ ("Nov. 19, 2026", "runtimes/php/php-session-audit.sh", "phpAfterShell, PHP session corruption (CVE-2026-126714)"),
+ ("Nov. 18, 2026", "servers/nginx/nginx2root-check.sh", "nginx2root: HTTP/2, HTTP/3, resolver, and mail proxy (CVE-2026-123007 and others)"),
+ ("Nov. 17, 2026", "developer/optimizely/optimizely-optimjack-check.sh", "Optimizely OPTIMJACK supply-chain compromise (no CVE)"),
+ ("Nov. 15, 2026", "system/linux-kernel/linux-kernel-noisytcp-check.sh", "NoisyTCP: Linux kernel TCP pre-auth remote crash (CVE-2026-99288, CVE-2026-99676)"),
+ ("Nov. 5, 2026", "system/openssh-musl/openssh-musl-check.sh", "OpenSSH password bypass on musl without PAM (CVE-2026-123158)"),
+ ("Nov. 4, 2026", "web-apps/wordpress-upgrade/wordpress-upgrade-check.sh", "WordPress core upgrade-window remote code execution (CVE-2026-119977)"),
+ ("Nov. 4, 2026", "system/apt/apt-nov2026-check.sh", "APT package downloads swapped after verification (CVE-2026-109518)"),
+ ("Nov. 3, 2026", "system/linux-kernel/linux-kernel-ireq-opt-check.sh", "Linux kernel IPv4 TCP use-after-free (CVE-2026-98432)"),
+ ("Nov. 2, 2026", "web-apps/btcpayserver/btcpayserver-nov2026-check.sh", "BTCPay Server hot wallet thefts on 2.4.1 and earlier (no CVE)"),
 ]
 COPYRIGHT = ("CC0 1.0 Universal. To the extent possible under law, Ivy Cyber LLC has waived all copyright and "
              "related or neighboring rights to PrivacySafe Security Patches, including its software and documentation. "
@@ -161,7 +161,7 @@ def roff_blocks(lines):
     return r
 
 def usage_parts(clean):
-    """Split into description lines, synopsis line, usage entries and trailing col-0 sections."""
+    """Split into description lines, synopsis line, usage entries, and trailing col-0 sections."""
     try: u = next(i for i, l in enumerate(clean) if re.match(r"Usage\b[^:]*:\s*$", l.strip()))
     except StopIteration: return clean, None, [], []
     desc = clean[:u]; rest = clean[u + 1:]
@@ -315,7 +315,7 @@ def rhsa_page():
             else:
                 o += [".PP", ".RS 2", esc(" ".join(blk.split())), ".RE"]
     o += [".SH HOW VERIFY DECIDES",
-          ".PP", esc("verify compares releases the way rpm does (rpmvercmp, with the epoch, ~ and ^), and only under these rules."),
+          ".PP", esc("verify compares releases the way rpm does (rpmvercmp, with the epoch, ~, and ^), and only under these rules."),
           ".IP 1. 3", esc("Same stream. The stream is read from the release: el9_6 is RHEL 9.6, hum1 is a Hummingbird build. A package on a stream with no advisory is reported as such, never compared across streams."),
           ".IP 2. 3", esc("Same product release. OpenShift builds name theirs (rhaos4.18, rhaos4.21); those are different products."),
           ".IP 3. 3", esc("Same version line. PHP 8.0, 8.2 and 8.3 sit side by side in one RHEL stream as modules, so a fix for 8.0 says nothing about 8.2. Only another line having an advisory gives \"check by hand\"."),
@@ -352,7 +352,7 @@ def overview(pages):
     o.append(".nh"); o.append(".ad l")
     o.append(".SH NAME"); o.append("psf\\-security\\-patches \\- security checks, hunts and protection for serious vulnerabilities")
     o.append(".SH DESCRIPTION")
-    o.append(".PP"); o.append("Free security tools for GNU/Linux servers, written by PrivacySafe Foundation with the help of Ivy Cyber and released into the public domain. The collection is focused on GNU/Linux; in rare cases, such as the Claude Code extension, a macOS or Windows script is provided as well. When a serious vulnerability is announced, each tool tells you whether your machine is exposed and looks for signs that someone has already used the flaw. Where there is a safe way to do it, the tool also protects the machine until you can update. Everything is plain bash (the one Windows script is PowerShell).")
+    o.append(".PP"); o.append("Free security tools for GNU/Linux servers, written by PrivacySafe Foundation with the help of Ivy Cyber and released into the public domain. The collection is focused on GNU/Linux; in rare cases, such as the Claude Code extension, a macOS, or Windows script is provided as well. When a serious vulnerability is announced, each tool tells you whether your machine is exposed and looks for signs that someone has already used the flaw. Where there is a safe way to do it, the tool also protects the machine until you can update. Everything is plain bash (the one Windows script is PowerShell).")
     o.append(".SH GETTING STARTED")
     o.append(".IP 1. 3"); o.append("Run the tool's \\fBcheck\\fR. It changes nothing.")
     o.append(".IP 2. 3"); o.append("If you are exposed, install the vendor's update. That is the permanent fix.")
@@ -375,7 +375,7 @@ def overview(pages):
     o.append(".TP"); o.append("\\fBSTATE_DIR\\fR"); o.append("Where a tool keeps its backups and rollback record. Each tool documents its default under /var/lib/psf\\-security\\-patches.")
     o.append(".SH FILES")
     o.append(".TP"); o.append("\\fB/opt/psf\\-security\\-patches/\\fR"); o.append("The tools, one folder per product.")
-    o.append(".TP"); o.append("\\fB/usr/share/doc/psf\\-security\\-patches/\\fR"); o.append("README, change log, license and notice. On RPM systems the folder is psf\\-security\\-patches\\-VERSION.")
+    o.append(".TP"); o.append("\\fB/usr/share/doc/psf\\-security\\-patches/\\fR"); o.append("README, change log, license, and notice. On RPM systems the folder is psf\\-security\\-patches\\-VERSION.")
     o.append(".SH SEE ALSO"); o.append("info psf\\-security\\-patches")
     o.append(".PP"); o.append(esc(URL)); o.append(".br"); o.append("Documentation: https://privacysafe.app/docs/security-patches/"); o.append(".br"); o.append("PrivacySafe: https://privacysafe.app")
     o.append(".SH AUTHORS"); o.append(esc(AUTHORS))
@@ -393,7 +393,7 @@ def texi(pages, texts):
     o.append("@documentencoding UTF-8")
     o.append("@dircategory System administration")
     o.append("@direntry")
-    o.append("* PrivacySafe Security Patches: (psf-security-patches).    Security checks, hunts and protection for serious vulnerabilities.")
+    o.append("* PrivacySafe Security Patches: (psf-security-patches).    Security checks, hunts, and protection for serious vulnerabilities.")
     o.append("@end direntry")
     o.append("@copying")
     o.append(tex(f"PrivacySafe Security Patches {RELEASE}. {COPYRIGHT}"))
@@ -402,7 +402,7 @@ def texi(pages, texts):
     o.append("@subtitle " + tex(f"Release {RELEASE}")); o.append("@page"); o.append("@vskip 0pt plus 1filll"); o.append("@insertcopying"); o.append("@end titlepage")
     o.append("@contents")
     o.append("@ifnottex"); o.append("@node Top"); o.append("@top PrivacySafe Security Patches")
-    o.append("Free security tools for GNU/Linux servers, written by PrivacySafe Foundation with the help of Ivy Cyber and released into the public domain. The collection is focused on GNU/Linux; in rare cases, such as the Claude Code extension, a macOS or Windows script is provided as well.")
+    o.append("Free security tools for GNU/Linux servers, written by PrivacySafe Foundation with the help of Ivy Cyber and released into the public domain. The collection is focused on GNU/Linux; in rare cases, such as the Claude Code extension, a macOS, or Windows script is provided as well.")
     o.append("@insertcopying"); o.append("@end ifnottex")
     o.append("@menu"); o.append("* Start here::"); o.append("* Newest::"); o.append("* Tools::"); o.append("* Files and environment::"); o.append("* Credits and license::"); o.append("@end menu")
     o.append("@node Start here"); o.append("@chapter Start here"); o.append("@enumerate")
@@ -411,7 +411,7 @@ def texi(pages, texts):
     o.append("@item"); o.append("If you cannot update yet, run @code{mitigate --dry-run} to see what the protection would do, then @code{mitigate}. @code{rollback} undoes it.")
     o.append("@item"); o.append("If the flaw was being exploited, run @code{hunt}, then change any password, key or token an attacker could have reached.")
     o.append("@end enumerate")
-    o.append("@node Newest"); o.append("@chapter Newest: 22 October to 2 November 2026"); o.append("@table @asis")
+    o.append("@node Newest"); o.append("@chapter Newest: Oct. 22 to Nov. 2, 2026"); o.append("@table @asis")
     for date, script, what in NEWEST:
         n = "psf-" + os.path.basename(script)[:-3]
         o.append("@item " + tex(f"{date}: {n}")); o.append(tex(what))
@@ -426,7 +426,7 @@ def texi(pages, texts):
         o.append(tex(f"The script is /opt/psf-security-patches/{p}. Manual page: {n}(8)."))
     o.append("@node Files and environment"); o.append("@chapter Files and environment")
     o.append("@table @file"); o.append("@item /opt/psf-security-patches/"); o.append("The tools, one folder per product.")
-    o.append("@item /usr/share/doc/psf-security-patches/"); o.append("README, change log, license and notice. On RPM systems the folder is psf-security-patches-VERSION."); o.append("@end table")
+    o.append("@item /usr/share/doc/psf-security-patches/"); o.append("README, change log, license, and notice. On RPM systems the folder is psf-security-patches-VERSION."); o.append("@end table")
     o.append("@table @env"); o.append("@item SCAN_CONTAINERS"); o.append("Set to 0 to skip running docker and podman containers.")
     o.append("@item STATE_DIR"); o.append("Where a tool keeps its backups and rollback record.")
     o.append("@end table")

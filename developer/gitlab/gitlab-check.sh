@@ -9,7 +9,7 @@
 # https://privacysafe.foundation
 # Help and documentation: https://privacysafe.app/docs/security-patches/developer/gitlab/
 #
-# GitLab's critical patch release of 12 October 2026 (19.4.2, 19.3.5, 19.2.8) fixed 24
+# GitLab's critical patch release of Oct. 12, 2026 (19.4.2, 19.3.5, 19.2.8) fixed 24
 # vulnerabilities in Community Edition (CE) and Enterprise Edition (EE). Five of them are
 # rated High and are covered here, with the affected ranges GitLab published for each:
 #
@@ -37,8 +37,8 @@
 # all 18.x) is affected by the ones whose range reaches it: the fix there is to move to a
 # fixed release of a supported line. 19.5 is not listed as affected.
 #
-# The critical patch release of 21 October 2026 (19.5.1, 19.4.3, 19.3.6, plus backports of its
-# critical fix to 19.2.9, 19.1.9, 19.0.10 and 18.11.13) added two more High flaws:
+# The critical patch release of Oct. 21, 2026 (19.5.1, 19.4.3, 19.3.6, plus backports of its
+# critical fix to 19.2.9, 19.1.9, 19.0.10, and 18.11.13) added two more High flaws:
 #
 #   CVE-2026-15723   8.2  CE/EE  account takeover: when OmniAuth SAML and LDAP auto-linking are
 #                              both enabled, an authenticated user can take over an existing
@@ -50,7 +50,7 @@
 #                              sign-in flows at a server they control (it needs a shared cache).
 #                              From 18.3 before 19.3.6, 19.4 before 19.4.3, 19.5 before 19.5.1.
 #
-# Those two are fixed on 19.3.6, 19.4.3 and 19.5.1 only. The backports of 19.2.9 and older carry
+# Those two are fixed on 19.3.6, 19.4.3, and 19.5.1 only. The backports of 19.2.9 and older carry
 # the regular-expression fix alone, so 19.2.9 is NOT a full fix for this set. The Medium and Low
 # flaws of both releases are not checked here.
 #
@@ -66,8 +66,8 @@
 # presence of GitLab's ee directory. If it cannot be read, the script says those flaws apply
 # only to Enterprise Edition rather than skipping them.
 #
-# GitLab published no indicators of exploitation for these flaws, so there is no hunt.
-# This script is read-only.
+# GitLab published no indicators of exploitation for these flaws, so there is
+# no hunt. The script makes no changes to the host.
 #
 # Usage:
 #   ./gitlab-check.sh [command]
@@ -83,8 +83,8 @@
 set -uo pipefail
 
 SCRIPT_NAME="gitlab-check.sh"
-SCRIPT_VERSION="5.1.1"
-SCRIPT_DATE="2026-11-29"
+SCRIPT_VERSION="5.1.3"
+SCRIPT_DATE="2026-12-12"
 SELF="$0"
 
 # ---------- common helpers (the same block is used in every check script) ----
@@ -118,7 +118,7 @@ while (($#)); do
     esac
 done
 set -- "${_psf_a[@]+"${_psf_a[@]}"}"; unset _psf_a
-case "$_PSF_FMT" in text|jsonl) ;; *) echo "--output: unknown format '$_PSF_FMT' (text or jsonl; psf-report renders Markdown, HTML and PDF)" >&2; exit 2 ;; esac
+case "$_PSF_FMT" in text|jsonl) ;; *) echo "--output: unknown format '$_PSF_FMT' (text or jsonl; psf-report renders Markdown, HTML, and PDF)" >&2; exit 2 ;; esac
 _PSF_CMD=""; for _psf_x in "$@"; do [[ "$_psf_x" == -* ]] || { _PSF_CMD="$_psf_x"; break; }; done; unset _psf_x
 
 # A command that changes the host is refused in read-only mode, whatever else it is asked to do.
@@ -148,7 +148,7 @@ if [[ "$_PSF_FMT" == jsonl ]]; then
            esac ;;
     esac; unset _psf_d _psf_c _psf_g
 
-    _psf_s() {   # a JSON string: escapes, newlines kept, color codes and other control characters dropped
+    _psf_s() {   # a JSON string: escapes, newlines kept, color codes, and other control characters dropped
         local s="$1"
         while [[ "$s" =~ $'\e'\[[0-9\;]*[A-Za-z] ]]; do s="${s/"${BASH_REMATCH[0]}"/}"; done
         s="${s//\\/\\\\}"; s="${s//\"/\\\"}"; s="${s//$'\n'/\\n}"; s="${s//$'\r'/}"; s="${s//$'\t'/\\t}"
@@ -390,8 +390,8 @@ cmd_check() {
     step "Verdict"
     if [[ $found -gt 0 && $rc -eq 0 ]]; then info "No exposed GitLab found (${found} checked)."
     elif [[ $rc -ne 0 ]]; then
-        warn "Exposed GitLab found. Upgrade to 19.5.1, 19.4.3 or 19.3.6."
-        inf "Move to 19.5.1, 19.4.3 or 19.3.6: only these carry every fix in this set and the October regular-expression fixes. 19.2.9 and the older backports (19.1.9, 19.0.10, 18.11.13) carry only the regular-expression fix, so they leave the flaws above open"
+        warn "Exposed GitLab found. Upgrade to 19.5.1, 19.4.3, or 19.3.6."
+        inf "Move to 19.5.1, 19.4.3, or 19.3.6: only these carry every fix in this set and the October regular-expression fixes. 19.2.9 and the older backports (19.1.9, 19.0.10, 18.11.13) carry only the regular-expression fix, so they leave the flaws above open"
         inf "If CVE-2026-14814 applied, CI/CD variables that pipelines could read may have been exposed too: rotate protected variables"
         inf "If CVE-2026-15723 applied (SAML and LDAP auto-linking both on), review LDAP-backed accounts for sign-ins you do not recognize"
         inf "Until you can upgrade (the project's suggestion, not GitLab's): take the instance off the public internet, or restrict it at the reverse proxy or firewall to trusted networks"

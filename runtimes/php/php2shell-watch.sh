@@ -12,7 +12,7 @@
 # investigate: extensions crash workers too, and the upload-progress field is in
 # legit forms. Only patching PHP fixes the bug.
 #
-# Design notes, from a 24 October 2026 honeypot report by the phpot project
+# Design notes, from a Oct. 24, 2026 honeypot report by the phpot project
 # (35 confirmed shell executions on single-worker Apache mod_php):
 # https://github.com/0x4D31/honeypot-data/blob/main/reports/php2shell/2026-10-24-confirmed-rce.md
 #   * The stages of that chain answered HTTP 200, and the final request, the
@@ -56,8 +56,8 @@
 
 set -uo pipefail
 
-SCRIPT_VERSION="1.4.5"
-SCRIPT_DATE="2026-11-29"
+SCRIPT_VERSION="1.4.6"
+SCRIPT_DATE="2026-12-12"
 case "${1:-}" in
   -V|--version|version) echo "php2shell-watch.sh ${SCRIPT_VERSION} (${SCRIPT_DATE})"; exit 0 ;;
   -h|--help) awk 'f && /^# =+$/ {exit} f {sub(/^# ?/, ""); print} /^# =+$/ {f=1}' "$0"; exit 0 ;;
@@ -75,7 +75,7 @@ GLOBS="${LOGS:-/var/log/php*-fpm.log /var/log/php-fpm.log /var/log/php/*.log /va
 CORRELATE_WINDOW="${CORRELATE_WINDOW:-10}"
 # Pre-script OOM ("Unknown on line 0") followed by a crash of the SAME worker
 # within this many seconds fires the chain alert. The confirmed chain took ~7 s
-# end to end; retries stretch it, so the default is generous.
+# end-to-end; retries stretch it, so the default is generous.
 CHAIN_WINDOW="${CHAIN_WINDOW:-120}"
 # This many pre-script OOMs from one client within OOM_CLIENT_WINDOW seconds
 # fires the burst alert. Needs the client address in the error log line (Apache
@@ -196,7 +196,7 @@ now() { date -u +%s; }
 # CORRELATE: a POST returning 500 seen in an access log arms the worker PID for
 # CORRELATE_WINDOW seconds; a same-PID crash in an error log within the window
 # emits a high-confidence hit. An access log that records the PID (Apache %P) is
-# required; without one, POST_PID below never matches and the layer is inert.
+# required; without one, POST_PID below never matches, and the layer is inert.
 declare -A POST_PID_TS=()   # pid -> epoch seconds it returned a POST 500
 CORR_CNT=0
 # Pre-script OOM ("... in Unknown on line 0"): the memory-pressure stages of the

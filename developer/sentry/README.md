@@ -12,7 +12,7 @@ The `tunnelRoute` option of the Sentry SDK for Next.js sends browser events to a
 
 | | |
 |---|---|
-| CVE | CVE-2026-114139 (CWE-693, advisory GHSA-mchm-gjx6-7h55, published 21 October 2026) |
+| CVE | CVE-2026-114139 (CWE-693, advisory GHSA-mchm-gjx6-7h55, published Oct. 21, 2026) |
 | Severity | Critical, CVSS 9.1 (v4.0) |
 | Affected | `@sentry/nextjs` 9.36.0 up to 9.47.2, 10.0.0-alpha.0 up to 10.75.2, and 11.0.0-alpha.0 up to 11.0.0-rc.1 |
 | Fixed | **9.47.2, 10.75.2 and 11.0.0-rc.1** (all three, and the prerelease tags in between, exist on the npm registry) |
@@ -61,11 +61,11 @@ Exit codes: `0` nothing exposed, `1` an affected version with `tunnelRoute` on a
 
 ## How each condition is judged
 
-- Condition 1, `tunnelRoute`: read from `next.config.js`, `.mjs`, `.cjs`, `.ts` or `.mts` (and `sentry.config.*`). A value in a `//` comment, `false`, or an absent option means it is not set, and the tool exits `0` with a reminder to update anyway.
+- Condition 1, `tunnelRoute`: read from `next.config.js`, `.mjs`, `.cjs`, `.ts`, or `.mts` (and `sentry.config.*`). A value in a `//` comment, `false`, or an absent option means it is not set, and the tool exits `0` with a reminder to update anyway.
 - Condition 2, webpack or Turbopack: a `--turbopack` or `--turbo` flag in the `build` script means Turbopack; `--webpack` means webpack; otherwise Next.js 16 or newer is taken to use Turbopack by default, and older versions webpack. If your build is configured some other way, check it yourself.
 - Condition 3, a colliding route: a directory or file named after the tunnel path in `app/`, `src/app/`, `pages/` or `src/pages/`, or a root catch-all (`[...slug]` or `[[...slug]]`), which matches every path. `tunnelRoute: true` lets the SDK choose the path, so a collision cannot be checked and the tool treats it as exposed. This check cannot see rewrites, redirects, custom servers or routes defined elsewhere, and says so.
-- Condition 4, middleware as the only authorization: not visible from outside the application. The tool tells you to review it. Do not rely on middleware alone: check access in the route handler or data layer too.
-- Prereleases: `11.0.0-alpha.*`, `-beta.*` and `-rc.0` are affected; `-rc.1` and `11.0.0` are fixed.
+- Condition 4, middleware as the only authorization: not visible from outside the application. The tool reports to review it. Do not rely on middleware alone: check access in the route handler or data layer too.
+- Prereleases: `11.0.0-alpha.*`, `-beta.*`, and `-rc.0` are affected; `-rc.1` and `11.0.0` are fixed.
 
 ## Fixing it
 
@@ -78,7 +78,7 @@ Upgrade to 9.47.2, 10.75.2 or 11.0.0-rc.1 or newer and rebuild. Until then, foll
 
 ## Before you run it
 
-- The fix. Update `@sentry/nextjs` to 9.47.2, 10.75.2 or 11.0.0-rc.1. The vendor's workaround is to set `tunnelRoute` to a path none of your routes can resolve under, or to remove the option.
+- The fix. Update `@sentry/nextjs` to 9.47.2, 10.75.2, or 11.0.0-rc.1. The vendor's workaround is to set `tunnelRoute` to a path none of your routes can resolve under, or to remove the option.
 - Exploitation needs all four conditions at once. `tunnelRoute` is set, the app is built with webpack (Turbopack builds are not affected), one of your routes resolves under the tunnel path, and your middleware is the only authorization control for that route. Skipping middleware grants no privileges by itself.
 - Two of the four conditions are judged from file and script contents and one cannot be seen. The script reads `next.config.*` for `tunnelRoute`, guesses the bundler from the build script and the Next.js version, and looks for routes that collide with the tunnel path. Those last two are heuristics. Whether your middleware is the only authorization control for a route cannot be seen from outside the application, so review that yourself.
 - There is no hunt. No indicators of exploitation have been published.
@@ -88,24 +88,24 @@ Upgrade to 9.47.2, 10.75.2 or 11.0.0-rc.1 or newer and rebuild. Until then, foll
 
 ## ⚠️ Important notice
 
-These scripts are used on our production systems and undergo testing, but they may require adaptation for other environments. Review the source code before running any script, test changes in a non-production environment where possible, and maintain current backups. This software is provided without warranty.
+We test these scripts and use them on our production systems, but they may require adaptation for other environments. Review the source code before running a script, test changes outside production where possible, and maintain current backups. This software is provided without warranty.
 
 ## 🏛️ Support PrivacySafe Foundation
 
 [PrivacySafe Foundation](https://privacysafe.foundation) is a 501(c)(3) nonprofit public charity supporting Free/Libre and Open Source Software (FLOSS), cybersecurity education, decentralized technology, documentation, standards work, and public-interest privacy and security research.
 
-Security work doesn't stop when a disclosure drops at midnight. If this repository helped you protect your users, please help us keep doing it:
+Security work continues long after a vulnerability is disclosed. If this repository has helped you protect your users, please support our work:
 
 * **[Donate directly to the Foundation](https://privacysafe.foundation)**
 * [Open Collective](https://opencollective.com/privacysafe)
 * [Ko-fi](https://ko-fi.com/R6R1194HN7)
 * [Liberapay](https://liberapay.com/PrivacySafe/donate)
 
-The Foundation website provides options for card donations, PayPal/Venmo, cryptocurrency, checks, and other forms of support. Donations are often tax-deductible in the USA. Federal EIN: 41-5237617.
+The Foundation website accepts donations by card, PayPal, Venmo, cryptocurrency, check, and other methods. Donations may be tax-deductible in the U.S. Federal EIN: 41-5237617.
 
 ## 🤝 Contributing
 
-Found a bug in a script, or have a mitigation that belongs here? Please fork and submit a focused pull request.
+If you find a bug or have a mitigation to contribute, please fork the repository and submit a focused pull request.
 
 ⚠️ **Do not report unpatched vulnerabilities in a public issue.** Follow our [security policy](../../SECURITY.md) instead. Never send sensitive information through ordinary direct messages or unencrypted email.
 

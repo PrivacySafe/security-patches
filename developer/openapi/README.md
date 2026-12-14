@@ -8,7 +8,7 @@ Part of the [PrivacySafe Security Patches](../../README.md) collection.
 
 **Script:** [`developer/openapi/openapi-codegen-check.sh`](openapi-codegen-check.sh)
 
-A crafted OpenAPI document can turn the TypeScript client that `openapi-typescript-codegen` generates into a way to run code. The generator copies strings from the document into single-quoted JavaScript literals without escaping them: path keys, parameter names, request media types, response header names, `servers[0].url` and `info.version`. One single quote ends the literal, and whatever follows runs as code.
+A crafted OpenAPI document can turn the TypeScript client that `openapi-typescript-codegen` generates into a way to run code. The generator copies strings from the document into single-quoted JavaScript literals without escaping them: path keys, parameter names, request media types, response header names, `servers[0].url`, and `info.version`. One single quote ends the literal, and whatever follows runs as code.
 
 The package has no fixed release. Remove it, or generate only from documents you control. This tool finds where it is used and scans the code it generated.
 
@@ -17,14 +17,14 @@ The package has no fixed release. Remove it, or generate only from documents you
 | CVE | CVE-2026-108551 (CWE-94, code injection) |
 | Severity | 9.8 Critical (CVSS 3.1, `AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H`), 9.3 Critical (CVSS 4.0) |
 | Affected | `openapi-typescript-codegen` 0.31.0 and earlier, which is every release |
-| Fixed | Nothing. 0.31.0 is the latest release and is affected; the tracking issue, [#2809](https://github.com/ferdikoomen/openapi-typescript-codegen/issues/2809), was still open on 23 October 2026 |
+| Fixed | Nothing. 0.31.0 is the latest release and is affected; the tracking issue, [#2809](https://github.com/ferdikoomen/openapi-typescript-codegen/issues/2809), was still open on Oct. 23, 2026 |
 | Reported on | `main` at commit `d7c2a99`, all HTTP clients the generator supports (fetch, axios, xhr, node, angular) |
 
 **When it runs.** A value in `servers[0].url` or `info.version` runs the moment the generated client is imported, because `core/OpenAPI.ts` is always generated and every generated service file imports it. A value in a request path or parameter name runs each time the affected method is called.
 
 **Who is at risk.** Anyone who generates or runs a client from a document someone else can influence. That includes a developer running the generator locally, a CI job that regenerates a client from a remote or third-party specification, and an application that fetches a specification and runs a client built from it. This is a supply-chain and developer-tooling problem, not a bug in a server that listens for requests, even though the CVSS vector says network. The same class of bug has been reported and fixed in other OpenAPI generators, so apply the same discipline to them.
 
-**Public exploit.** As of 23 October no exploit was public and the reporter offered a proof of concept on request. A public proof of concept on GitHub has since been reported. It is not linked here, and this tool contains no exploit logic: it reads files and never imports, compiles or runs generated code.
+**Public exploit.** As of Oct. 23 no exploit was public and the reporter offered a proof of concept on request. A public proof of concept on GitHub has since been reported. It is not linked here, and this tool contains no exploit logic: it reads files and never imports, compiles or runs generated code.
 
 ## Quick start
 
@@ -81,8 +81,8 @@ It reports a breakout in `BASE`, `VERSION`, `url`, a parameter name or `mediaTyp
 - The remedy. Remove the package, or control every document it reads.
 - `scan` reads one generator's output layout. A clean result covers that generator's output. It does not see a value placed on a line the generator would not have written, and hand-written code is out of scope.
 - `check` reads files, not running systems. It does not look inside container images or other machines. Remote build services that run the generator are yours to find.
-- GNU/Linux and a POSIX shell. It needs bash, find and grep, and nothing from Node.js. It never runs `npm`, `node` or any generated file.
-- It also checks running docker and podman containers, unless you name a directory or set `SCAN_CONTAINERS=0`. A read-only probe inside each running docker and podman container copies the `package.json` and lockfiles that mention `openapi-typescript-codegen`, **whole**, and the installed `node_modules` copy's `package.json`, into a private temporary directory, and the script runs once per container in isolation. Workflows, Makefiles and shell scripts are not read inside containers. Setting `ROOTS` yourself skips the containers.
+- GNU/Linux and a POSIX shell. It needs bash, find and grep, and nothing from Node.js. It never runs `npm`, `node`, or any generated file.
+- It also checks running docker and podman containers, unless you name a directory or set `SCAN_CONTAINERS=0`. A read-only probe inside each running docker and podman container copies the `package.json` and lockfiles that mention `openapi-typescript-codegen`, **whole**, and the installed `node_modules` copy's `package.json`, into a private temporary directory, and the script runs once per container in isolation. Workflows, Makefiles, and shell scripts are not read inside containers. Setting `ROOTS` yourself skips the containers.
 
 ## If you use it
 
@@ -92,30 +92,30 @@ It reports a breakout in `BASE`, `VERSION`, `url`, a parameter name or `mediaTyp
 4. Run `scan` on what you already have , in particular output generated from a remote or third-party specification.
 5. If a hit is real, rotate every secret the generating job or developer machine could reach, rebuild from a clean checkout, check published packages built from that output, and look at outbound traffic from the runner.
 
-Sources: the [tracking issue](https://github.com/ferdikoomen/openapi-typescript-codegen/issues/2809), the [VulnCheck advisory](https://www.vulncheck.com/advisories/openapi-typescript-codegen-through-0.31.0-code-injection-via-handlebars-templates) and the [CVE record](https://www.cve.org/CVERecord?id=CVE-2026-108551). The fix status above was current on 23 October 2026. Check the issue before relying on it.
+Sources: the [tracking issue](https://github.com/ferdikoomen/openapi-typescript-codegen/issues/2809), the [VulnCheck advisory](https://www.vulncheck.com/advisories/openapi-typescript-codegen-through-0.31.0-code-injection-via-handlebars-templates) and the [CVE record](https://www.cve.org/CVERecord?id=CVE-2026-108551). The fix status above was current on Oct. 23, 2026. Check the issue before relying on it.
 
 ---
 
 ## ⚠️ Important notice
 
-These scripts are used on our production systems and undergo testing, but they may require adaptation for other environments. Review the source code before running any script, test changes in a non-production environment where possible, and maintain current backups. This software is provided without warranty.
+We test these scripts and use them on our production systems, but they may require adaptation for other environments. Review the source code before running a script, test changes outside production where possible, and maintain current backups. This software is provided without warranty.
 
 ## 🏛️ Support PrivacySafe Foundation
 
 [PrivacySafe Foundation](https://privacysafe.foundation) is a 501(c)(3) nonprofit public charity supporting Free/Libre and Open Source Software (FLOSS), cybersecurity education, decentralized technology, documentation, standards work, and public-interest privacy and security research.
 
-Security work doesn't stop when a disclosure drops at midnight. If this repository helped you protect your users, please help us keep doing it:
+Security work continues long after a vulnerability is disclosed. If this repository has helped you protect your users, please support our work:
 
 * **[Donate directly to the Foundation](https://privacysafe.foundation)**
 * [Open Collective](https://opencollective.com/privacysafe)
 * [Ko-fi](https://ko-fi.com/R6R1194HN7)
 * [Liberapay](https://liberapay.com/PrivacySafe/donate)
 
-The Foundation website provides options for card donations, PayPal/Venmo, cryptocurrency, checks, and other forms of support. Donations are often tax-deductible in the USA. Federal EIN: 41-5237617.
+The Foundation website accepts donations by card, PayPal, Venmo, cryptocurrency, check, and other methods. Donations may be tax-deductible in the U.S. Federal EIN: 41-5237617.
 
 ## 🤝 Contributing
 
-Found a bug in a script, or have a mitigation that belongs here? Please fork and submit a focused pull request.
+If you find a bug or have a mitigation to contribute, please fork the repository and submit a focused pull request.
 
 ⚠️ **Do not report unpatched vulnerabilities in a public issue.** Follow our [security policy](../../SECURITY.md) instead. Never send sensitive information through ordinary direct messages or unencrypted email.
 

@@ -3,7 +3,7 @@
 # psf-run: manual (macOS only; psf-run runs on GNU/Linux)
 # =============================================================================
 # eMudhra intermediate CA compromise, macOS mitigation  (v1)
-# Disclosed 20 Oct 2026: https://emudhra.we-have-a-problem.com/
+# Disclosed Oct. 20 2026: https://emudhra.we-have-a-problem.com/
 #
 # If this software is helpful, consider a donation to our 501c3 nonprofit:
 # https://privacysafe.foundation
@@ -12,7 +12,7 @@
 # The private keys of eight eMudhra intermediate CAs can be recovered from their
 # certificates. macOS blocks them in apps that use Apple's own networking and
 # security frameworks, but the command line tools that ship with macOS and with
-# the Xcode Command Line Tools (curl, git, python3, ruby, perl, openssl and pip)
+# the Xcode Command Line Tools (curl, git, python3, ruby, perl, openssl, and pip)
 # verify certificates against /etc/ssl/cert.pem without checking revocation, and that file still contains the roots the intermediates
 # chain to. Apple has said it will update the file in a future release. Until
 # then this script removes those roots from it, the way Apple's support page
@@ -74,8 +74,8 @@
 set -uo pipefail
 
 SCRIPT_NAME="emudhra-macos-mitigate.sh"
-SCRIPT_VERSION="1.1.1"
-SCRIPT_DATE="2026-11-29"
+SCRIPT_VERSION="1.1.2"
+SCRIPT_DATE="2026-12-12"
 SELF="$0"
 
 PLATFORM="${PLATFORM:-$(uname -s 2>/dev/null || echo unknown)}"
@@ -126,7 +126,7 @@ while (($#)); do
     esac
 done
 set -- "${_psf_a[@]+"${_psf_a[@]}"}"; unset _psf_a
-case "$_PSF_FMT" in text|jsonl) ;; *) echo "--output: unknown format '$_PSF_FMT' (text or jsonl; psf-report renders Markdown, HTML and PDF)" >&2; exit 2 ;; esac
+case "$_PSF_FMT" in text|jsonl) ;; *) echo "--output: unknown format '$_PSF_FMT' (text or jsonl; psf-report renders Markdown, HTML, and PDF)" >&2; exit 2 ;; esac
 _PSF_CMD=""; for _psf_x in "$@"; do [[ "$_psf_x" == -* ]] || { _PSF_CMD="$_psf_x"; break; }; done; unset _psf_x
 
 # A command that changes the host is refused in read-only mode, whatever else it is asked to do.
@@ -156,7 +156,7 @@ if [[ "$_PSF_FMT" == jsonl ]]; then
            esac ;;
     esac; unset _psf_d _psf_c _psf_g
 
-    _psf_s() {   # a JSON string: escapes, newlines kept, color codes and other control characters dropped
+    _psf_s() {   # a JSON string: escapes, newlines kept, color codes, and other control characters dropped
         local s="$1"
         while [[ "$s" =~ $'\e'\[[0-9\;]*[A-Za-z] ]]; do s="${s/"${BASH_REMATCH[0]}"/}"; done
         s="${s//\\/\\\\}"; s="${s//\"/\\\"}"; s="${s//$'\n'/\\n}"; s="${s//$'\r'/}"; s="${s//$'\t'/\\t}"
@@ -417,7 +417,7 @@ cmd_check() {
         bad "OpenSSL reads $(parsed_count "$file") of the $(count_certs "$file") certificates in ${file}. One damaged certificate makes it read none, so it cannot say whether the roots are there. Restore the file from ${file}.orig or a backup first"; unread=1
     else
         inf "$(count_certs "$file") certificates in the bundle"
-        if bundle_has "$file" "$ECC_NAME"; then ecc=1; bad "${ECC_NAME} is in the bundle: curl, git, python3, ruby, perl, openssl and pip trust the eMudhra intermediates that chain to it"
+        if bundle_has "$file" "$ECC_NAME"; then ecc=1; bad "${ECC_NAME} is in the bundle: curl, git, python3, ruby, perl, openssl, and pip trust the eMudhra intermediates that chain to it"
         else ok "${ECC_NAME} is not in the bundle"; fi
         if bundle_has "$file" "$AAA_NAME"; then aaa=1; caution "${AAA_NAME} is in the bundle: the six Sectigo cross-signed intermediates still chain to it. Removing it may break unaffected sites that chain to it, so it is your choice (apply --include-aaa)"
         else ok "${AAA_NAME} is not in the bundle"; fi
@@ -654,7 +654,7 @@ main() {
     case "$CMD" in -V|--version|version) echo "${SCRIPT_NAME} ${SCRIPT_VERSION} (${SCRIPT_DATE})"; exit 0 ;; esac
     case "$CMD" in -h|--help|help) print_help; exit 0 ;; esac
     echo "${SCRIPT_NAME} ${SCRIPT_VERSION} (${SCRIPT_DATE}) - ${CMD} on $(hostname 2>/dev/null || echo '?') at $(date -u +%FT%TZ)"
-    echo "eMudhra intermediate CAs (disclosed 20 October 2026), macOS bundle /etc/ssl/cert.pem; Apple: https://support.apple.com/en-us/149555"
+    echo "eMudhra intermediate CAs (disclosed Oct. 20, 2026), macOS bundle /etc/ssl/cert.pem; Apple: https://support.apple.com/en-us/149555"
     case "$CMD" in
         check) cmd_check "$@" ;;
         apply) cmd_apply "$@" ;;
@@ -685,6 +685,10 @@ lock_for_change() {
     command -v flock >/dev/null 2>&1 || return 0
     lk_dir="${STATE_DIR:-/var/lib/psf-security-patches/${SCRIPT_NAME%.sh}}"
     { mkdir -p "$lk_dir" && [[ -w "$lk_dir" ]]; } 2>/dev/null || return 0
+    if [[ "${_PSF_FMT:-}" == jsonl ]]; then   # --output jsonl: take the lock in this run, so its records are kept
+        { exec {lk_rc}>>"$lk_dir/.lock" && flock -w "${PSF_LOCK_WAIT:-30}" "$lk_rc"; } 2>/dev/null || die "another run of ${SCRIPT_NAME} that changes this host is still in progress after ${PSF_LOCK_WAIT:-30} seconds (lock: $lk_dir/.lock): wait for it to finish, then run it again"
+        PSF_LOCK_HELD=1; return 0
+    fi
     lk_rc=0; PSF_LOCK_HELD=1 flock -o -E 99 -w "${PSF_LOCK_WAIT:-30}" "$lk_dir/.lock" "${BASH:-bash}" "$0" "$@" || lk_rc=$?   # || keeps set -e from stopping here
     [[ $lk_rc -eq 99 ]] && die "another run of ${SCRIPT_NAME} that changes this host is still in progress after ${PSF_LOCK_WAIT:-30} seconds (lock: $lk_dir/.lock): wait for it to finish, then run it again"
     exit "$lk_rc"

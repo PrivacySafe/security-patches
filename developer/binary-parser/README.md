@@ -10,17 +10,17 @@ Part of the [PrivacySafe Security Patches](../../README.md) collection.
 
 `binary-parser` is an npm library that turns a parser definition into JavaScript and compiles it with the `Function` constructor. Values from the definition were pasted into that generated code without validation. Whoever controls a parser definition can therefore run JavaScript in the Node.js process, with its privileges, the moment the parser is compiled.
 
-The fix is `binary-parser` 2.3.1; the maintainer's advisory was published on 11 November 2026. It is the second fix for the same class of bug: 2.3.0 (released in November 2025, disclosed in January 2026 as CVE-2026-1245) closed field names and encodings, and other options were still open. This tool finds every copy, including nested, bundled and distribution-packaged ones, and points at the source lines where a definition could come from outside.
+The fix is `binary-parser` 2.3.1; the maintainer's advisory was published on Nov. 11, 2026. It is the second fix for the same class of bug: 2.3.0 (released in November 2025, disclosed in January 2026 as CVE-2026-1245) closed field names and encodings, and other options were still open. This tool finds every copy, including nested, bundled and distribution-packaged ones, and points at the source lines where a definition could come from outside.
 
 | | CVE-2026-134814 | CVE-2026-1245 ("ParserPoison") |
 |---|---|---|
-| What reaches the generated code | The `length` option of `string`, `buffer`, `array`, `wrapped` and `seek`; `lengthInBytes` and `key` of `array`; `tag` of `choice`; `offset` of `pointer`; the alias passed to `namely()` | Field names and the `encoding` parameter |
+| What reaches the generated code | The `length` option of `string`, `buffer`, `array`, `wrapped`, and `seek`; `lengthInBytes` and `key` of `array`; `tag` of `choice`; `offset` of `pointer`; the alias passed to `namely()` | Field names and the `encoding` parameter |
 | Severity | 9.2 Critical (CVSS 4.0, VulnCheck, `AV:N/AC:H/AT:P/PR:N/UI:N/VC:H/VI:H/VA:H`), CWE-94 | 6.5 Medium |
 | Affected | Every release before 2.3.1 | Every release before 2.3.0 |
-| Fixed | 2.3.1 ([GHSA-xmxc-6c22-m377](https://github.com/keichi/binary-parser/security/advisories/GHSA-xmxc-6c22-m377), 11 November 2026; NVD published 22 November) | 2.3.0 ([GHSA-m39p-34qh-rh3w](https://github.com/advisories/GHSA-m39p-34qh-rh3w), CERT/CC [VU#102648](https://kb.cert.org/vuls/id/102648)) |
-| Exploited | None publicly reported as of 23 November 2026 | None publicly reported as of 23 November 2026 |
+| Fixed | 2.3.1 ([GHSA-xmxc-6c22-m377](https://github.com/keichi/binary-parser/security/advisories/GHSA-xmxc-6c22-m377), Nov. 11, 2026; NVD published Nov. 22) | 2.3.0 ([GHSA-m39p-34qh-rh3w](https://github.com/advisories/GHSA-m39p-34qh-rh3w), CERT/CC [VU#102648](https://kb.cert.org/vuls/id/102648)) |
+| Exploited | None publicly reported as of Nov. 23, 2026 | None publicly reported as of Nov. 23, 2026 |
 
-**Who is at risk.** An application that builds a parser definition from data it does not fully control: a schema loaded from a file or database, a definition sent by a client, a plugin or device profile, a format description in JSON. Parsing untrusted *binary data* with a definition written in the source is not affected. The CVSS vector marks attack complexity high for that reason: the attacker needs a say in the definition.
+**Who is at risk.** An application that builds a parser definition from data it does not fully control: a schema loaded from a file or database, a definition sent by a client, a plugin, or device profile, a format description in JSON. Parsing untrusted *binary data* with a definition written in the source is not affected. The CVSS vector marks attack complexity high for that reason: the attacker needs a say in the definition.
 
 **Why older systems need a look.** Every 1.x and 2.x release before 2.3.1 is affected, and old projects often pin an exact version or a `~` range that can never reach the fix. A bundler can also carry the parser compiler inside another file with no `package.json` to show its version. The check reads the code itself for that: 2.3.0 added fixed error strings (`Invalid field name:`, `Invalid encoding:`) and 2.3.1 added `Invalid reference:`. A copy whose code carries the 2.3.1 checks reads as fixed whatever its version says, so a copy you patched in place is credited, and one whose `package.json` was edited without the code is not.
 
@@ -59,8 +59,8 @@ The fix is `binary-parser` 2.3.1; the maintainer's advisory was published on 11 
 
 | Command | What it does |
 |---|---|
-| `check` (default) | Finds `binary-parser` in `package.json`, `package-lock.json`, `npm-shrinkwrap.json`, `yarn.lock` and `pnpm-lock.yaml`; in installed copies, including nested `node_modules` and the Debian and Ubuntu `node-binary-parser` package under `/usr/share/nodejs`; and in bundled `.js`, `.mjs` and `.cjs` files that carry its parser compiler. Judges each by its version and by the checks its code carries. Changes nothing, root optional. Exits `0` if no affected copy is found, `1` if a copy is affected or can't be confirmed as 2.3.1 or newer, `2` for bad arguments |
-| `audit DIR...` | Reads the `.js`, `.mjs`, `.cjs`, `.ts`, `.mts` and `.cts` files under each directory that import `binary-parser`, skipping `node_modules` and `.git`, and lists the lines that take a field name, an `encoding`, a `length`, `lengthInBytes`, `key`, `tag` or `offset`, or a `namely()` alias from a variable or a template instead of writing it in the source. Marks a file that also reads JSON, files or request data. Never runs anything. Exits `0` if nothing is found, `1` if there are lines to review, `2` for a bad argument |
+| `check` (default) | Finds `binary-parser` in `package.json`, `package-lock.json`, `npm-shrinkwrap.json`, `yarn.lock`, and `pnpm-lock.yaml`; in installed copies, including nested `node_modules` and the Debian and Ubuntu `node-binary-parser` package under `/usr/share/nodejs`; and in bundled `.js`, `.mjs` and `.cjs` files that carry its parser compiler. Judges each by its version and by the checks its code carries. Changes nothing, root optional. Exits `0` if no affected copy is found, `1` if a copy is affected or can't be confirmed as 2.3.1 or newer, `2` for bad arguments |
+| `audit DIR...` | Reads the `.js`, `.mjs`, `.cjs`, `.ts`, `.mts`, and `.cts` files under each directory that import `binary-parser`, skipping `node_modules` and `.git`, and lists the lines that take a field name, an `encoding`, a `length`, `lengthInBytes`, `key`, `tag` or `offset`, or a `namely()` alias from a variable or a template instead of writing it in the source. Marks a file that also reads JSON, files or request data. Never runs anything. Exits `0` if nothing is found, `1` if there are lines to review, `2` for a bad argument |
 | `version` | Prints the script version. Every command prints it on its first line too |
 
 Environment: `ROOTS` (where `check` looks; default `/home /root /srv /var/www /opt /usr/local /usr/lib/node_modules /usr/share/nodejs /usr/lib/nodejs`), `MAX_DEPTH` (how far it descends, default 9), `BUNDLES` (`0` skips the bundle search, the slowest step) and `SCAN_CONTAINERS` (`0` skips running docker and podman containers).
@@ -78,7 +78,7 @@ A value written in the source as a quoted string, a number or a function is fixe
 ## Before you run it
 
 - The fix is the upgrade. There is no setting that closes this on an affected copy. Until you upgrade, the only defense is to build no parser definition from data anyone else controls.
-- It reads files. It never runs `npm`, `node` or the code it finds, and it needs only bash, find, grep, awk and sort.
+- It reads files. It never runs `npm`, `node` or the code it finds, and it needs only bash, find, grep, awk, and sort.
 - It also checks running docker and podman containers, unless you set `ROOTS` or `SCAN_CONTAINERS=0`. A read-only probe copies the `package.json` and lockfiles that mention `binary-parser`, **whole**, and each installed copy's `package.json`, into a private temporary directory, and the script runs once per container in isolation. Bundled copies are not searched inside containers, and the code of an installed copy is not copied out, so a container's copy is judged by its version alone.
 - Without root it sees only what this account can read, and says so.
 
@@ -87,32 +87,32 @@ A value written in the source as a quoted string, a number or a function is fixe
 1. Upgrade: `npm install binary-parser@^2.3.1` (or `yarn up binary-parser`, `pnpm update binary-parser`), commit the lockfile, rebuild every bundle that includes it, and redeploy. Rerun `check` until nothing is reported.
 2. If a dependency of yours pins an older copy, add an override (`overrides` in npm, `resolutions` in yarn, `pnpm.overrides` in pnpm) to force 2.3.1, test, and ask that project to update.
 3. If you cannot upgrade a deployed system yet, stop building parser definitions from outside data there, and accept only definitions from a fixed list you wrote. 2.3.1 itself now rejects expressions such as `"len - 1"` in these options: use a function instead.
-4. Where `audit` lists lines, trace each value back. If any part came from a user, a file, a database or the network on an affected version, treat the process as compromised: rotate the secrets it could read and look for files and connections it should not have.
+4. Where `audit` lists lines, trace each value back. If any part came from a user, a file, a database, or the network on an affected version, treat the process as compromised: rotate the secrets it could read and look for files and connections it should not have.
 
-Sources: the [GitHub advisory GHSA-xmxc-6c22-m377](https://github.com/keichi/binary-parser/security/advisories/GHSA-xmxc-6c22-m377), the [NVD record for CVE-2026-134814](https://nvd.nist.gov/vuln/detail/CVE-2026-134814), the [VulnCheck advisory](https://www.vulncheck.com/advisories/binary-parser-before-2.3.1-code-injection-via-string-typed-parser-options), the [CERT/CC note VU#102648](https://kb.cert.org/vuls/id/102648) and [Alma Security's ParserPoison write-up](https://alma.security/blog/parserpoison-from-schema-to-shell-in-binary-parser) for CVE-2026-1245. Version and fix status were current on 23 November 2026.
+Sources: the [GitHub advisory GHSA-xmxc-6c22-m377](https://github.com/keichi/binary-parser/security/advisories/GHSA-xmxc-6c22-m377), the [NVD record for CVE-2026-134814](https://nvd.nist.gov/vuln/detail/CVE-2026-134814), the [VulnCheck advisory](https://www.vulncheck.com/advisories/binary-parser-before-2.3.1-code-injection-via-string-typed-parser-options), the [CERT/CC note VU#102648](https://kb.cert.org/vuls/id/102648) and [Alma Security's ParserPoison write-up](https://alma.security/blog/parserpoison-from-schema-to-shell-in-binary-parser) for CVE-2026-1245. Version and fix status were current on Nov. 23, 2026.
 
 ---
 
 ## ⚠️ Important notice
 
-These scripts are used on our production systems and undergo testing, but they may require adaptation for other environments. Review the source code before running any script, test changes in a non-production environment where possible, and maintain current backups. This software is provided without warranty.
+We test these scripts and use them on our production systems, but they may require adaptation for other environments. Review the source code before running a script, test changes outside production where possible, and maintain current backups. This software is provided without warranty.
 
 ## 🏛️ Support PrivacySafe Foundation
 
 [PrivacySafe Foundation](https://privacysafe.foundation) is a 501(c)(3) nonprofit public charity supporting Free/Libre and Open Source Software (FLOSS), cybersecurity education, decentralized technology, documentation, standards work, and public-interest privacy and security research.
 
-Security work doesn't stop when a disclosure drops at midnight. If this repository helped you protect your users, please help us keep doing it:
+Security work continues long after a vulnerability is disclosed. If this repository has helped you protect your users, please support our work:
 
 * **[Donate directly to the Foundation](https://privacysafe.foundation)**
 * [Open Collective](https://opencollective.com/privacysafe)
 * [Ko-fi](https://ko-fi.com/R6R1194HN7)
 * [Liberapay](https://liberapay.com/PrivacySafe/donate)
 
-The Foundation website provides options for card donations, PayPal/Venmo, cryptocurrency, checks, and other forms of support. Donations are often tax-deductible in the USA. Federal EIN: 41-5237617.
+The Foundation website accepts donations by card, PayPal, Venmo, cryptocurrency, check, and other methods. Donations may be tax-deductible in the U.S. Federal EIN: 41-5237617.
 
 ## 🤝 Contributing
 
-Found a bug in a script, or have a mitigation that belongs here? Please fork and submit a focused pull request.
+If you find a bug or have a mitigation to contribute, please fork the repository and submit a focused pull request.
 
 ⚠️ **Do not report unpatched vulnerabilities in a public issue.** Follow our [security policy](../../SECURITY.md) instead. Never send sensitive information through ordinary direct messages or unencrypted email.
 

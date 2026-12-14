@@ -23,16 +23,17 @@
 # Instances that do not trust a user CA are not affected.
 #
 #   Affected: Gitea up to and including 28.1.0 (the advisory confirmed it on 1.27.3)
-#   Fixed:    28.2.0 (released 18 October 2026)
+#   Fixed:    28.2.0 (released Oct. 18, 2026)
 #
 # The same Gitea release fixes eight other flaws that only the update fixes.
 # Forgejo is a separate project: this script reads Gitea's version output and does
 # not judge Forgejo.
 #
-# This script is read-only. It finds Gitea binaries (PATH, usual locations and
-# running processes), reads "gitea --version", reads app.ini, and reports whether a
-# user CA is trusted and how principals are allowed. It NEVER prints the CA keys or
-# any other value from app.ini beyond the principal policy word.
+# The script makes no changes to the host. It finds Gitea binaries (PATH, usual
+# locations and running processes), reads "gitea --version", reads app.ini, and
+# reports whether a user CA is trusted and how principals are allowed. It NEVER
+# prints the CA keys or any other value from app.ini beyond the principal
+# policy word.
 #
 # Usage:
 #   ./gitea-check.sh [command] [PATH-TO-gitea ...]
@@ -56,8 +57,8 @@
 set -uo pipefail
 
 SCRIPT_NAME="gitea-check.sh"
-SCRIPT_VERSION="1.1.1"
-SCRIPT_DATE="2026-11-29"
+SCRIPT_VERSION="1.1.3"
+SCRIPT_DATE="2026-12-12"
 SELF="$0"
 
 # ---------- common helpers (the same block is used in every check script) ----
@@ -91,7 +92,7 @@ while (($#)); do
     esac
 done
 set -- "${_psf_a[@]+"${_psf_a[@]}"}"; unset _psf_a
-case "$_PSF_FMT" in text|jsonl) ;; *) echo "--output: unknown format '$_PSF_FMT' (text or jsonl; psf-report renders Markdown, HTML and PDF)" >&2; exit 2 ;; esac
+case "$_PSF_FMT" in text|jsonl) ;; *) echo "--output: unknown format '$_PSF_FMT' (text or jsonl; psf-report renders Markdown, HTML, and PDF)" >&2; exit 2 ;; esac
 _PSF_CMD=""; for _psf_x in "$@"; do [[ "$_psf_x" == -* ]] || { _PSF_CMD="$_psf_x"; break; }; done; unset _psf_x
 
 # A command that changes the host is refused in read-only mode, whatever else it is asked to do.
@@ -121,7 +122,7 @@ if [[ "$_PSF_FMT" == jsonl ]]; then
            esac ;;
     esac; unset _psf_d _psf_c _psf_g
 
-    _psf_s() {   # a JSON string: escapes, newlines kept, color codes and other control characters dropped
+    _psf_s() {   # a JSON string: escapes, newlines kept, color codes, and other control characters dropped
         local s="$1"
         while [[ "$s" =~ $'\e'\[[0-9\;]*[A-Za-z] ]]; do s="${s/"${BASH_REMATCH[0]}"/}"; done
         s="${s//\\/\\\\}"; s="${s//\"/\\\"}"; s="${s//$'\n'/\\n}"; s="${s//$'\r'/}"; s="${s//$'\t'/\\t}"

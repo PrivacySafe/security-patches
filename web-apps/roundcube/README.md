@@ -8,11 +8,11 @@ Part of the [PrivacySafe Security Patches](../../README.md) collection.
 
 **Script:** [`web-apps/roundcube/roundcube-oct2026-check.sh`](roundcube-oct2026-check.sh)
 
-Roundcube released 1.6.20 (the LTS line) and 1.7.5 (mainline) on 19 October 2026. Both carry the same 20 security fixes, the largest batch since 1.7.0. They cover IMAP command injection through a CRLF in the `_uid` and `_flag` parameters, four mail header injection flaws, cross-site scripting, server-side request forgery, cross-site request forgery, an object injection primitive in session handling, and ImageMagick limit bypasses.
+Roundcube released 1.6.20 (the LTS line) and 1.7.5 (mainline) on Oct. 19, 2026. Both carry the same 20 security fixes, the largest batch since 1.7.0. They cover IMAP command injection through a CRLF in the `_uid` and `_flag` parameters, four mail header injection flaws, cross-site scripting, server-side request forgery, cross-site request forgery, an object injection primitive in session handling, and ImageMagick limit bypasses.
 
 CVE-2026-114716 is one of the mail header injection fixes. The release notes list four: through the From display-name in the Bounce action, through the `References`, `In-Reply-To`, `Message-ID` and `From` parameters, through the subject of a message forwarded as an attachment, and through the media type of an inline image. The advisory does not say which fix carries which CVE number, so this tool does not claim to tell them apart. A header injection lets an attacker add or change headers on an outgoing message, which feeds phishing and forged mail that leaves your own trusted server.
 
-A second, separate round followed on 9 November 2026: 1.6.21 (LTS) and 1.7.6 (mainline), 17 more fixes with no CVE numbers assigned to any of them. Named fixes include an open redirect through IMAP error recovery on an attachment fetch, a fix so the `Received` header only ever carries a trusted hostname and a forwarded IP taken from a trusted proxy, and a managesieve bug where a destructive filter action could run without the confirmation it requires, alongside further CSRF, SSRF and injection fixes. Most are credited to a reporting group using the names Squirt1e, Atum, N0b0dy and Gh0u1L5, who have reported several of the preceding rounds too. The project has said the 1.6 LTS branch, now four years old, will be retired, citing how error-prone its own backports have become; no end date was given as of this release. The project says it strongly recommends updating every production installation to either current release.
+A second, separate round followed on Nov. 9, 2026: 1.6.21 (LTS) and 1.7.6 (mainline), 17 more fixes with no CVE numbers assigned to any of them. Named fixes include an open redirect through IMAP error recovery on an attachment fetch, a fix so the `Received` header only ever carries a trusted hostname and a forwarded IP taken from a trusted proxy, and a managesieve bug where a destructive filter action could run without the confirmation it requires, alongside further CSRF, SSRF, and injection fixes. Most are credited to a reporting group using the names Squirt1e, Atum, N0b0dy, and Gh0u1L5, who have reported several of the preceding rounds too. The project has said the 1.6 LTS branch, now four years old, will be retired, citing how error-prone its own backports have become; no end date was given as of this release. The project says it strongly recommends updating every production installation to either current release.
 
 | | |
 |---|---|
@@ -66,7 +66,7 @@ Exit codes: `0` nothing affected (or nothing found), `1` an affected install, an
 
 ## How to read the result
 
-- Distribution packages. Debian, Ubuntu, RHEL and others backport fixes without changing the version string. For copies owned by a `dpkg` or `rpm` package the script reads the package changelog and reports a mention of the CVE. Check your distribution's security tracker as well.
+- Distribution packages. Debian, Ubuntu, RHEL, and others backport fixes without changing the version string. For copies owned by a `dpkg` or `rpm` package the script reads the package changelog and reports a mention of the CVE. Check your distribution's security tracker as well.
 - Panel-bundled copies are labeled. The panel's own update delivers the fix, so check the panel's changelog.
 - Hunt hits are probes of the IMAP injection parameter that this same release fixes. They show someone has been testing your webmail. A hit shows someone has probed your webmail. Update first, then look at the IMAP server's own log for commands you did not expect.
 - A clean hunt means no indicator was found in the logs that remain (logs rotate, and POST bodies are not logged).
@@ -93,24 +93,24 @@ Back up the Roundcube files and database first, as the project advises, then mov
 
 ## ⚠️ Important notice
 
-These scripts are used on our production systems and undergo testing, but they may require adaptation for other environments. Review the source code before running any script, test changes in a non-production environment where possible, and maintain current backups. This software is provided without warranty.
+We test these scripts and use them on our production systems, but they may require adaptation for other environments. Review the source code before running a script, test changes outside production where possible, and maintain current backups. This software is provided without warranty.
 
 ## 🏛️ Support PrivacySafe Foundation
 
 [PrivacySafe Foundation](https://privacysafe.foundation) is a 501(c)(3) nonprofit public charity supporting Free/Libre and Open Source Software (FLOSS), cybersecurity education, decentralized technology, documentation, standards work, and public-interest privacy and security research.
 
-Security work doesn't stop when a disclosure drops at midnight. If this repository helped you protect your users, please help us keep doing it:
+Security work continues long after a vulnerability is disclosed. If this repository has helped you protect your users, please support our work:
 
 * **[Donate directly to the Foundation](https://privacysafe.foundation)**
 * [Open Collective](https://opencollective.com/privacysafe)
 * [Ko-fi](https://ko-fi.com/R6R1194HN7)
 * [Liberapay](https://liberapay.com/PrivacySafe/donate)
 
-The Foundation website provides options for card donations, PayPal/Venmo, cryptocurrency, checks, and other forms of support. Donations are often tax-deductible in the USA. Federal EIN: 41-5237617.
+The Foundation website accepts donations by card, PayPal, Venmo, cryptocurrency, check, and other methods. Donations may be tax-deductible in the U.S. Federal EIN: 41-5237617.
 
 ## 🤝 Contributing
 
-Found a bug in a script, or have a mitigation that belongs here? Please fork and submit a focused pull request.
+If you find a bug or have a mitigation to contribute, please fork the repository and submit a focused pull request.
 
 ⚠️ **Do not report unpatched vulnerabilities in a public issue.** Follow our [security policy](../../SECURITY.md) instead. Never send sensitive information through ordinary direct messages or unencrypted email.
 

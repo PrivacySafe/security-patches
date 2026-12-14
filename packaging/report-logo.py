@@ -8,7 +8,7 @@
 #
 # psf-report needs nothing but Python 3 on the host it runs on, so the logo travels inside it: the SVG itself,
 # compacted, for HTML reports, and PDF drawing data for PDF reports. The converter handles what the logo uses:
-# paths with M, L, H, V, C, Q and Z (absolute and relative; a quadratic curve becomes the equal cubic one),
+# paths with M, L, H, V, C, Q, and Z (absolute and relative; a quadratic curve becomes the equal cubic one),
 # group transforms (translate, matrix), solid fills and linear gradients in user space. Anything else stops it.
 import os
 import re

@@ -43,7 +43,7 @@
 #
 # The list. Three groups, labeled for what they are:
 #   exploited   modules behind flaws that this collection has a tool for (the CVE is shown)
-#   historic    modules behind older kernel local root or remote flaws that are well known
+#   historic    modules behind older kernel local root or remote flaws that are well-known
 #   hardening   modules that almost no system needs and that carry attack surface (CIS style:
 #               rare filesystems and network protocols, DMA buses, USB storage). No CVE is
 #               claimed for these. Blocking them is a policy choice.
@@ -93,8 +93,8 @@
 set -uo pipefail
 
 SCRIPT_NAME="linux-kernel-module-block.sh"
-SCRIPT_VERSION="1.2.1"
-SCRIPT_DATE="2026-11-29"
+SCRIPT_VERSION="1.2.4"
+SCRIPT_DATE="2026-12-12"
 SELF="$0"
 STATE_DIR="${STATE_DIR:-/var/lib/psf-security-patches/linux-kernel-module-block}"
 MODPROBE_D="${MODPROBE_D:-/etc/modprobe.d}"
@@ -130,7 +130,7 @@ while (($#)); do
     esac
 done
 set -- "${_psf_a[@]+"${_psf_a[@]}"}"; unset _psf_a
-case "$_PSF_FMT" in text|jsonl) ;; *) echo "--output: unknown format '$_PSF_FMT' (text or jsonl; psf-report renders Markdown, HTML and PDF)" >&2; exit 2 ;; esac
+case "$_PSF_FMT" in text|jsonl) ;; *) echo "--output: unknown format '$_PSF_FMT' (text or jsonl; psf-report renders Markdown, HTML, and PDF)" >&2; exit 2 ;; esac
 _PSF_CMD=""; for _psf_x in "$@"; do [[ "$_psf_x" == -* ]] || { _PSF_CMD="$_psf_x"; break; }; done; unset _psf_x
 
 # A command that changes the host is refused in read-only mode, whatever else it is asked to do.
@@ -160,7 +160,7 @@ if [[ "$_PSF_FMT" == jsonl ]]; then
            esac ;;
     esac; unset _psf_d _psf_c _psf_g
 
-    _psf_s() {   # a JSON string: escapes, newlines kept, color codes and other control characters dropped
+    _psf_s() {   # a JSON string: escapes, newlines kept, color codes, and other control characters dropped
         local s="$1"
         while [[ "$s" =~ $'\e'\[[0-9\;]*[A-Za-z] ]]; do s="${s/"${BASH_REMATCH[0]}"/}"; done
         s="${s//\\/\\\\}"; s="${s//\"/\\\"}"; s="${s//$'\n'/\\n}"; s="${s//$'\r'/}"; s="${s//$'\t'/\\t}"
@@ -333,7 +333,7 @@ ROWS=(
 "mptcp|exploited|CVE-2026-98432|Multipath TCP; a reduction, not a fix|software that uses MPTCP|sysctl net.mptcp.enabled=0 (linux-kernel-ireq-opt-check.sh mitigate --mptcp)"
 "kvm_amd|exploited|CVE-2026-99312|AMD nested virtualization, guest-to-host escape|any AMD KVM virtualization at all, nested or not, since this module runs it all; blocking it fully is far more than this flaw needs|options kvm_amd nested=0 (linux-kernel-kvm-escape-check.sh mitigate)"
 "mptcp_diag|hardening||MPTCP socket diagnostics, the module ss -M reads; not the flawed code|ss -M, the only way to list MPTCP listeners, and this collection's own checks||keep"
-"dccp|historic|CVE-2017-6074 CVE-2020-16119|DCCP, local root double free and use after free|DCCP users, practically none|"
+"dccp|historic|CVE-2017-6074 CVE-2020-16119|DCCP, local root double free, and use-after-free|DCCP users, practically none|"
 "rds|historic|CVE-2010-3904|Reliable Datagram Sockets, local root through the RDS page copy|Oracle RAC and other RDS clusters|"
 "rds_tcp|historic|CVE-2010-3904|RDS over TCP|RDS over TCP clusters|"
 "tipc|historic|CVE-2021-43267|TIPC, remote heap overflow in message parsing|TIPC clusters|"
@@ -347,8 +347,8 @@ ROWS=(
 "jffs2|hardening||flash filesystem, mounted from crafted images|flash devices that use JFFS2|"
 "hfs|hardening||Apple HFS filesystem, mounted from crafted images|reading classic Mac disks|"
 "hfsplus|hardening||Apple HFS+ filesystem, mounted from crafted images|reading Mac disks and Time Machine volumes|"
-"udf|hardening||UDF filesystem, mounted from crafted images|DVDs, Blu-ray discs and some large USB drives|"
-"squashfs|hardening||compressed read-only filesystem|snaps, AppImages, live media and some containers|"
+"udf|hardening||UDF filesystem, mounted from crafted images|DVDs, Blu-ray discs, and some large USB drives|"
+"squashfs|hardening||compressed read-only filesystem|snaps, AppImages, live media, and some containers|"
 "usb_storage|hardening||USB mass storage|USB sticks and external drives (keyboards and mice are not affected)|"
 "uas|hardening||USB attached SCSI|fast external drives|"
 "firewire_core|hardening||FireWire core, a DMA attack path|FireWire cameras and audio interfaces|"
@@ -511,7 +511,7 @@ cmd_list() {
         shown=$((shown+1))
     done
     inf "${shown} modules shown. HOST is loaded, built in (no modprobe rule can block it), loadable, absent, blocked (an install rule), or blacklist (the automatic load only: an explicit modprobe still loads it)."
-    inf "exploited = a flaw this collection has a tool for; historic = older well known flaws; hardening = attack surface, no CVE claimed."
+    inf "exploited = a flaw this collection has a tool for; historic = older, well-known flaws; hardening = attack surface, no CVE claimed."
     inf "* = detection depends on it: --group and --cve skip it, and it is blocked only when named and with --force."
     inf "Block one with: ${SCRIPT_NAME} block NAME   (see check NAME first)"
     return 0
@@ -650,7 +650,7 @@ cmd_block() {
         esac
         shift
     done
-    [[ ${#names[@]} -gt 0 || -n "$group" || -n "$cve" ]] || die "block needs module names, --group G or --cve ID (see list). Nothing was changed."
+    [[ ${#names[@]} -gt 0 || -n "$group" || -n "$cve" ]] || die "block needs module names, --group G, or --cve ID (see list). Nothing was changed."
     for m in "${names[@]+"${names[@]}"}"; do valid_name "$m" || die "not a module name: ${m}"; todo+=("$m|named on the command line"); done
     for r in "${ROWS[@]}"; do
         IFS='|' read -r m g cves _ _ _ keep <<<"$r"

@@ -28,12 +28,13 @@
 # so the script reports whether GSS-TSIG is configured as a hint, never as proof
 # of safety, and tells you to update either way.
 #
-# The same BIND releases fix three other denial of service flaws, which only the
+# The same BIND releases fix three other denial-of-service flaws, which only the
 # update fixes.
 #
-# This script is read-only. It finds named binaries (PATH, usual locations and
-# running processes), reads the version from "named -v", reads named.conf and its
-# include files, and looks for GSS-TSIG settings. It never reloads named.
+# The script makes no changes to the host. It finds named binaries (PATH, usual
+# locations and running processes), reads the version from "named -v", reads
+# named.conf and its include files, and looks for GSS-TSIG settings. It never
+# reloads named.
 #
 # Usage:
 #   ./bind-check.sh [command] [PATH-TO-named ...]
@@ -55,8 +56,8 @@
 set -uo pipefail
 
 SCRIPT_NAME="bind-check.sh"
-SCRIPT_VERSION="1.1.1"
-SCRIPT_DATE="2026-11-29"
+SCRIPT_VERSION="1.1.4"
+SCRIPT_DATE="2026-12-12"
 SELF="$0"
 
 # ---------- common helpers (the same block is used in every check script) ----
@@ -90,7 +91,7 @@ while (($#)); do
     esac
 done
 set -- "${_psf_a[@]+"${_psf_a[@]}"}"; unset _psf_a
-case "$_PSF_FMT" in text|jsonl) ;; *) echo "--output: unknown format '$_PSF_FMT' (text or jsonl; psf-report renders Markdown, HTML and PDF)" >&2; exit 2 ;; esac
+case "$_PSF_FMT" in text|jsonl) ;; *) echo "--output: unknown format '$_PSF_FMT' (text or jsonl; psf-report renders Markdown, HTML, and PDF)" >&2; exit 2 ;; esac
 _PSF_CMD=""; for _psf_x in "$@"; do [[ "$_psf_x" == -* ]] || { _PSF_CMD="$_psf_x"; break; }; done; unset _psf_x
 
 # A command that changes the host is refused in read-only mode, whatever else it is asked to do.
@@ -120,7 +121,7 @@ if [[ "$_PSF_FMT" == jsonl ]]; then
            esac ;;
     esac; unset _psf_d _psf_c _psf_g
 
-    _psf_s() {   # a JSON string: escapes, newlines kept, color codes and other control characters dropped
+    _psf_s() {   # a JSON string: escapes, newlines kept, color codes, and other control characters dropped
         local s="$1"
         while [[ "$s" =~ $'\e'\[[0-9\;]*[A-Za-z] ]]; do s="${s/"${BASH_REMATCH[0]}"/}"; done
         s="${s//\\/\\\\}"; s="${s//\"/\\\"}"; s="${s//$'\n'/\\n}"; s="${s//$'\r'/}"; s="${s//$'\t'/\\t}"

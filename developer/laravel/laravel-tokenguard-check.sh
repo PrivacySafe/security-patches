@@ -14,15 +14,15 @@
 # unauthenticated attacker can sign in as that user on any route protected by
 # the token guard. CVSS 9.2 (v4.0). Reported by Hristijan Manasijev.
 #
-# Fixed in laravel/framework 12.68.0 and 13.29.0, both released 25 August 2026,
-# two months before the advisory was published on 19 October 2026. The 11.x
+# Fixed in laravel/framework 12.68.0 and 13.29.0, both released Aug. 25, 2026,
+# two months before the advisory was published on Oct. 19, 2026. The 11.x
 # branch carries the same is_string() check from v11.56.1. 10.x and 9.x apps upgrade to a fixed branch. Apps that use
 # Laravel Sanctum or Laravel Passport register their own guard drivers and are
 # not the target of this bug.
 #
-# This script is read-only. It looks at composer.lock and the installed
-# vendor/ copy, at config/auth.php for a guard with the token driver, at routes
-# that use that guard, and at the database driver in .env.
+# The script makes no changes to the host. It looks at composer.lock and the
+# installed vendor/ copy, at config/auth.php for a guard with the token driver,
+# at routes that use that guard, and at the database driver in .env.
 #
 # Usage:
 #   ./laravel-tokenguard-check.sh [command] [DIR ...]
@@ -46,8 +46,8 @@
 set -uo pipefail
 
 SCRIPT_NAME="laravel-tokenguard-check.sh"
-SCRIPT_VERSION="1.1.1"
-SCRIPT_DATE="2026-11-29"
+SCRIPT_VERSION="1.1.3"
+SCRIPT_DATE="2026-12-12"
 SELF="$0"
 
 # ---------- common helpers (the same block is used in every check script) ----
@@ -81,7 +81,7 @@ while (($#)); do
     esac
 done
 set -- "${_psf_a[@]+"${_psf_a[@]}"}"; unset _psf_a
-case "$_PSF_FMT" in text|jsonl) ;; *) echo "--output: unknown format '$_PSF_FMT' (text or jsonl; psf-report renders Markdown, HTML and PDF)" >&2; exit 2 ;; esac
+case "$_PSF_FMT" in text|jsonl) ;; *) echo "--output: unknown format '$_PSF_FMT' (text or jsonl; psf-report renders Markdown, HTML, and PDF)" >&2; exit 2 ;; esac
 _PSF_CMD=""; for _psf_x in "$@"; do [[ "$_psf_x" == -* ]] || { _PSF_CMD="$_psf_x"; break; }; done; unset _psf_x
 
 # A command that changes the host is refused in read-only mode, whatever else it is asked to do.
@@ -111,7 +111,7 @@ if [[ "$_PSF_FMT" == jsonl ]]; then
            esac ;;
     esac; unset _psf_d _psf_c _psf_g
 
-    _psf_s() {   # a JSON string: escapes, newlines kept, color codes and other control characters dropped
+    _psf_s() {   # a JSON string: escapes, newlines kept, color codes, and other control characters dropped
         local s="$1"
         while [[ "$s" =~ $'\e'\[[0-9\;]*[A-Za-z] ]]; do s="${s/"${BASH_REMATCH[0]}"/}"; done
         s="${s//\\/\\\\}"; s="${s//\"/\\\"}"; s="${s//$'\n'/\\n}"; s="${s//$'\r'/}"; s="${s//$'\t'/\\t}"
@@ -253,7 +253,7 @@ ver_lt() {
 print_help() { awk 'f && /^# =+$/ {exit} f {sub(/^# ?/,""); print} /^# =+$/ {f=1}' "$SELF"; }
 
 # ---------- version rules ----------------------------------------------------
-# prints "fixed", "vulnerable" or "unfixed" (vulnerable, no upstream fix)
+# prints "fixed", "vulnerable", or "unfixed" (vulnerable, no upstream fix)
 laravel_status() {
     local v raw="${1#v}"; v="$(norm_ver "$1")"
     # norm_ver drops a pre-release suffix, so 12.68.0-RC1 would read as 12.68.0. A pre-release of a
@@ -438,7 +438,7 @@ cmd_check() {
         warn "Exposed Laravel found. Run: composer update laravel/framework  (12.68.0+ or 13.29.0+)"
         inf "Cannot upgrade today? Run: $0 middleware  and register the output as global middleware that runs before authentication."
         inf "Longer term, move API auth to Sanctum or Passport and drop the token driver."
-        inf "Advisory: GHSA-f9x3-7vq9-cph6 (published 19 October 2026)"
+        inf "Advisory: GHSA-f9x3-7vq9-cph6 (published Oct. 19, 2026)"
     fi
     return "$rc"
 }

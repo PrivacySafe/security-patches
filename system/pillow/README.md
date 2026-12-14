@@ -8,22 +8,22 @@ Part of the [PrivacySafe Security Patches](../../README.md) collection.
 
 **Script:** [`system/pillow/pillow-oct2026-check.sh`](pillow-oct2026-check.sh)
 
-Pillow is one of the most widely installed imaging libraries for Python: web uploads, thumbnails, document pipelines, machine-learning data loaders. Pillow 13.0.0, announced on oss-security on 21 October 2026, fixes a long list of memory-safety and parsing bugs. This tool covers two of them. The release notes list many more, including JPEG decoder overflows, TIFF encoder overflows and PDF parsing problems, and all of them are fixed by the same upgrade.
+Pillow is one of the most widely installed imaging libraries for Python: web uploads, thumbnails, document pipelines, machine-learning data loaders. Pillow 13.0.0, announced on oss-security on Oct. 21, 2026, fixes a long list of memory-safety and parsing bugs. This tool covers two of them. The release notes list many more, including JPEG decoder overflows, TIFF encoder overflows and PDF parsing problems, and all of them are fixed by the same upgrade.
 
 | | CVE-2026-96639 | CVE-2026-112900 |
 |---|---|---|
 | What | Stale native image storage reused after a mode transition. A multi-frame file can keep an allocation made for a narrow frame mode while a later frame of the same size switches to wider RGB or CMYK data, so pixels are written past the allocation | `EpsImagePlugin` passes the caller-supplied filename after `-f` to Ghostscript without making it an absolute path. A name that starts with a hyphen is read as a Ghostscript option, and a name that starts with `@` names an argument file |
 | Affected | 11.0.0 up to 13.0.0 | 2.6.0 up to 13.0.0 |
 | Fixed | 13.0.0 | 13.0.0 |
-| Files | Crafted PSD, MPO, DCX or MIC files | EPS input, or any call that hands Pillow an attacker-chosen filename |
+| Files | Crafted PSD, MPO, DCX, or MIC files | EPS input, or any call that hands Pillow an attacker-chosen filename |
 | Impact | Native out-of-bounds writes and crashes. The MPO path can also read out of bounds and, in demonstrated runtime-specific profiles, run commands | Option injection into Ghostscript. Command execution needs the attacker to control the filename and the text file it names; the reported chain works with the default `-dSAFER` |
 | Severity | 9.8 Critical | Listed as 9.2 Critical |
 
 ## Older and distribution-packaged Pillow
 
-Pillow 13.0.0 fixed far more than the two flaws above, and many of them reach releases much older than 2.6.0. Ubuntu backported 39 of them in [USN-9064-1](https://ubuntu.com/security/notices/USN-9064-1) on 12 November 2026, for every supported release and, through Ubuntu Pro, down to the 14.04 build of Pillow 2.3.0. Three are heap writes that can run code: CVE-2026-112393 (saving compressed TIFF data), CVE-2026-112398 (the FlashPix JPEG tile decoder) and CVE-2026-112403 (the JPEG decoder at a requested draft scale). For that reason the script reports every copy older than 13.0.0, whatever its age, and treats a package changelog that names any of these, or either CVE above, as a sign that the distribution backported the fixes.
+Pillow 13.0.0 fixed far more than the two flaws above, and many of them reach releases much older than 2.6.0. Ubuntu backported 39 of them in [USN-9064-1](https://ubuntu.com/security/notices/USN-9064-1) on Nov. 12, 2026, for every supported release and, through Ubuntu Pro, down to the 14.04 build of Pillow 2.3.0. Three are heap writes that can run code: CVE-2026-112393 (saving compressed TIFF data), CVE-2026-112398 (the FlashPix JPEG tile decoder) and CVE-2026-112403 (the JPEG decoder at a requested draft scale). For that reason the script reports every copy older than 13.0.0, whatever its age, and treats a package changelog that names any of these, or either CVE above, as a sign that the distribution backported the fixes.
 
-[USN-9064-2](https://ubuntu.com/security/notices/USN-9064-2) followed on 16 November: the first update's fix for CVE-2026-112402 broke resizing with the `NEAREST` filter and resizing of mode `1` and `P` images. Install both.
+[USN-9064-2](https://ubuntu.com/security/notices/USN-9064-2) followed on Nov. 16: the first update's fix for CVE-2026-112402 broke resizing with the `NEAREST` filter and resizing of mode `1` and `P` images. Install both.
 
 | Ubuntu release | Fixed `python3-pil` (USN-9064-1) |
 |---|---|
@@ -66,7 +66,7 @@ Pillow 13.0.0 fixed far more than the two flaws above, and many of them reach re
 
 | Command | What it does |
 |---|---|
-| `check [DIR ...]` (default) | Finds installed copies from `Pillow-*.dist-info` and `*.egg-info` metadata, and declared pins in `requirements*.txt`, `poetry.lock`, `uv.lock`, `pdm.lock` and `Pipfile.lock`. Compares each version with both CVEs and reports whether Ghostscript (`gs`) is on `PATH` |
+| `check [DIR ...]` (default) | Finds installed copies from `Pillow-*.dist-info` and `*.egg-info` metadata, and declared pins in `requirements*.txt`, `poetry.lock`, `uv.lock`, `pdm.lock`, and `Pipfile.lock`. Compares each version with both CVEs and reports whether Ghostscript (`gs`) is on `PATH` |
 | `version` | Prints the script version |
 
 Exit codes: `0` nothing affected, `1` an affected version, a version that cannot be parsed, or a copy older than 2.6.0 (outside both CVEs, but not confirmed clear of Pillow's many other fixes) was found, `2` bad arguments.
@@ -89,7 +89,7 @@ Check that your Python version is supported by Pillow 13.x before you pin it. Re
 
 If you cannot upgrade yet:
 
-- CVE-2026-96639: open untrusted files with an allowlist of formats, for example `Image.open(f, formats=["JPEG", "PNG", "GIF", "WEBP"])`, which keeps PSD, MPO, DCX and MIC out. Pillow's own security guidance recommends this approach.
+- CVE-2026-96639: open untrusted files with an allowlist of formats, for example `Image.open(f, formats=["JPEG", "PNG", "GIF", "WEBP"])`, which keeps PSD, MPO, DCX, and MIC out. Pillow's own security guidance recommends this approach.
 - CVE-2026-112900: reject EPS input, or reject any filename that starts with `-` or `@` before it reaches Pillow, or remove Ghostscript from hosts that do not need it. Pillow's guidance also recommends blocking EPS at the application boundary.
 - For both, run image processing in a sandbox without network access and without sensitive mounts.
 
@@ -110,37 +110,34 @@ If you cannot upgrade yet:
 <!-- rhsa:begin (generated by packaging/rhsa/rhsa.py from Red Hat's advisory list: edit placement.json or the data, not this block) -->
 ## Red Hat advisories
 
-Red Hat's advisory list (security advisories released 2026-04-01 to 2026-11-29) names the CVEs below. A Red Hat build is judged by its RPM release, not by the upstream version number, because Red Hat backports fixes: the advisory names the release that fixes it. A CVE with no advisory in the list has none for that period, which is not the same as not affected. The current state is on [Red Hat's CVE database](https://access.redhat.com/security/security-updates/#/cve).
+Red Hat's advisory list (security advisories released 2025-12-01 to 2026-12-12) names the CVEs below. A Red Hat build is judged by its RPM release, not by the upstream version number, because Red Hat backports fixes: the advisory names the release that fixes it. A CVE with no advisory in the list has none for that period, which is not the same as not affected. The current state is on [Red Hat's CVE database](https://access.redhat.com/security/security-updates/#/cve).
 
 | Advisory | Released | Severity | Package and stream | CVEs on this page |
 |---|---|---|---|---|
-| [RHSA-2026:92861](https://access.redhat.com/errata/RHSA-2026:92861) | 2026-10-29 | Critical | `openvox-agent-8.31.1-1.el9sat` (RHEL 9 (el9sat)); `openvox-server-8.17.0-1.el9sat` (RHEL 9 (el9sat)); `python3.12-django-4.2.30-3.el9pc` (RHEL 9 (el9pc)); and 6 more | CVE-2026-112403 |
 | [RHSA-2026:93077](https://access.redhat.com/errata/RHSA-2026:93077) | 2026-10-30 | Critical | `python-pillow-5.1.1-36.el8_10` (RHEL 8.10) | CVE-2026-112900 |
-| [RHSA-2026:94702](https://access.redhat.com/errata/RHSA-2026:94702) | 2026-11-03 | Critical | `rhaii/vllm-cpu-rhel9` (container image) | CVE-2026-96639, CVE-2026-112403, CVE-2026-112900 |
-| [RHSA-2026:94709](https://access.redhat.com/errata/RHSA-2026:94709) | 2026-11-03 | Critical | `rhaii/vllm-rocm-rhel9` (container image) | CVE-2026-96639, CVE-2026-112403, CVE-2026-112900 |
-| [RHSA-2026:94715](https://access.redhat.com/errata/RHSA-2026:94715) | 2026-11-03 | Critical | `rhaii/model-opt-cuda-rhel9` (container image) | CVE-2026-96639, CVE-2026-112403, CVE-2026-112900 |
-| [RHSA-2026:94717](https://access.redhat.com/errata/RHSA-2026:94717) | 2026-11-03 | Critical | `rhaii/vllm-spyre-rhel9` (container image) | CVE-2026-96639, CVE-2026-112403, CVE-2026-112900 |
-| [RHSA-2026:94721](https://access.redhat.com/errata/RHSA-2026:94721) | 2026-11-03 | Critical | `rhaii/vllm-gaudi-rhel9` (container image) | CVE-2026-96639, CVE-2026-112403, CVE-2026-112900 |
-| [RHSA-2026:94738](https://access.redhat.com/errata/RHSA-2026:94738) | 2026-11-03 | Critical | `rhaii/vllm-cuda-rhel9` (container image) | CVE-2026-96639, CVE-2026-112403, CVE-2026-112900 |
-| [RHSA-2026:95655](https://access.redhat.com/errata/RHSA-2026:95655) | 2026-11-05 | Critical | `python-django-4.2.30-2.el8pc` (RHEL 8 (el8pc)); `python-brotli-1.2.1-1.el8pc` (RHEL 8 (el8pc)); `python-urllib3-2.8.0-1.el8pc` (RHEL 8 (el8pc)); and 19 more | CVE-2026-112403 |
-| [RHSA-2026:95656](https://access.redhat.com/errata/RHSA-2026:95656) | 2026-11-05 | Critical | `python-django-4.2.30-2.el9pc` (RHEL 9 (el9pc)); `python-brotli-1.2.1-1.el9pc` (RHEL 9 (el9pc)); `python-urllib3-2.8.0-1.el9pc` (RHEL 9 (el9pc)); and 5 more | CVE-2026-112403 |
-| [RHSA-2026:95657](https://access.redhat.com/errata/RHSA-2026:95657) | 2026-11-05 | Critical | `python3.12-pillow-13.0.0-1.el9pc` (RHEL 9 (el9pc)); `python3.12-gitpython-3.2.1-1.el9pc` (RHEL 9 (el9pc)); `python3.12-urllib3-2.8.0-1.el9pc` (RHEL 9 (el9pc)); and 6 more | CVE-2026-112403 |
-| [RHSA-2026:95872](https://access.redhat.com/errata/RHSA-2026:95872) | 2026-11-06 | Critical | `rhoai/odh-automl-rhel9` (container image); `rhoai/odh-ai-gateway-operator-rhel9` (container image); `rhoai/odh-ai-gateway-payload-processing-rhel9` (container image); and 116 more | CVE-2026-96639, CVE-2026-112403 |
-| [RHSA-2026:96323](https://access.redhat.com/errata/RHSA-2026:96323) | 2026-11-09 | Critical | `rhelai3/disk-image-cuda-rhel9` (container image) | CVE-2026-96639, CVE-2026-112403, CVE-2026-112900 |
-| [RHSA-2026:96333](https://access.redhat.com/errata/RHSA-2026:96333) | 2026-11-09 | Critical | `rhelai3/bootc-cuda-rhel9` (container image); `rhelai3/bootc-aws-cuda-rhel9` (container image); `rhelai3/bootc-azure-cuda-rhel9` (container image); and 3 more | CVE-2026-96639, CVE-2026-112403, CVE-2026-112900 |
-| [RHSA-2026:96400](https://access.redhat.com/errata/RHSA-2026:96400) | 2026-11-09 | Critical | `rhaiis/vllm-rocm-rhel9` (container image) | CVE-2026-96639, CVE-2026-112403, CVE-2026-112900 |
-| [RHSA-2026:96403](https://access.redhat.com/errata/RHSA-2026:96403) | 2026-11-09 | Critical | `rhaiis/model-opt-cuda-rhel9` (container image) | CVE-2026-96639, CVE-2026-112403, CVE-2026-112900 |
-| [RHSA-2026:96406](https://access.redhat.com/errata/RHSA-2026:96406) | 2026-11-09 | Critical | `rhaiis/vllm-cuda-rhel9` (container image) | CVE-2026-96639, CVE-2026-112403, CVE-2026-112900 |
+| [RHSA-2026:94702](https://access.redhat.com/errata/RHSA-2026:94702) | 2026-11-03 | Critical | `rhaii/vllm-cpu-rhel9` (container image) | CVE-2026-96639, CVE-2026-112900 |
+| [RHSA-2026:94709](https://access.redhat.com/errata/RHSA-2026:94709) | 2026-11-03 | Critical | `rhaii/vllm-rocm-rhel9` (container image) | CVE-2026-96639, CVE-2026-112900 |
+| [RHSA-2026:94715](https://access.redhat.com/errata/RHSA-2026:94715) | 2026-11-03 | Critical | `rhaii/model-opt-cuda-rhel9` (container image) | CVE-2026-96639, CVE-2026-112900 |
+| [RHSA-2026:94717](https://access.redhat.com/errata/RHSA-2026:94717) | 2026-11-03 | Critical | `rhaii/vllm-spyre-rhel9` (container image) | CVE-2026-96639, CVE-2026-112900 |
+| [RHSA-2026:94721](https://access.redhat.com/errata/RHSA-2026:94721) | 2026-11-03 | Critical | `rhaii/vllm-gaudi-rhel9` (container image) | CVE-2026-96639, CVE-2026-112900 |
+| [RHSA-2026:94738](https://access.redhat.com/errata/RHSA-2026:94738) | 2026-11-03 | Critical | `rhaii/vllm-cuda-rhel9` (container image) | CVE-2026-96639, CVE-2026-112900 |
+| [RHSA-2026:95872](https://access.redhat.com/errata/RHSA-2026:95872) | 2026-11-06 | Critical | `rhoai/odh-automl-rhel9` (container image); `rhoai/odh-ai-gateway-operator-rhel9` (container image); `rhoai/odh-ai-gateway-payload-processing-rhel9` (container image); and 116 more | CVE-2026-96639 |
+| [RHSA-2026:96323](https://access.redhat.com/errata/RHSA-2026:96323) | 2026-11-09 | Critical | `rhelai3/disk-image-cuda-rhel9` (container image) | CVE-2026-96639, CVE-2026-112900 |
+| [RHSA-2026:96333](https://access.redhat.com/errata/RHSA-2026:96333) | 2026-11-09 | Critical | `rhelai3/bootc-cuda-rhel9` (container image); `rhelai3/bootc-aws-cuda-rhel9` (container image); `rhelai3/bootc-azure-cuda-rhel9` (container image); and 3 more | CVE-2026-96639, CVE-2026-112900 |
+| [RHSA-2026:96400](https://access.redhat.com/errata/RHSA-2026:96400) | 2026-11-09 | Critical | `rhaiis/vllm-rocm-rhel9` (container image) | CVE-2026-96639, CVE-2026-112900 |
+| [RHSA-2026:96403](https://access.redhat.com/errata/RHSA-2026:96403) | 2026-11-09 | Critical | `rhaiis/model-opt-cuda-rhel9` (container image) | CVE-2026-96639, CVE-2026-112900 |
+| [RHSA-2026:96406](https://access.redhat.com/errata/RHSA-2026:96406) | 2026-11-09 | Critical | `rhaiis/vllm-cuda-rhel9` (container image) | CVE-2026-96639, CVE-2026-112900 |
 | [RHSA-2026:98109](https://access.redhat.com/errata/RHSA-2026:98109) | 2026-11-11 | Critical | `python-pillow-5.1.1-20.el8_8.2` (RHEL 8.8) | CVE-2026-112900 |
 | [RHSA-2026:98111](https://access.redhat.com/errata/RHSA-2026:98111) | 2026-11-11 | Critical | `python-pillow-5.1.1-20.el8_6.2` (RHEL 8.6) | CVE-2026-112900 |
 | [RHSA-2026:98120](https://access.redhat.com/errata/RHSA-2026:98120) | 2026-11-11 | Critical | `python-pillow-5.1.1-15.el8_4.3` (RHEL 8.4) | CVE-2026-112900 |
-| [RHSA-2026:100634](https://access.redhat.com/errata/RHSA-2026:100634) | 2026-11-19 | Critical | `rhoai/odh-built-in-detector-rhel9` (container image); `rhoai/odh-caikit-nlp-rhel9` (container image); `rhoai/odh-caikit-tgis-serving-rhel9` (container image); and 69 more | CVE-2026-112403 |
-| [RHSA-2026:100715](https://access.redhat.com/errata/RHSA-2026:100715) | 2026-11-19 | Important | `ansible-creator-26.11.0-1.el9ap` (RHEL 9 (el9ap)); `ansible-core-2.16.20-1.el9ap` (RHEL 9 (el9ap)); `ansible-dev-tools-26.11.0-1.el9ap` (RHEL 9 (el9ap)); and 39 more | CVE-2026-112403 |
-| [RHSA-2026:102223](https://access.redhat.com/errata/RHSA-2026:102223) | 2026-11-23 | Critical | `exploit-intelligence/agent-client-rhel9` (container image); `exploit-intelligence/vulnerability-analysis-rhel9` (container image) | CVE-2026-96639, CVE-2026-112403, CVE-2026-112900 |
+| [RHSA-2026:102223](https://access.redhat.com/errata/RHSA-2026:102223) | 2026-11-23 | Critical | `exploit-intelligence/agent-client-rhel9` (container image); `exploit-intelligence/vulnerability-analysis-rhel9` (container image) | CVE-2026-96639, CVE-2026-112900 |
 | [RHSA-2026:103383](https://access.redhat.com/errata/RHSA-2026:103383) | 2026-11-24 | Critical | `rhoai/odh-ai-gateway-operator-rhel9` (container image); `rhoai/odh-ai-gateway-payload-processing-rhel9` (container image); `rhoai/odh-automl-rhel9` (container image); and 116 more | CVE-2026-112900 |
+| [RHSA-2026:111323](https://access.redhat.com/errata/RHSA-2026:111323) | 2026-12-09 | Critical | `rhoai/odh-cli-rhel9` (container image); `rhoai/odh-ai-gateway-operator-rhel9` (container image); `rhoai/odh-ai-gateway-payload-processing-rhel9` (container image); and 116 more | CVE-2026-96639 |
+| [RHSA-2026:112646](https://access.redhat.com/errata/RHSA-2026:112646) | 2026-12-10 | Critical | `rhoai/odh-built-in-detector-rhel9` (container image); `rhoai/odh-caikit-nlp-rhel9` (container image); `rhoai/odh-caikit-tgis-serving-rhel9` (container image); and 67 more | CVE-2026-96639, CVE-2026-112900 |
 
-- [CVE-2026-112393](https://access.redhat.com/security/cve/CVE-2026-112393): 23 advisories, 2026-10-29 to 2026-11-23; 22 critical, 1 important; by stream, RHEL 8 4, RHEL 8 (el8pc) 1, RHEL 9 (el9ap) 1, RHEL 9 (el9pc) 2, RHEL 9 (el9sat) 1, container image 14; most often `python-pillow` (4), `python-django` (2), `openvox-agent` (1), `rhaii/vllm-cpu-rhel9` (1). All of them: [Red Hat's CVE page](https://access.redhat.com/security/cve/CVE-2026-112393).
-- [CVE-2026-112398](https://access.redhat.com/security/cve/CVE-2026-112398): 23 advisories, 2026-10-29 to 2026-11-23; 22 critical, 1 important; by stream, RHEL 8 4, RHEL 8 (el8pc) 1, RHEL 9 (el9ap) 1, RHEL 9 (el9pc) 2, RHEL 9 (el9sat) 1, container image 14; most often `python-pillow` (4), `python-django` (2), `openvox-agent` (1), `rhaii/vllm-cpu-rhel9` (1). All of them: [Red Hat's CVE page](https://access.redhat.com/security/cve/CVE-2026-112398).
+- [CVE-2026-112393](https://access.redhat.com/security/cve/CVE-2026-112393): 34 advisories, 2026-10-29 to 2026-12-10; 31 critical, 3 important; by stream, RHEL 7 1, RHEL 8 4, RHEL 8 (el8pc) 1, RHEL 9 (el9ap) 1, RHEL 9 (el9pc) 2, RHEL 9 (el9sat) 1, container image 24; most often `python-pillow` (5), `quay/quay-container-security-operator-rhel8` (5), `python-django` (2), `rhoai/odh-built-in-detector-rhel9` (2). All of them: [Red Hat's CVE page](https://access.redhat.com/security/cve/CVE-2026-112393).
+- [CVE-2026-112398](https://access.redhat.com/security/cve/CVE-2026-112398): 27 advisories, 2026-10-29 to 2026-12-10; 24 critical, 3 important; by stream, RHEL 7 1, RHEL 8 4, RHEL 8 (el8pc) 1, RHEL 9 (el9ap) 1, RHEL 9 (el9pc) 2, RHEL 9 (el9sat) 1, container image 17; most often `python-pillow` (5), `python-django` (2), `rhoai/odh-built-in-detector-rhel9` (2), `openvox-agent` (1). All of them: [Red Hat's CVE page](https://access.redhat.com/security/cve/CVE-2026-112398).
+- [CVE-2026-112403](https://access.redhat.com/security/cve/CVE-2026-112403): 22 advisories, 2026-10-29 to 2026-12-10; 20 critical, 2 important; by stream, RHEL 8 (el8pc) 1, RHEL 9 (el9ap) 1, RHEL 9 (el9pc) 2, RHEL 9 (el9sat) 1, container image 17; most often `python-django` (2), `rhoai/odh-built-in-detector-rhel9` (2), `openvox-agent` (1), `rhaii/vllm-cpu-rhel9` (1). All of them: [Red Hat's CVE page](https://access.redhat.com/security/cve/CVE-2026-112403).
 
 <!-- rhsa:end -->
 
@@ -148,24 +145,24 @@ Red Hat's advisory list (security advisories released 2026-04-01 to 2026-11-29) 
 
 ## ⚠️ Important notice
 
-These scripts are used on our production systems and undergo testing, but they may require adaptation for other environments. Review the source code before running any script, test changes in a non-production environment where possible, and maintain current backups. This software is provided without warranty.
+We test these scripts and use them on our production systems, but they may require adaptation for other environments. Review the source code before running a script, test changes outside production where possible, and maintain current backups. This software is provided without warranty.
 
 ## 🏛️ Support PrivacySafe Foundation
 
 [PrivacySafe Foundation](https://privacysafe.foundation) is a 501(c)(3) nonprofit public charity supporting Free/Libre and Open Source Software (FLOSS), cybersecurity education, decentralized technology, documentation, standards work, and public-interest privacy and security research.
 
-Security work doesn't stop when a disclosure drops at midnight. If this repository helped you protect your users, please help us keep doing it:
+Security work continues long after a vulnerability is disclosed. If this repository has helped you protect your users, please support our work:
 
 * **[Donate directly to the Foundation](https://privacysafe.foundation)**
 * [Open Collective](https://opencollective.com/privacysafe)
 * [Ko-fi](https://ko-fi.com/R6R1194HN7)
 * [Liberapay](https://liberapay.com/PrivacySafe/donate)
 
-The Foundation website provides options for card donations, PayPal/Venmo, cryptocurrency, checks, and other forms of support. Donations are often tax-deductible in the USA. Federal EIN: 41-5237617.
+The Foundation website accepts donations by card, PayPal, Venmo, cryptocurrency, check, and other methods. Donations may be tax-deductible in the U.S. Federal EIN: 41-5237617.
 
 ## 🤝 Contributing
 
-Found a bug in a script, or have a mitigation that belongs here? Please fork and submit a focused pull request.
+If you find a bug or have a mitigation to contribute, please fork the repository and submit a focused pull request.
 
 ⚠️ **Do not report unpatched vulnerabilities in a public issue.** Follow our [security policy](../../SECURITY.md) instead. Never send sensitive information through ordinary direct messages or unencrypted email.
 

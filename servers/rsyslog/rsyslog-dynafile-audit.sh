@@ -22,11 +22,14 @@
 #
 #   Affected: rsyslog 1.15.0 through 8.2610.0, WHEN a dynaFile template uses an
 #             untrusted value in a path component without secure-path handling
-#   Fixed:    NO RELEASE IS LISTED AS FULLY PATCHED (30 October 2026). Debian,
+#   Fixed:    NO UPSTREAM RELEASE IS LISTED AS FULLY PATCHED (Oct. 30, 2026). Debian,
 #             Cyberus and nixpkgs trackers show it as open. The daily stable
 #             documentation describes new dynaFile controls and a rule that the
 #             path must stay under a fixed leading prefix, which hints that a fix
-#             is on the way; no release carries it yet, so do not wait for it.
+#             is on the way; no upstream release carries it yet, so do not
+#             wait for it. Red Hat shipped fixed packages on Dec. 1, 2026:
+#             RHEL 10.3 rsyslog-8.2604.0-5.el10_3.4 (RHSA-2026:106286) and
+#             RHEL 8.10 rsyslog-8.2102.0-15.el8_10.5 (RHSA-2026:106287).
 #
 # The documented, recommended defense, which works on every version, is explicit
 # secure-path handling for each untrusted value in a dynaFile path:
@@ -83,8 +86,8 @@
 set -uo pipefail
 
 SCRIPT_NAME="rsyslog-dynafile-audit.sh"
-SCRIPT_VERSION="1.1.1"
-SCRIPT_DATE="2026-11-29"
+SCRIPT_VERSION="1.1.3"
+SCRIPT_DATE="2026-12-12"
 SELF="$0"
 STATE_DIR="${STATE_DIR:-/var/lib/psf-security-patches/rsyslog}"
 
@@ -119,7 +122,7 @@ while (($#)); do
     esac
 done
 set -- "${_psf_a[@]+"${_psf_a[@]}"}"; unset _psf_a
-case "$_PSF_FMT" in text|jsonl) ;; *) echo "--output: unknown format '$_PSF_FMT' (text or jsonl; psf-report renders Markdown, HTML and PDF)" >&2; exit 2 ;; esac
+case "$_PSF_FMT" in text|jsonl) ;; *) echo "--output: unknown format '$_PSF_FMT' (text or jsonl; psf-report renders Markdown, HTML, and PDF)" >&2; exit 2 ;; esac
 _PSF_CMD=""; for _psf_x in "$@"; do [[ "$_psf_x" == -* ]] || { _PSF_CMD="$_psf_x"; break; }; done; unset _psf_x
 
 # A command that changes the host is refused in read-only mode, whatever else it is asked to do.
@@ -149,7 +152,7 @@ if [[ "$_PSF_FMT" == jsonl ]]; then
            esac ;;
     esac; unset _psf_d _psf_c _psf_g
 
-    _psf_s() {   # a JSON string: escapes, newlines kept, color codes and other control characters dropped
+    _psf_s() {   # a JSON string: escapes, newlines kept, color codes, and other control characters dropped
         local s="$1"
         while [[ "$s" =~ $'\e'\[[0-9\;]*[A-Za-z] ]]; do s="${s/"${BASH_REMATCH[0]}"/}"; done
         s="${s//\\/\\\\}"; s="${s//\"/\\\"}"; s="${s//$'\n'/\\n}"; s="${s//$'\r'/}"; s="${s//$'\t'/\\t}"
@@ -508,7 +511,7 @@ cmd_audit() {
         raw="$("$b" -v 2>/dev/null | head -n1 | grep -oE '[0-9]+\.[0-9]{4}\.[0-9]+' | head -n1)"
         if [[ -n "$raw" ]]; then
             if ver_lt "$raw" "8.2610.1"; then
-                caution "rsyslog ${raw} is in the affected range (1.15.0 through 8.2610.0) and no release is listed as fully patched: the configuration audit below decides your exposure"
+                caution "rsyslog ${raw} is in the affected range (1.15.0 through 8.2610.0) and no upstream release is listed as fully patched (Red Hat fixed its RHEL 8.10 and 10.3 packages on Dec. 1): the configuration audit below decides your exposure"
             else
                 inf "rsyslog ${raw} is newer than the last affected release (8.2610.0). Check its release notes for the dynaFile fix; the audit below still applies."
             fi
@@ -858,7 +861,7 @@ main() {
     case "$CMD" in -V|--version|version) echo "${SCRIPT_NAME} ${SCRIPT_VERSION} (${SCRIPT_DATE})"; exit 0 ;; esac
     case "$CMD" in -h|--help|help) print_help; exit 0 ;; esac
     echo "${SCRIPT_NAME} ${SCRIPT_VERSION} (${SCRIPT_DATE}) - ${CMD} on $(hostname 2>/dev/null || echo '?') at $(date -u +%FT%TZ)"
-    echo "CVE-2026-92709; no release is listed as fully patched; secure-path handling is the defense"
+    echo "CVE-2026-92709; no upstream release is listed as fully patched (Red Hat fixed RHEL 8.10 and 10.3); secure-path handling is the defense"
     case "$CMD" in
         audit) cmd_audit "$@" ;;
         mitigate) cmd_mitigate "$@" ;;
@@ -888,6 +891,10 @@ lock_for_change() {
     command -v flock >/dev/null 2>&1 || return 0
     lk_dir="${STATE_DIR:-/var/lib/psf-security-patches/${SCRIPT_NAME%.sh}}"
     { mkdir -p "$lk_dir" && [[ -w "$lk_dir" ]]; } 2>/dev/null || return 0
+    if [[ "${_PSF_FMT:-}" == jsonl ]]; then   # --output jsonl: take the lock in this run, so its records are kept
+        { exec {lk_rc}>>"$lk_dir/.lock" && flock -w "${PSF_LOCK_WAIT:-30}" "$lk_rc"; } 2>/dev/null || die "another run of ${SCRIPT_NAME} that changes this host is still in progress after ${PSF_LOCK_WAIT:-30} seconds (lock: $lk_dir/.lock): wait for it to finish, then run it again"
+        PSF_LOCK_HELD=1; return 0
+    fi
     lk_rc=0; PSF_LOCK_HELD=1 flock -o -E 99 -w "${PSF_LOCK_WAIT:-30}" "$lk_dir/.lock" "${BASH:-bash}" "$0" "$@" || lk_rc=$?   # || keeps set -e from stopping here
     [[ $lk_rc -eq 99 ]] && die "another run of ${SCRIPT_NAME} that changes this host is still in progress after ${PSF_LOCK_WAIT:-30} seconds (lock: $lk_dir/.lock): wait for it to finish, then run it again"
     exit "$lk_rc"

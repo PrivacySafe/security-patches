@@ -13,7 +13,7 @@
 # try, workers run nmap, curl, sqlmap, Metasploit and the rest, and every result feeds the next
 # step. Built for authorized testing, they have been used since August 2026 by state-aligned and
 # criminal groups (Google GTIG, Microsoft, CrowdStrike, Wiz, Datadog, the FBI's FLASH of 13
-# November 2026 on ARTEX). GTIG saw CAIRN against US aerospace targets and a customized PentAGI
+# November 2026 on ARTEX). GTIG saw CAIRN against U.S. aerospace targets and a customized PentAGI
 # scanning organizations across Asia; CyberStrikeAI runs a Go command-and-control server with
 # implants; HexStrike AI wires an AI client to 150 tools over MCP.
 #
@@ -48,7 +48,7 @@
 #   list             The indicators by framework, type and confidence. (The list writes
 #                    every dash as a plain hyphen; pages are compared the same way.)
 #   export TYPE      Prints indicators for other tools, one per line: ips,
-#                    domains, user-agents, hashes, images or strings. Add
+#                    domains, user-agents, hashes, images, or strings. Add
 #                    --min high|medium|low (default medium). Changes nothing.
 #   version          Prints the script version.
 #
@@ -64,8 +64,8 @@
 #   MAX_DEPTH=6        how deep SEARCH_ROOTS and WEB_ROOTS are searched
 #   HOME_DIRS="/root /home/*"   home folders read for framework folders and AI client settings
 #   HASH_MAX_FILES=5000  most files hashed in check
-#   HUNT_LOG_FILES     access logs, instead of the Apache, nginx and Caddy defaults
-#   HUNT_SYS_LOG_FILES system logs, instead of auth.log, secure, syslog and messages
+#   HUNT_LOG_FILES     access logs, instead of the Apache, nginx, and Caddy defaults
+#   HUNT_SYS_LOG_FILES system logs, instead of auth.log, secure, syslog, and messages
 #   HUNT_DAYS=120      how far back logs are read
 #   PROBE_PORTS        extra local ports to ask for a console page
 #   MYSQL_CNF_DIRS="/etc/mysql /etc/my.cnf.d /etc"   MYSQL_QUERY=1   (0 skips the live query)
@@ -84,8 +84,8 @@
 set -uo pipefail
 
 SCRIPT_NAME="agentic-attack-check.sh"
-SCRIPT_VERSION="2.1.1"
-SCRIPT_DATE="2026-11-29"
+SCRIPT_VERSION="2.2.1"
+SCRIPT_DATE="2026-12-12"
 SELF="$0"
 SELF_DIR="$(cd "$(dirname "$0")" 2>/dev/null && pwd)"
 INDICATORS_FILE="${INDICATORS_FILE:-${SELF_DIR}/indicators.tsv}"
@@ -130,7 +130,7 @@ while (($#)); do
     esac
 done
 set -- "${_psf_a[@]+"${_psf_a[@]}"}"; unset _psf_a
-case "$_PSF_FMT" in text|jsonl) ;; *) echo "--output: unknown format '$_PSF_FMT' (text or jsonl; psf-report renders Markdown, HTML and PDF)" >&2; exit 2 ;; esac
+case "$_PSF_FMT" in text|jsonl) ;; *) echo "--output: unknown format '$_PSF_FMT' (text or jsonl; psf-report renders Markdown, HTML, and PDF)" >&2; exit 2 ;; esac
 _PSF_CMD=""; for _psf_x in "$@"; do [[ "$_psf_x" == -* ]] || { _PSF_CMD="$_psf_x"; break; }; done; unset _psf_x
 
 # A command that changes the host is refused in read-only mode, whatever else it is asked to do.
@@ -160,7 +160,7 @@ if [[ "$_PSF_FMT" == jsonl ]]; then
            esac ;;
     esac; unset _psf_d _psf_c _psf_g
 
-    _psf_s() {   # a JSON string: escapes, newlines kept, color codes and other control characters dropped
+    _psf_s() {   # a JSON string: escapes, newlines kept, color codes, and other control characters dropped
         local s="$1"
         while [[ "$s" =~ $'\e'\[[0-9\;]*[A-Za-z] ]]; do s="${s/"${BASH_REMATCH[0]}"/}"; done
         s="${s//\\/\\\\}"; s="${s//\"/\\\"}"; s="${s//$'\n'/\\n}"; s="${s//$'\r'/}"; s="${s//$'\t'/\\t}"
@@ -323,13 +323,18 @@ host_strings() {
 }
 
 N_FIND=0; N_REVIEW=0; N_WEAK=0
-judge() {   # <confidence> <text>
+# act <text>: with --output jsonl, the step to take for the finding just written (an action record)
+act() { [[ -n "$1" && "${_PSF_FMT:-}" == jsonl ]] && declare -F _psf_rec >/dev/null && _psf_rec action "" "$1"; return 0; }
+judge() {   # <confidence> <text> [step to take] [kind: compromise, indicator, exposure]
     case "$1" in
-        high) N_FIND=$((N_FIND + 1)); bad "$2" ;;
-        medium) N_REVIEW=$((N_REVIEW + 1)); caution "$2" ;;
+        high) N_FIND=$((N_FIND + 1)); PSF_KIND="${4:-}" bad "$2"; act "${3:-}" ;;
+        medium) N_REVIEW=$((N_REVIEW + 1)); PSF_KIND="${4:-}" caution "$2"; act "${3:-}" ;;
         *) N_WEAK=$((N_WEAK + 1)); inf "weak: $2" ;;
     esac
 }
+# the verdict's summary line: a warning on a terminal, a text record with --output jsonl (the findings above are counted already)
+verdict_warn() { if [[ "${_PSF_FMT:-}" == jsonl ]]; then echo "$*"; else warn "$*"; fi; }
+A_EVIDENCE="keep the evidence (logs, the journal, shell histories, the files involved), take the host off the network, rebuild it and rotate every secret it held"
 in_web_root() {   # <path>
     local r p="$1"; for r in $WEB_ROOTS /var/lib/tomcat /var/lib/tomcat9 /var/lib/tomcat10; do [[ "$p" == "${r%/}/"* ]] && return 0; done
     case "$p" in */htdocs/*|*/public_html/*|*/webapps/*|*/www/*|*.jsp|*.jspx|*.php) return 0 ;; esac
@@ -355,18 +360,20 @@ check_containers() {
     list="$(ioc docker_image)"
     for e in docker podman; do
         have "$e" || continue
-        "$e" info >/dev/null 2>&1 || { caution "${e}: present but not answering (run as root)"; continue; }
+        "$e" info >/dev/null 2>&1 || { PSF_KIND=limit caution "${e}: present but not answering$([[ $EUID -eq 0 ]] && echo ": its service is not running, so its images and containers were not checked" || echo " (run as root)")"; continue; }
         while read -r img id; do
             [[ -n "$img" ]] || continue
             while IFS=$'\t' read -r fw conf val; do
                 [[ "${img,,}" == *"${val,,}"* ]] || continue
-                n=$((n + 1)); judge "$conf" "${e} image ${img} (${id}): ${fw}$([[ "$conf" == high ]] && echo ", a known malicious or attack-only image" || echo ": an attack framework's image. Find out who runs it and why")"
+                n=$((n + 1))
+                if [[ "$conf" == high ]]; then judge high "${e} image ${img} (${id}): ${fw}, a known malicious or attack-only image" "Save the image as evidence (${e} save -o evidence-${id}.tar ${img}), stop and remove every container that runs it, then ${A_EVIDENCE}" compromise
+                else judge "$conf" "${e} image ${img} (${id}): ${fw}: an attack framework's image. Find out who runs it and why" "Find out who pulled ${img} and whether an authorized test is on record; if nobody accounts for it, ${A_EVIDENCE}" indicator; fi
             done <<<"$list"
         done < <("$e" images --format '{{.Repository}}:{{.Tag}} {{.ID}}' 2>/dev/null)
         while read -r name img; do
             [[ -n "$name" ]] || continue
             while IFS=$'\t' read -r fw conf val; do
-                [[ "${img,,}" == *"${val,,}"* ]] && { n=$((n + 1)); judge "$conf" "${e} container ${name} runs or ran ${img} (${fw})"; }
+                [[ "${img,,}" == *"${val,,}"* ]] && { n=$((n + 1)); judge "$conf" "${e} container ${name} runs or ran ${img} (${fw})" "Keep '${e} inspect ${name}' and '${e} logs ${name}' as evidence, find out who started it, and stop it (${e} stop ${name}) unless an authorized test needs it" "$([[ "$conf" == high ]] && echo compromise || echo indicator)"; }
             done <<<"$list"
         done < <("$e" ps -a --format '{{.Names}} {{.Image}}' 2>/dev/null)
     done
@@ -437,7 +444,8 @@ check_consoles() {
         fi
         if [[ -n "$hit" ]]; then
             IFS='|' read -r fw conf val <<<"$hit"; n=$((n + 1))
-            judge "$conf" "port ${p}: a ${fw} console or service answers here (${val:0:60}); $(ss -ltnpH "sport = :$p" 2>/dev/null | head -n1 | grep -o 'users:.*' | cut -c1-80)"
+            judge "$conf" "port ${p}: a ${fw} console or service answers here (${val:0:60}); $(ss -ltnpH "sport = :$p" 2>/dev/null | head -n1 | grep -o 'users:.*' | cut -c1-80)" \
+                "Find out who runs the service on port ${p} (ss -ltnp 'sport = :${p}'). For an authorized test, keep it on 127.0.0.1 or behind a firewall and a login; otherwise ${A_EVIDENCE}" indicator
         fi
     done
     [[ $n -gt 0 ]] || inf "no framework console answers on this host's web ports"
@@ -454,8 +462,9 @@ check_processes() {
         envn="$(tr '\0' '\n' 2>/dev/null < "$p/environ" | cut -d= -f1 | tr '\n' ' ')"
         while IFS=$'\t' read -r fw conf val; do
             [[ -n "$val" ]] || continue
-            if [[ "$cmd" == *"$val"* ]]; then n=$((n + 1)); judge "$conf" "pid ${p#/proc/}: its command line names ${fw} (${val:0:50}): ${cmd:0:120}"; break; fi
-            if [[ "$val" =~ ^[A-Z][A-Z0-9_]+$ && " $envn " == *" $val "* ]]; then n=$((n + 1)); judge "$conf" "pid ${p#/proc/}: has ${val} in its environment (${fw}): ${cmd:0:120}"; break; fi
+            local a_pid="Find out who started pid ${p#/proc/} (ps -o user=,ppid=,lstart= -p ${p#/proc/}). If nobody accounts for it, keep /proc/${p#/proc/}/exe and its connections (ss -tunp | grep 'pid=${p#/proc/},') as evidence, stop it, then ${A_EVIDENCE}"
+            if [[ "$cmd" == *"$val"* ]]; then n=$((n + 1)); judge "$conf" "pid ${p#/proc/}: its command line names ${fw} (${val:0:50}): ${cmd:0:120}" "$a_pid" indicator; break; fi
+            if [[ "$val" =~ ^[A-Z][A-Z0-9_]+$ && " $envn " == *" $val "* ]]; then n=$((n + 1)); judge "$conf" "pid ${p#/proc/}: has ${val} in its environment (${fw}): ${cmd:0:120}" "$a_pid" indicator; break; fi
         done < <(printf '%s\n%s\n' "$strs" "$names")
     done
     [[ $n -gt 0 ]] || inf "no running process names a framework"
@@ -491,16 +500,48 @@ check_hashes() {
         s="$(timeout 20 sha256sum "$f" 2>/dev/null | cut -d' ' -f1)"; m=""
         t="$(awk -F'\t' -v h="$s" '$1 == h {print $2; exit}' "$hashes")"
         if [[ -z "$t" ]] && have md5sum; then m="$(timeout 20 md5sum "$f" 2>/dev/null | cut -d' ' -f1)"; t="$(awk -F'\t' -v h="$m" '$1 == h {print $2; exit}' "$hashes")"; fi
-        [[ -n "$t" ]] && { n=$((n + 1)); judge high "${f}: its hash is a published ${t} file (${s:0:16}...)"; }
+        [[ -n "$t" ]] && { n=$((n + 1)); judge high "${f}: its hash is a published ${t} file (${s:0:16}...)" "Copy ${f} somewhere safe as evidence (with its SHA-256), then ${A_EVIDENCE}: a published implant or backdoored file means the host is someone else's" compromise; }
     done < <(files_under "$SEARCH_ROOTS" 4 -size +1k -size -100M \( -perm -u+x -o -name '*.py' -o -name '*.php' -o -name '*.jsp' -o -name '*.dll' -o -name '*.exe' -o -name '*.bin' -o -name '*.so' -o -name '*.js' -o -name '*.tar*' -o -name '*.zip' \))
     inf "hashed ${c} file(s) under ${SEARCH_ROOTS}; ${n} match a published hash"
+}
+# The MCP server definitions in an AI client's configuration: in a JSON file (Claude, Cursor, VS Code,
+# Gemini) only what sits under mcpServers, servers or context_servers, at any depth, is read, since the
+# rest of such a file (feature flags, history, project names) can hold any word; TOML and YAML files are
+# read whole. A framework name counts only as a whole word.
+MCP_JSON_PY="$(cat <<'EOS'
+import json, sys
+try:
+    d = json.load(open(sys.argv[1], encoding="utf-8", errors="replace"))
+except Exception:
+    sys.exit(3)
+out = []
+def walk(x, inside):
+    if isinstance(x, dict):
+        for k, v in x.items():
+            if inside:
+                out.append(str(k))
+            walk(v, inside or k in ("mcpServers", "servers", "context_servers", "mcp_servers"))
+    elif isinstance(x, list):
+        for v in x:
+            walk(v, inside)
+    elif inside and isinstance(x, str):
+        out.append(x)
+walk(d, False)
+print("\n".join(out))
+EOS
+)"
+mcp_text() {   # <file>: the part of an AI client's configuration that defines MCP servers
+    case "$1" in
+        *.json) if have python3; then python3 -c "$MCP_JSON_PY" "$1" 2>/dev/null; [[ $? -ne 3 ]] && return 0; fi; cat -- "$1" 2>/dev/null ;;
+        *) cat -- "$1" 2>/dev/null ;;
+    esac
 }
 check_ai_clients() {
     local f n=0 hit
     while IFS= read -r f; do
         [[ -f "$f" && ! -L "$f" ]] || continue
-        hit="$(grep -oiE 'hexstrike|cyberstrike|pentagi|pentestswarm|redamon|xalgorix|strix-agent|cairn|artex|agent-zero|hermes' "$f" 2>/dev/null | sort -u | tr '\n' ' ')"
-        [[ -n "$hit" ]] && { n=$((n + 1)); judge medium "${f}: an AI client configured with an offensive framework (${hit% })"; }
+        hit="$(mcp_text "$f" | grep -oiE '(^|[^A-Za-z0-9_])(hexstrike|cyberstrike|pentagi|pentestswarm|redamon|xalgorix|strix-agent|cairn|artex|agent-zero|hermes)([^A-Za-z0-9_]|$)' | tr 'A-Z' 'a-z' | sed -E 's/^[^a-z]+//; s/[^a-z]+$//' | sort -u | tr '\n' ' ')"
+        [[ -n "${hit// /}" ]] && { n=$((n + 1)); judge medium "${f}: an AI client configured with an offensive framework (${hit% })" "Take the offensive MCP server or provider out of ${f} unless an authorized test needs it, and find out who added it" indicator; }
     done < <(for h in $HOME_DIRS; do
                  printf '%s\n' "$h/.claude.json" "$h/.claude/settings.json" "$h/.cursor/mcp.json" "$h/.config/Claude/claude_desktop_config.json" \
                      "$h/.codex/config.toml" "$h/.config/goose/config.yaml" "$h/.vscode/mcp.json" "$h/.config/Code/User/mcp.json" "$h/.gemini/settings.json"
@@ -510,7 +551,7 @@ check_ai_clients() {
 check_accounts() {
     local fw conf val n=0
     while IFS=$'\t' read -r fw conf val; do
-        grep -qiF -- "$val" /etc/passwd 2>/dev/null && { n=$((n + 1)); judge "$conf" "an account named like ${val} (${fw})"; }
+        grep -qiF -- "$val" /etc/passwd 2>/dev/null && { n=$((n + 1)); judge "$conf" "an account named like ${val} (${fw})" "Find the account in /etc/passwd that matches ${val} and who created it (the auth log, useradd); if nobody accounts for it, lock it (usermod -L NAME) and ${A_EVIDENCE}" indicator; }
     done < <(ioc account_name)
     [[ $n -gt 0 ]] || inf "no account named after a framework"
 }
@@ -519,19 +560,20 @@ check_gaps() {
     maps="$(web_files \( -name '*.js.map' -o -name '*.mjs.map' \) | grep -vE '/node_modules/|/\.git/|/vendor/|/src/' | head -n 200)"
     if [[ -n "$maps" ]]; then
         N_REVIEW=$((N_REVIEW + 1))
-        caution "$(wc -l <<<"$maps") source map(s) in web folders. Served to visitors, they hand an agent your internal API routes; keep them off production. First ones:"
+        PSF_KIND=exposure caution "$(wc -l <<<"$maps") source map(s) in web folders ($(first_names "$maps")): served to visitors, they hand an agent your internal API routes; keep them off production"
+        act "Take the source maps off the production web server (build without them, or delete the .map files from the web folders), or refuse requests for *.map in the web server"
         head -n 5 <<<"$maps" | while IFS= read -r f; do inf "  ${f}"; done
     fi
     cfg="$(web_files \( -name env.js -o -path '*/assets/config.json' \) | grep -vE '/node_modules/|/\.git/' | head -n 20)"
-    if [[ -n "$cfg" ]]; then N_REVIEW=$((N_REVIEW + 1)); caution "runtime configuration files in web folders, which the agents read first: check they hold nothing secret:"; head -n 5 <<<"$cfg" | while IFS= read -r f; do inf "  ${f}"; done; fi
+    if [[ -n "$cfg" ]]; then N_REVIEW=$((N_REVIEW + 1)); PSF_KIND=exposure caution "runtime configuration files in web folders ($(first_names "$cfg")), which the agents read first: check they hold nothing secret"; act "Read each runtime configuration file in the web folders and move any key, token or internal address out of what the web server serves"; head -n 5 <<<"$cfg" | while IFS= read -r f; do inf "  ${f}"; done; fi
     # MySQL: a log file inside a web folder (or named like a script) is how the agents wrote a web shell
     local d k v
     while IFS=: read -r f k v; do
         v="$(sed -E 's/^[[:space:]]*=?[[:space:]]*//; s/[[:space:]"]+$//; s/^"//' <<<"$v")"
         [[ -n "$v" ]] || continue
-        if in_web_root "$v"; then n=$((n + 1)); N_FIND=$((N_FIND + 1)); bad "${f}: ${k} = ${v}: a MySQL log written into a web folder or as a script file, the way the agents planted web shells"; fi
+        if in_web_root "$v"; then n=$((n + 1)); N_FIND=$((N_FIND + 1)); PSF_KIND=exposure bad "${f}: ${k} = ${v}: a MySQL log written into a web folder or as a script file, the way the agents planted web shells"; act "In ${f} point ${k} at a file outside every web folder (under /var/log/mysql, say) and restart MySQL; keep a copy of ${v} as evidence, remove it from the web folder, and run 'hunt' for web shells written through it"; fi
     done < <(for d in $MYSQL_CNF_DIRS; do [[ -d "$d" ]] && find "$d" -maxdepth 3 -type f \( -name '*.cnf' -o -name 'my.cnf' \) 2>/dev/null; done \
-             | while IFS= read -r f; do grep -HiE '^[[:space:]]*(general[_-]log[_-]file|slow[_-]query[_-]log[_-]file|log[_-]error)[[:space:]]*=' "$f" 2>/dev/null \
+             | awk '!seen[$0]++' | while IFS= read -r f; do grep -HiE '^[[:space:]]*(general[_-]log[_-]file|slow[_-]query[_-]log[_-]file|log[_-]error)[[:space:]]*=' "$f" 2>/dev/null \
                  | sed -E 's/^([^:]+):[[:space:]]*([A-Za-z_-]+)[[:space:]]*=/\1:\2:/'; done)
     if [[ "$MYSQL_QUERY" == 1 ]] && have mysql; then
         local out gl glf sqf sfp ddir
@@ -540,9 +582,9 @@ check_gaps() {
             IFS=$'\t' read -r gl glf sqf sfp ddir <<<"$out"
             # a relative log file name is relative to the data directory
             [[ "$glf" == /* ]] || glf="${ddir%/}/${glf}"; [[ "$sqf" == /* ]] || sqf="${ddir%/}/${sqf}"
-            for v in "$glf" "$sqf"; do in_web_root "$v" && { N_FIND=$((N_FIND + 1)); bad "the running MySQL writes a log to ${v}, inside a web folder or as a script file$([[ "$gl" == 1 ]] && echo ", and the general log is ON")"; }; done
+            for v in "$glf" "$sqf"; do in_web_root "$v" && { N_FIND=$((N_FIND + 1)); PSF_KIND=exposure bad "the running MySQL writes a log to ${v}, inside a web folder or as a script file$([[ "$gl" == 1 ]] && echo ", and the general log is ON")"; act "Turn the general log off now (SET GLOBAL general_log = OFF), set the log files outside every web folder in the MySQL configuration, keep ${v} as evidence, and remove it from the web folder, and take the FILE privilege from the application's account"; }; done
             # secure_file_priv: NULL turns file import and export off (safe); an empty value allows any path
-            if [[ -z "$sfp" ]]; then N_REVIEW=$((N_REVIEW + 1)); caution "the running MySQL has secure_file_priv empty: an account with FILE can read and write anywhere the server can. Set it to a dedicated folder, or to NULL to turn file import and export off"
+            if [[ -z "$sfp" ]]; then N_REVIEW=$((N_REVIEW + 1)); PSF_KIND=exposure caution "the running MySQL has secure_file_priv empty: an account with FILE can read and write anywhere the server can. Set it to a dedicated folder, or to NULL to turn file import and export off"; act "Under [mysqld] in the MySQL configuration set secure_file_priv to a dedicated folder (or to NULL), then restart MySQL: it cannot be changed while the server runs"
             else inf "running MySQL: general log ${gl} at ${glf}, secure_file_priv ${sfp}"; fi
         else inf "MySQL not reachable without a password here: its live log settings were not read (the configuration files were)"; fi
     fi
@@ -551,7 +593,7 @@ check_gaps() {
 
 cmd_check() {
     [[ $# -eq 0 ]] || die "check takes no arguments"
-    need_indicators; limited_view "containers, processes, files and configuration"
+    need_indicators; limited_view "containers, processes, files, and configuration"
     step "Images and containers"; if [[ "${SCAN_CONTAINERS:-1}" == 1 ]]; then check_containers; else inf "skipped (SCAN_CONTAINERS=0)"; fi
     step "Consoles answering on this host"; check_consoles
     step "Processes"; check_processes
@@ -562,10 +604,10 @@ cmd_check() {
     step "Weaknesses the agents look for on this host"; check_gaps
     step "Verdict"
     if [[ $N_FIND -gt 0 ]]; then
-        warn "${N_FIND} finding(s). A framework or its console nobody can account for is an intruder or an insider; a backdoored image or a published implant means the host is someone else's: keep the evidence, take it off the network and rebuild it."
+        verdict_warn "${N_FIND} finding(s). A framework or its console nobody can account for is an intruder or an insider; a backdoored image or a published implant means the host is someone else's: keep the evidence, take it off the network, and rebuild it."
         return 1
     fi
-    if [[ $N_REVIEW -gt 0 ]]; then warn "${N_REVIEW} item(s) to look at (above): a framework here may be an authorized tester's. Find out who runs it. Then run 'hunt'."; return 1; fi
+    if [[ $N_REVIEW -gt 0 ]]; then verdict_warn "${N_REVIEW} item(s) to look at (above): a framework here may be an authorized tester's. Find out who runs it. Then run 'hunt'."; return 1; fi
     info "No framework, console, published file or listed weakness was found on this host."
     return 0
 }
@@ -578,6 +620,18 @@ scan_lines() {
         { l = tolower($0); best = 0
           for (i = 1; i <= n; i++) if (index(l, v[i])) { r = (conf[i] == "high" ? 3 : conf[i] == "medium" ? 2 : 1); if (r > best) { best = r; b = i } }
           if (best) print conf[b] "\t" fw[b] "\t" kind[b] "\t" L "\t" $0 }' "$1" -
+}
+# a log line that matches several indicators (a user agent and an address, say) is reported once, by its strongest match
+best_per_line() { awk -F'\t' '{ r = ($1 == "high") ? 3 : ($1 == "medium") ? 2 : 1; k = $4 "\t" $5
+    if (!(k in b) || r > b[k]) { b[k] = r; l[k] = $0 }; if (!(k in o)) { o[k] = ++n; ord[n] = k } }
+    END { for (i = 1; i <= n; i++) print l[ord[i]] }'; }
+first_names() { local n; n="$(grep -c . <<<"$1")"; head -n 2 <<<"$1" | paste -sd, - | sed 's/,/, /g' | tr -d '\n'; [[ $n -gt 2 ]] && printf ' and %d more' $((n - 2)); return 0; }
+hunt_step() {   # <kind> <log>: what to do about the log lines that match an indicator (given once per log and kind)
+    case "$1" in
+        address) echo "Read every line from these addresses in ${2} and the logs around it: what it asked for, what was answered (status and size), and whether an authorized test explains it. Block it at the firewall only after checking your own traffic: these addresses change hands" ;;
+        domain) echo "Find which process reached these domains (the lines around them in ${2}) and whether an authorized test explains it; block the domain at the resolver or proxy" ;;
+        *) echo "Read the lines around each match in ${2}: what was asked, what was answered (status and size) and what came next from the same address; a 200 answer to a probe or an upload is a reason to check the web folders by hand as well" ;;
+    esac
 }
 cmd_hunt() {
     [[ $# -eq 0 ]] || die "hunt takes no arguments"
@@ -609,10 +663,12 @@ cmd_hunt() {
     if have journalctl && [[ -z "${HUNT_SYS_LOG_FILES:-}" ]]; then n_read=$((n_read + 1)); journalctl --no-pager -q -o short-iso --since "-${HUNT_DAYS}d" 2>/dev/null | scan_lines "$pats" journal >> "$hits"; fi
     if [[ -s "$hits" ]]; then
         awk -F'\t' '{c[$1 " " $2 " " $3]++} END {for (k in c) print c[k] "\t" k}' "$hits" | sort -rn | head -n 20 | while IFS=$'\t' read -r c k; do inf "${k}: ${c} line(s)"; done
+        local -A said=(); local todo
         while IFS=$'\t' read -r conf fw kind where text; do
             [[ "$conf" == low ]] && { N_WEAK=$((N_WEAK + 1)); continue; }
-            judge "$conf" "${where}: ${fw} ${kind}: ${text:0:200}"
-        done < <(awk -F'\t' '$1 != "low"' "$hits" | sort -u | head -n 40; awk -F'\t' '$1 == "low"' "$hits")
+            todo=""; [[ -n "${said["$kind $where"]:-}" ]] || { todo="$(hunt_step "$kind" "$where")"; said["$kind $where"]=1; }
+            judge "$conf" "${where}: ${fw} ${kind}: ${text:0:200}" "$todo" indicator
+        done < <(best_per_line < "$hits" | awk -F'\t' '$1 != "low"' | sort -u | head -n 40; best_per_line < "$hits" | awk -F'\t' '$1 == "low"')
     else inf "nothing from the indicator list in the logs read"; fi
 
     step "Web folders"
@@ -620,21 +676,21 @@ cmd_hunt() {
     while IFS=$'\t' read -r fw conf val; do
         [[ ${#val} -ge 5 && "$val" != *\\* ]] || continue
         local t=(-name "$val"); [[ "$val" == *- ]] && t=(-name "${val}*")
-        while IFS= read -r f; do n=$((n + 1)); judge "$conf" "${f}: a file name ${fw} left ($(date -r "$f" '+%F %R' 2>/dev/null))"; done < <(files_under "$WEB_ROOTS" 8 "${t[@]}" | head -n 20)
+        while IFS= read -r f; do n=$((n + 1)); judge "$conf" "${f}: a file name ${fw} left ($(date -r "$f" '+%F %R' 2>/dev/null))" "Keep a copy of ${f} as evidence, take it out of the web folder, and find how it got there (an upload, a MySQL log, a stolen account); if it runs commands, ${A_EVIDENCE}" "$([[ "$conf" == high ]] && echo compromise || echo indicator)"; done < <(files_under "$WEB_ROOTS" 8 "${t[@]}" | head -n 20)
     done < <(ioc file_name medium)
     local margs=() m; while IFS=$'\t' read -r _ _ m; do [[ ${#m} -ge 10 ]] && margs+=(-e "$m"); done < <(host_strings)
     if [[ ${#margs[@]} -gt 0 ]]; then
-        while IFS= read -r f; do n=$((n + 1)); judge high "${f}: holds a framework marker string ($(grep -oF "${margs[@]}" "$f" 2>/dev/null | head -n1 | cut -c1-40))"; done \
+        while IFS= read -r f; do n=$((n + 1)); judge high "${f}: holds a framework marker string ($(grep -oF "${margs[@]}" "$f" 2>/dev/null | head -n1 | cut -c1-40))" "Keep a copy of ${f} as evidence and take it out of the web folder, then ${A_EVIDENCE}" compromise; done \
             < <(files_under "$WEB_ROOTS" 8 -size -2M -print0 | timeout 300 xargs -0 -r grep -lF "${margs[@]}" 2>/dev/null | head -n 50)
     fi
     [[ $n -gt 0 ]] || inf "no framework file name or marker under ${WEB_ROOTS}"
 
-    step "Shell histories, cron and systemd units"
+    step "Shell histories, cron, and systemd units"
     n=0
     local hp h hist=(); mk_tmp hp
     for h in $HOME_DIRS; do hist+=("$h/.bash_history" "$h/.zsh_history"); done
     { host_strings; ioc docker_image,domain medium; ioc file_name high; } | awk -F'\t' 'length($3) >= 6 {print $3}' | sort -u > "$hp"
-    while IFS= read -r line; do n=$((n + 1)); judge medium "${line:0:220}"; done < <(
+    while IFS= read -r line; do n=$((n + 1)); judge medium "${line:0:220}" "Find out who added this line to ${line%%:*} and what it runs; if nobody accounts for it, keep the file as evidence and take the line out" indicator; done < <(
         regular_files /etc/crontab /etc/cron.d/* /var/spool/cron/* /var/spool/cron/crontabs/* /etc/systemd/system/*.service \
             /etc/systemd/system/*.timer "${hist[@]}" \
             | xargs -r -d '\n' timeout 60 grep -HiF -f "$hp" 2>/dev/null | head -n 30)
@@ -642,7 +698,7 @@ cmd_hunt() {
 
     step "Running now"
     n=0
-    while IFS= read -r line; do n=$((n + 1)); judge medium "${line:0:220}"; done < <(ps -eo pid=,ppid=,comm=,args= 2>/dev/null | awk '
+    while IFS= read -r line; do n=$((n + 1)); judge medium "${line:0:220}" "Keep the process tree (ps -ef --forest) and the service's logs as evidence and find what the service was made to run: unless an administrator started it, this is an incident: ${A_EVIDENCE}" compromise; done < <(ps -eo pid=,ppid=,comm=,args= 2>/dev/null | awk '
         { pid[$1] = $3; par[$1] = $2; line[$1] = $0 }
         END { for (p in pid) { c = pid[p]; q = pid[par[p]]
               if (c ~ /^(sh|bash|dash|zsh|curl|wget|nc|ncat|socat|python3?|perl)$/ && q ~ /^(nginx|apache2|httpd|php-fpm.*|php|java|node|mysqld|mariadbd|postgres|tomcat.*|uwsgi|gunicorn)$/)
@@ -652,7 +708,7 @@ cmd_hunt() {
         while IFS= read -r line; do
             a="$(awk '{print $6}' <<<"$line")"; a="${a%:*}"; a="${a#[}"; a="${a%]}"
             fw="$(awk -F'\t' -v a="$a" '$1 == a {print $2; exit}' "$ips")"
-            [[ -n "$fw" ]] && { n=$((n + 1)); judge high "connection to ${a}, a published ${fw} address: ${line:0:160}"; }
+            [[ -n "$fw" ]] && { n=$((n + 1)); judge high "connection to ${a}, a published ${fw} address: ${line:0:160}" "Keep 'ss -tunp' and the process's details as evidence, block ${a} at the firewall, and unless the process is an authorized test's, ${A_EVIDENCE}" compromise; }
         done < <(ss -tunpH 2>/dev/null)
     fi
     [[ $n -gt 0 ]] || inf "no shell under a web or database service, no connection to a published address"
@@ -660,7 +716,7 @@ cmd_hunt() {
     step "Verdict"
     [[ $N_WEAK -eq 0 ]] || inf "${N_WEAK} weak match(es) on low-confidence indicators shared with ordinary tools: counted, not acted on"
     if [[ $N_FIND -gt 0 || $N_REVIEW -gt 0 ]]; then
-        warn "$((N_FIND + N_REVIEW)) lead(s). Keep the logs first. A request is reconnaissance; a shell, an implant or a new account is an incident: remove it, rotate every secret on the host, and report it (the FBI asks for ARTEX reports at ic3.gov)."
+        verdict_warn "$((N_FIND + N_REVIEW)) lead(s). Keep the logs first. A request is reconnaissance; a shell, an implant or a new account is an incident: remove it, rotate every secret on the host, and report it (the FBI asks for ARTEX reports at ic3.gov)."
         return 1
     fi
     if [[ $n_read -eq 0 ]]; then warn "Nothing found, but no log could be read (set HUNT_LOG_FILES), so this is not a clean result."; return 2; fi
@@ -687,7 +743,7 @@ cmd_export() {
         hashes) ioc sha256,md5 "$min" ;;
         images) ioc docker_image "$min" ;;
         strings) ioc string "$min" ;;
-        *) die "export takes ips, domains, user-agents, hashes, images or strings" ;;
+        *) die "export takes ips, domains, user-agents, hashes, images, or strings" ;;
     esac | cut -f3 | sort -u
 }
 
@@ -697,7 +753,7 @@ main() {
     case "$CMD" in -h|--help|help) awk 'f && /^# =+$/ {exit} f {sub(/^# ?/,""); print} /^# =+$/ {f=1}' "$SELF"; exit 0 ;; esac
     if [[ "$CMD" == export ]]; then cmd_export "$@"; exit; fi
     echo "${SCRIPT_NAME} ${SCRIPT_VERSION} (${SCRIPT_DATE}) - ${CMD} on $(hostname 2>/dev/null || echo '?') at $(date -u +%FT%TZ)"
-    echo "AI-driven attack frameworks: ARTEX, CAIRN, CyberStrikeAI, HexStrike AI, PentAGI and others (no CVE)"
+    echo "AI-driven attack frameworks: ARTEX, CAIRN, CyberStrikeAI, HexStrike AI, PentAGI, and others (no CVE)"
     case "$CMD" in
         check) cmd_check "$@" ;;
         hunt) cmd_hunt "$@" ;;

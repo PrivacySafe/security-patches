@@ -5,12 +5,6 @@
     "developer/gitlab/README.md"
   ],
   "_excluded_why": "The main README points at the index document. GitLab only cites the Ruby flaws, and Omnibus GitLab bundles its own Ruby.",
-  "_known_outside_window": [
-    "RHSA-2026:0605",
-    "RHSA-2026:0606",
-    "RHSA-2026:0608"
-  ],
-  "_known_outside_window_why": "January advisories the vsftpd README names, before the Red Hat list starts.",
   "_not_placed_why": "not_placed maps a CVE that a README names, and that has Red Hat advisories, to the reason its block does not show it. The rule: a CVE the folder's tool checks is shown; one it does not check is left out, either because every advisory naming it is already listed on the page or because the page only mentions it in passing. rhsa.py audit reports any such CVE that is neither placed nor here.",
   "servers/bind/README.md": {
     "cves": [
@@ -22,7 +16,7 @@
       "CVE-2026-111497"
     ],
     "focus": "brotli",
-    "note": "Firefox, Thunderbird and other packages that bundle the Brotli decoder carry the same CVE; they are counted, not listed.",
+    "note": "Firefox, Thunderbird, and other packages that bundle the Brotli decoder carry the same CVE; they are counted, not listed.",
     "label": "Brotli"
   },
   "web-apps/btcpayserver/README.md": {
@@ -66,7 +60,8 @@
       "CVE-2026-81000",
       "CVE-2026-98432",
       "CVE-2026-99288",
-      "CVE-2026-99362"
+      "CVE-2026-99362",
+      "CVE-2026-139281"
     ],
     "matrix": true
   },
@@ -194,7 +189,7 @@
       "CVE-2026-114137",
       "CVE-2026-114138"
     ],
-    "note": "These are Red Hat products that bundle Django (Satellite, Ansible Automation Platform, Discovery and ansible-creator), not a RHEL python-django package."
+    "note": "These are Red Hat products that bundle Django (Satellite, Ansible Automation Platform, Discovery, and ansible-creator), not a RHEL python-django package."
   },
   "developer/jupyter/README.md": {
     "cves": [
@@ -225,7 +220,9 @@
   },
   "servers/apache/README.md": {
     "cves": [
-      "CVE-2026-119618"
+      "CVE-2026-119618",
+      "CVE-2026-130807",
+      "CVE-2026-137827"
     ],
     "note": "Red Hat ships HTTP/2 support as the separate mod_http2 package; the JBoss Core Services and Dev Spaces advisories are for builds that bundle their own httpd."
   },
@@ -243,6 +240,23 @@
     "cves": [
       "CVE-2026-115731",
       "CVE-2026-115732"
+    ]
+  },
+  "servers/rsyslog/README.md": {
+    "cves": [
+      "CVE-2026-92709"
+    ]
+  },
+  "system/post-quantum/README.md": {
+    "cves": [
+      "CVE-2026-2673"
+    ],
+    "focus": "openssl",
+    "note": "The readiness tool flags CVE-2026-2673 only when a TLS server's group list uses the DEFAULT keyword; these are Red Hat's fixed OpenSSL packages."
+  },
+  "servers/vsftpd/README.md": {
+    "cves": [
+      "CVE-2025-14242"
     ]
   }
 }

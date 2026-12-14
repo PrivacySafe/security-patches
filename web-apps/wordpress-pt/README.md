@@ -8,7 +8,7 @@ Part of the [PrivacySafe Security Patches](../../README.md) collection.
 
 **Script:** [`web-apps/wordpress-pt/wordpress-pt-check.sh`](wordpress-pt-check.sh)
 
-CVE-2026-87902 is an unauthenticated path traversal in WordPress core's page-template resolver, rated CVSS 9.2 (Critical). Every release from 4.7.0 through 7.1.1 is affected. WordPress fixed it on 22 September 2026. Exploitation attempts began within hours, turned into active compromises by 23 September, and CISA added the flaw to its Known Exploited Vulnerabilities catalog on 25 September.
+CVE-2026-87902 is an unauthenticated path traversal in WordPress core's page-template resolver, rated CVSS 9.2 (Critical). Every release from 4.7.0 through 7.1.1 is affected. WordPress fixed it on Sept. 22, 2026. Exploitation attempts began within hours, turned into active compromises by Sept. 23, and CISA added the flaw to its Known Exploited Vulnerabilities catalog on Sept. 25.
 
 | | |
 |---|---|
@@ -16,8 +16,8 @@ CVE-2026-87902 is an unauthenticated path traversal in WordPress core's page-tem
 | Severity | 9.2 Critical (CVSS 4.0) |
 | Authentication | None |
 | Affected | WordPress 4.7.0 through 7.1.1, on every branch. Before 4.7.0 is not affected |
-| Fixed | 7.1.2, 7.0.6, 6.9.9, 6.8.10, 6.7.9, 6.6.9, 6.5.12, 6.4.12, 6.3.12, 6.2.13, 6.1.14, 6.0.16, 5.9.18, 5.8.17, 4.8.32, 4.7.37, all released 22 September 2026. 4.6 and earlier get no update |
-| Exploited | Yes (CISA KEV, 25 September 2026) |
+| Fixed | 7.1.2, 7.0.6, 6.9.9, 6.8.10, 6.7.9, 6.6.9, 6.5.12, 6.4.12, 6.3.12, 6.2.13, 6.1.14, 6.0.16, 5.9.18, 5.8.17, 4.8.32, 4.7.37, all released Sept. 22, 2026. 4.6 and earlier get no update |
+| Exploited | Yes (CISA KEV, Sept. 25, 2026) |
 | Reported by | Robert Ressl |
 
 The sources used for this document list a fixed number for each branch above. They do not list one for 5.0 to 5.7 or 4.9, so for those branches the script reads the source files instead of trusting a version number.
@@ -57,7 +57,7 @@ Env: `WPT_LOGS` (space separated paths or globs) names web server logs that are 
 - If `template.php` cannot be read, the script falls back to the per-branch version table, and says so.
 - Branches whose fixed number is not published (5.0 to 5.7, 4.9) are judged by the source, or reported as unclear when it cannot be read.
 
-Checked against the real source files of eight releases around the fix: 6.8.9, 6.9.8, 7.0.5 and 7.1.1 were reported as vulnerable, and 6.8.10, 6.9.9, 7.0.6 and 7.1.2 as fixed.
+Checked against the real source files of eight releases around the fix: 6.8.9, 6.9.8, 7.0.5 and 7.1.1 were reported as vulnerable, and 6.8.10, 6.9.9, 7.0.6, and 7.1.2 as fixed.
 
 ## What `hunt` looks for
 
@@ -71,7 +71,7 @@ wp core update
 
 or use Dashboard, Updates. WordPress documents no workaround. Researchers suggest rejecting traversal sequences and their encodings in `pagename`, in query strings and in POST bodies at a web application firewall. That protects the site until you update.
 
-## If the site was reachable after 22 September 2026
+## If the site was reachable after Sept. 22, 2026
 
 Run `hunt`. Then look for PHP files outside the theme and plugin directories, new administrator accounts and unexpected scheduled tasks, and rotate credentials if you find any.
 
@@ -88,31 +88,31 @@ Run `hunt`. Then look for PHP files outside the theme and plugin directories, ne
 - The fix. Update within your branch: 7.1.2, 7.0.6, 6.9.9, 6.8.10, 6.7.9 or 6.6.9, or the backports down to 4.7.37. WordPress 4.6 and earlier move to a supported branch.
 - It reads the fix, not just the version. The fix changes one file, `wp-includes/template.php`, in two places. The script looks for both, so a distribution backport under an older version number is recognized.
 - It finds installs by `wp-includes/version.php`. A WordPress that exists only inside a container's filesystem is not seen unless you point the script at that directory.
-- Exploitation was observed the day of disclosure and CISA listed it on 25 September 2026, so an unpatched site should be treated as possibly probed. `hunt` reads web server logs for requests with encoded traversal sequences in the `pagename` parameter. A hit shows probing, not necessarily success.
+- Exploitation was observed the day of disclosure and CISA listed it on Sept. 25, 2026, so an unpatched site should be treated as possibly probed. `hunt` reads web server logs for requests with encoded traversal sequences in the `pagename` parameter. A hit shows probing, not necessarily success.
 - It also checks running docker and podman containers, unless you name a directory or set `SCAN_CONTAINERS=0`. The check finds installs inside running docker and podman containers by their marker file, copies only the files it reads into a private temporary directory, and judges them like a host install. A path shown as `.../docker_NAME_PATH` is the PATH inside the container NAME. It never runs anything in a container beyond `find` and a file copy, never copies `.env` or `wp-config.php`, never keeps a staged symlink, and is skipped when you name directories yourself.
 
 ---
 
 ## ⚠️ Important notice
 
-These scripts are used on our production systems and undergo testing, but they may require adaptation for other environments. Review the source code before running any script, test changes in a non-production environment where possible, and maintain current backups. This software is provided without warranty.
+We test these scripts and use them on our production systems, but they may require adaptation for other environments. Review the source code before running a script, test changes outside production where possible, and maintain current backups. This software is provided without warranty.
 
 ## 🏛️ Support PrivacySafe Foundation
 
 [PrivacySafe Foundation](https://privacysafe.foundation) is a 501(c)(3) nonprofit public charity supporting Free/Libre and Open Source Software (FLOSS), cybersecurity education, decentralized technology, documentation, standards work, and public-interest privacy and security research.
 
-Security work doesn't stop when a disclosure drops at midnight. If this repository helped you protect your users, please help us keep doing it:
+Security work continues long after a vulnerability is disclosed. If this repository has helped you protect your users, please support our work:
 
 * **[Donate directly to the Foundation](https://privacysafe.foundation)**
 * [Open Collective](https://opencollective.com/privacysafe)
 * [Ko-fi](https://ko-fi.com/R6R1194HN7)
 * [Liberapay](https://liberapay.com/PrivacySafe/donate)
 
-The Foundation website provides options for card donations, PayPal/Venmo, cryptocurrency, checks, and other forms of support. Donations are often tax-deductible in the USA. Federal EIN: 41-5237617.
+The Foundation website accepts donations by card, PayPal, Venmo, cryptocurrency, check, and other methods. Donations may be tax-deductible in the U.S. Federal EIN: 41-5237617.
 
 ## 🤝 Contributing
 
-Found a bug in a script, or have a mitigation that belongs here? Please fork and submit a focused pull request.
+If you find a bug or have a mitigation to contribute, please fork the repository and submit a focused pull request.
 
 ⚠️ **Do not report unpatched vulnerabilities in a public issue.** Follow our [security policy](../../SECURITY.md) instead. Never send sensitive information through ordinary direct messages or unencrypted email.
 

@@ -8,17 +8,17 @@ Part of the [PrivacySafe Security Patches](../../README.md) collection.
 
 **Script:** [`system/expat/expat-check.sh`](expat-check.sh)
 
-libexpat is the XML parser inside Python, Apache httpd, many PHP and Perl builds, Subversion, Mercurial, D-Bus, fontconfig, Firefox and a very long list of other programs. Its defense against "billion laughs" entity amplification notices the amplification too late (CVE-2026-115506), so a modest crafted XML document can still burn a lot of CPU and memory before the protection steps in. Any service that parses XML from an untrusted source can be knocked over. Upstream attached the fix to the 2.9.1 milestone.
+libexpat is the XML parser inside Python, Apache httpd, many PHP and Perl builds, Subversion, Mercurial, D-Bus, fontconfig, Firefox, and a very long list of other programs. Its defense against "billion laughs" entity amplification notices the amplification too late (CVE-2026-115506), so a modest crafted XML document can still burn a lot of CPU and memory before the protection steps in. Any service that parses XML from an untrusted source can be knocked over. Upstream attached the fix to the 2.9.1 milestone.
 
 | | |
 |---|---|
-| CVE | CVE-2026-115506 (published 22 October 2026; upstream issue #1160). The same release fixes CVE-2026-113351, CVE-2026-117610 and CVE-2026-118370 |
+| CVE | CVE-2026-115506 (published Oct. 22, 2026; upstream issue #1160). The same release fixes CVE-2026-113351, CVE-2026-117610, and CVE-2026-118370 |
 | Severity | High: 7.5 (CVSS 3), listed as 8.7 on the CVSS 4.0 scale. Authentication is not needed wherever XML from an untrusted source is parsed |
 | Affected | libexpat through 2.9.0 |
-| Fix | **Expat 2.10.0**, released 2 November 2026. The planned 2.9.1 was never released |
+| Fix | **Expat 2.10.0**, released Nov. 2, 2026. The planned 2.9.1 was never released |
 | Exploited | No exploitation has been reported |
 
-**Install Expat 2.10.0 or later, or a distribution package that carries the fix.** The script reports every copy older than 2.10.0 as affected and 2.10.0 or newer as fixed, and a package whose changelog names any of the four CVEs as a likely backport. Expat 2.10.0 also fixes CVE-2026-113351 (denial of service through `XML_ParserReset`), CVE-2026-117610 (a crash on an initial, non-final, empty subparser parse call) and CVE-2026-118370 (signed integer overflow in `storeAtts`). Distribution status varies: Alpine ships 2.10.0-r0, while Debian's tracker still listed every Debian release, including bookworm and trixie, as vulnerable to CVE-2026-115506 in November. Upstream asks backporters to note pull request #1439 in particular. Programs that bundle their own copy (Python wheels, Firefox, CMake and many others) need their own update; `deep` finds them.
+**Install Expat 2.10.0 or later, or a distribution package that carries the fix.** The script reports every copy older than 2.10.0 as affected and 2.10.0 or newer as fixed, and a package whose changelog names any of the four CVEs as a likely backport. Expat 2.10.0 also fixes CVE-2026-113351 (denial of service through `XML_ParserReset`), CVE-2026-117610 (a crash on an initial, non-final, empty subparser parse call) and CVE-2026-118370 (signed integer overflow in `storeAtts`). Distribution status varies: Alpine ships 2.10.0-r0, while Debian's tracker still listed every Debian release, including bookworm and trixie, as vulnerable to CVE-2026-115506 in November. Upstream asks backporters to note pull request #1439 in particular. Programs that bundle their own copy (Python wheels, Firefox, CMake, and many others) need their own update; `deep` finds them.
 
 ## Quick start
 
@@ -86,7 +86,7 @@ These are PrivacySafe's recommendations. They limit damage from a hostile docume
 
 ## Before you run it
 
-- The fix. Install Expat 2.10.0 or later (released 2 November 2026). The script reports every copy older than 2.10.0 as affected and 2.10.0 or newer as fixed. Run it again after you upgrade.
+- The fix. Install Expat 2.10.0 or later (released Nov. 2, 2026). The script reports every copy older than 2.10.0 as affected and 2.10.0 or newer as fixed. Run it again after you upgrade.
 - Distribution packages usually backport without changing the version. The script checks for that before calling a packaged copy affected.
 - It looks in several places. It finds libexpat shared libraries, reads the version compiled into each, asks installed Python interpreters for `pyexpat.EXPAT_VERSION`, lists running processes that have libexpat mapped (flagging those still running a replaced copy), and can scan directories for programs that carry their own copy.
 - There is no hunt. The flaw is a denial of service, and no indicators have been published.
@@ -94,24 +94,17 @@ These are PrivacySafe's recommendations. They limit damage from a hostile docume
 
 ## Output for automation
 
-`--output jsonl` (or `PSF_OUTPUT=jsonl`) makes `check` and `deep` write JSON Lines for monitoring and language models; `psf-report` turns them into a summary, Markdown, HTML or PDF. The tool never changes the host, so `PSF_READ_ONLY=1` has nothing to refuse. The format and the reports: [Output for automation](../../automation/README.md).
+`--output jsonl` (or `PSF_OUTPUT=jsonl`) makes `check` and `deep` write JSON Lines for monitoring and language models; `psf-report` turns them into a summary, Markdown, HTML, or PDF. The tool never changes the host, so `PSF_READ_ONLY=1` has nothing to refuse. The format and the reports: [Output for automation](../../automation/README.md).
 
 <!-- rhsa:begin (generated by packaging/rhsa/rhsa.py from Red Hat's advisory list: edit placement.json or the data, not this block) -->
 ## Red Hat advisories
 
-Red Hat's advisory list (security advisories released 2026-04-01 to 2026-11-29) names the CVEs below. A Red Hat build is judged by its RPM release, not by the upstream version number, because Red Hat backports fixes: the advisory names the release that fixes it. A CVE with no advisory in the list has none for that period, which is not the same as not affected. The current state is on [Red Hat's CVE database](https://access.redhat.com/security/security-updates/#/cve).
+Red Hat's advisory list (security advisories released 2025-12-01 to 2026-12-12) names the CVEs below. A Red Hat build is judged by its RPM release, not by the upstream version number, because Red Hat backports fixes: the advisory names the release that fixes it. A CVE with no advisory in the list has none for that period, which is not the same as not affected. The current state is on [Red Hat's CVE database](https://access.redhat.com/security/security-updates/#/cve).
 
-| Advisory | Released | Severity | Package and stream | CVEs on this page |
-|---|---|---|---|---|
-| [RHSA-2026:90325](https://access.redhat.com/errata/RHSA-2026:90325) | 2026-10-26 | Important | `expat-2.9.0-1.1.hum1` (Hummingbird) | CVE-2026-113351, CVE-2026-115506 |
-| [RHSA-2026:93593](https://access.redhat.com/errata/RHSA-2026:93593) | 2026-11-02 | Moderate | `expat-2.9.0-1.2.hum1` (Hummingbird) | CVE-2026-117610, CVE-2026-118370 |
-| [RHSA-2026:100671](https://access.redhat.com/errata/RHSA-2026:100671) | 2026-11-20 | Important | `expat-2.5.0-10.el8_10` (RHEL 8.10) | CVE-2026-113351, CVE-2026-115506, CVE-2026-117610, CVE-2026-118370 |
-| [RHSA-2026:100678](https://access.redhat.com/errata/RHSA-2026:100678) | 2026-11-20 | Important | `expat-2.5.0-6.el9_8.11` (RHEL 9.8) | CVE-2026-113351, CVE-2026-115506, CVE-2026-117610, CVE-2026-118370 |
-| [RHSA-2026:100679](https://access.redhat.com/errata/RHSA-2026:100679) | 2026-11-20 | Important | `expat-2.5.0-9.el9_9.8` (RHEL 9.9) | CVE-2026-113351, CVE-2026-115506, CVE-2026-117610, CVE-2026-118370 |
-| [RHSA-2026:100680](https://access.redhat.com/errata/RHSA-2026:100680) | 2026-11-20 | Important | `expat-2.7.3-1.el10_2.13` (RHEL 10.2) | CVE-2026-113351, CVE-2026-115506, CVE-2026-117610, CVE-2026-118370 |
-| [RHSA-2026:100681](https://access.redhat.com/errata/RHSA-2026:100681) | 2026-11-20 | Important | `expat-2.7.3-2.el10_3.8` (RHEL 10.3) | CVE-2026-113351, CVE-2026-115506, CVE-2026-117610, CVE-2026-118370 |
-| [RHSA-2026:102193](https://access.redhat.com/errata/RHSA-2026:102193) | 2026-11-23 | Important | `mingw-expat-2.5.0-7.el8_10` (RHEL 8.10) | CVE-2026-115506, CVE-2026-117610, CVE-2026-118370 |
-| [RHSA-2026:102947](https://access.redhat.com/errata/RHSA-2026:102947) | 2026-11-24 | Critical | `rhui5/cds-kubernetes-rhel9` (container image); `rhui5/cds-rhel9` (container image); `rhui5/haproxy-rhel9` (container image); and 2 more | CVE-2026-113351, CVE-2026-115506, CVE-2026-117610, CVE-2026-118370 |
+- [CVE-2026-113351](https://access.redhat.com/security/cve/CVE-2026-113351): 37 advisories, 2026-10-26 to 2026-12-10; 34 important, 3 critical; by stream, RHEL 8 1, RHEL 9 2, RHEL 10 2, Hummingbird 1, container image 31; most often `expat` (6), `rhui5/cds-kubernetes-rhel9` (1), `discovery/discovery-server-rhel9` (1), `costmanagement/costmanagement-ui-rhel10` (1). All of them: [Red Hat's CVE page](https://access.redhat.com/security/cve/CVE-2026-113351).
+- [CVE-2026-115506](https://access.redhat.com/security/cve/CVE-2026-115506): 50 advisories, 2026-10-26 to 2026-12-10; 47 important, 3 critical; by stream, RHEL 8 6, RHEL 9 8, RHEL 10 4, Hummingbird 1, container image 31; most often `thunderbird` (9), `expat` (6), `firefox` (3), `mingw-expat` (1). All of them: [Red Hat's CVE page](https://access.redhat.com/security/cve/CVE-2026-115506).
+- [CVE-2026-117610](https://access.redhat.com/security/cve/CVE-2026-117610): 50 advisories, 2026-11-02 to 2026-12-10; 46 important, 3 critical, 1 moderate; by stream, RHEL 8 6, RHEL 9 8, RHEL 10 4, Hummingbird 1, container image 31; most often `thunderbird` (9), `expat` (6), `firefox` (3), `mingw-expat` (1). All of them: [Red Hat's CVE page](https://access.redhat.com/security/cve/CVE-2026-117610).
+- [CVE-2026-118370](https://access.redhat.com/security/cve/CVE-2026-118370): 50 advisories, 2026-11-02 to 2026-12-10; 46 important, 3 critical, 1 moderate; by stream, RHEL 8 6, RHEL 9 8, RHEL 10 4, Hummingbird 1, container image 31; most often `thunderbird` (9), `expat` (6), `firefox` (3), `mingw-expat` (1). All of them: [Red Hat's CVE page](https://access.redhat.com/security/cve/CVE-2026-118370).
 
 <!-- rhsa:end -->
 
@@ -119,24 +112,24 @@ Red Hat's advisory list (security advisories released 2026-04-01 to 2026-11-29) 
 
 ## ⚠️ Important notice
 
-These scripts are used on our production systems and undergo testing, but they may require adaptation for other environments. Review the source code before running any script, test changes in a non-production environment where possible, and maintain current backups. This software is provided without warranty.
+We test these scripts and use them on our production systems, but they may require adaptation for other environments. Review the source code before running a script, test changes outside production where possible, and maintain current backups. This software is provided without warranty.
 
 ## 🏛️ Support PrivacySafe Foundation
 
 [PrivacySafe Foundation](https://privacysafe.foundation) is a 501(c)(3) nonprofit public charity supporting Free/Libre and Open Source Software (FLOSS), cybersecurity education, decentralized technology, documentation, standards work, and public-interest privacy and security research.
 
-Security work doesn't stop when a disclosure drops at midnight. If this repository helped you protect your users, please help us keep doing it:
+Security work continues long after a vulnerability is disclosed. If this repository has helped you protect your users, please support our work:
 
 * **[Donate directly to the Foundation](https://privacysafe.foundation)**
 * [Open Collective](https://opencollective.com/privacysafe)
 * [Ko-fi](https://ko-fi.com/R6R1194HN7)
 * [Liberapay](https://liberapay.com/PrivacySafe/donate)
 
-The Foundation website provides options for card donations, PayPal/Venmo, cryptocurrency, checks, and other forms of support. Donations are often tax-deductible in the USA. Federal EIN: 41-5237617.
+The Foundation website accepts donations by card, PayPal, Venmo, cryptocurrency, check, and other methods. Donations may be tax-deductible in the U.S. Federal EIN: 41-5237617.
 
 ## 🤝 Contributing
 
-Found a bug in a script, or have a mitigation that belongs here? Please fork and submit a focused pull request.
+If you find a bug or have a mitigation to contribute, please fork the repository and submit a focused pull request.
 
 ⚠️ **Do not report unpatched vulnerabilities in a public issue.** Follow our [security policy](../../SECURITY.md) instead. Never send sensitive information through ordinary direct messages or unencrypted email.
 

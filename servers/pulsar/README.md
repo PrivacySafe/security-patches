@@ -8,7 +8,7 @@ Part of the [PrivacySafe Security Patches](../../README.md) collection.
 
 **Script:** [`servers/pulsar/pulsar-check.sh`](pulsar-check.sh)
 
-The Apache Pulsar PMC published **14 advisories on 21 October 2026**, all fixed in **4.0.14, 4.2.5 and 5.0.0**, and a separate advisory for **Pulsar Manager**, which has reached end of life. This tool covers three of them, the ones whose exposure depends on configuration or on what is installed.
+The Apache Pulsar PMC published **14 advisories on Oct. 21, 2026**, all fixed in **4.0.14, 4.2.5 and 5.0.0**, and a separate advisory for **Pulsar Manager**, which has reached end of life. This tool covers three of them, the ones whose exposure depends on configuration or on what is installed.
 
 | | CVE-2026-105869 | CVE-2026-105942 | CVE-2026-105944 |
 |---|---|---|---|
@@ -19,9 +19,9 @@ The Apache Pulsar PMC published **14 advisories on 21 October 2026**, all fixed 
 | What | With `MultiRolesTokenAuthorizationProvider` and a **non-empty `anonymousUserRole`**, HTTP and WebSocket requests whose credentials fail authentication fall back to the anonymous role, and the provider authorizes them with the roles in the **unverified** bearer token. A forged or unsigned token can claim a superuser role. The binary protocol is not affected | For requests a proxy sends on behalf of a user, the broker authorized the original principal with the proxy's own authentication data. With `MultiRolesTokenAuthorizationProvider` the user gains the roles in the proxy's token; whatever the provider, the tenant admin check of a proxied admin REST request passed without checking the original principal when the proxy role was a tenant admin | In 0.3.0 and later anyone who can reach it over the network can take full control (the call that creates the first administrator needs no authentication and stays available after setup). In all versions, when it holds an HTTP authentication credential for a cluster, any user who can reach it can perform the admin operations that credential permits, and can make it send the credential to a host of their choosing |
 | Needs | `MultiRolesTokenAuthorizationProvider`, non-empty `anonymousUserRole`, authorization enabled | `proxyRoles` set, authorization enabled | Pulsar Manager installed and reachable |
 
-**None of the two broker flaws is reachable on a default broker.** Pulsar's shipped `broker.conf` has `authenticationEnabled=false`, `authorizationEnabled=false`, an empty `anonymousUserRole` and an empty `proxyRoles`.
+**None of the two broker flaws is reachable on a default broker.** Pulsar's shipped `broker.conf` has `authenticationEnabled=false`, `authorizationEnabled=false`, an empty `anonymousUserRole`, and an empty `proxyRoles`.
 
-The other twelve advisories in the 21 October announcement (cross-tenant access, missing authorization checks and similar) are fixed by the same upgrade. They are not counted separately here.
+The other twelve advisories in the Oct. 21 announcement (cross-tenant access, missing authorization checks and similar) are fixed by the same upgrade. They are not counted separately here.
 
 ## Quick start
 
@@ -52,7 +52,7 @@ The other twelve advisories in the 21 October announcement (cross-tenant access,
 
 | Command | What it does |
 |---|---|
-| `check [DIR ...]` (default) | Finds brokers by their jars (`pulsar-broker-X.Y.Z.jar` and `org.apache.pulsar-pulsar-broker-X.Y.Z.jar`), reads `conf/broker.conf` and `conf/standalone.conf` beside each, scans `broker.conf`, `standalone.conf`, compose files, Helm `values*.yaml` and `*.env` files for the exposing settings, and looks for Pulsar Manager (jars, running processes, listeners on 7750 and 9527, container images) |
+| `check [DIR ...]` (default) | Finds brokers by their jars (`pulsar-broker-X.Y.Z.jar` and `org.apache.pulsar-pulsar-broker-X.Y.Z.jar`), reads `conf/broker.conf` and `conf/standalone.conf` beside each, scans `broker.conf`, `standalone.conf`, compose files, Helm `values*.yaml`, and `*.env` files for the exposing settings, and looks for Pulsar Manager (jars, running processes, listeners on 7750 and 9527, container images) |
 | `version` | Prints the script version |
 
 Exit codes: `0` nothing exposed, `1` an affected broker with an exposing configuration (or whose configuration could not be read), an exposing configuration of unknown version, or Pulsar Manager present, `2` bad arguments.
@@ -74,34 +74,34 @@ Exit codes: `0` nothing exposed, `1` an affected broker with an exposing configu
 
 ## Before you run it
 
-- The fix. Brokers: update to 4.0.14, 4.2.5 or 5.0.0. The Pulsar PMC retired Pulsar Manager: stop using it and remove it.
-- The broker flaws depend on configuration. Neither CVE-2026-105869 nor CVE-2026-105942 is reachable on a default broker: authentication, authorization, `anonymousUserRole` and `proxyRoles` are off or empty by default. The script reads `broker.conf`, `standalone.conf`, configuration, compose, Helm and env files for the exposing settings.
+- The fix. Brokers: update to 4.0.14, 4.2.5, or 5.0.0. The Pulsar PMC retired Pulsar Manager: stop using it and remove it.
+- The broker flaws depend on configuration. Neither CVE-2026-105869 nor CVE-2026-105942 is reachable on a default broker: authentication, authorization, `anonymousUserRole` and `proxyRoles` are off or empty by default. The script reads `broker.conf`, `standalone.conf`, configuration, compose, Helm, and env files for the exposing settings.
 - It does not open container images. For containers it reads the files beside them and tells you to check the tag. It also looks for Pulsar Manager (jars, running processes, listeners on 7750 and 9527).
 - There is no hunt. No indicators of exploitation have been published.
-- It also checks running docker and podman containers, unless you name a directory or set `SCAN_CONTAINERS=0`. In each running container, a read-only probe copies the broker jar names as empty files, because only the name carries the version. From each `broker.conf`, `standalone.conf`, compose, Helm and `.env` file it copies only the lines that mention `authorizationProvider`, `anonymousUserRole`, `authorizationEnabled` or `proxyRoles`, so token secrets and client credentials never leave the container. A `broker.conf` that has none of those settings is still staged, so it is reported as clean rather than as unreadable. The script runs once per container in isolation. `/pulsar`, where the official image installs, is searched in containers.
+- It also checks running docker and podman containers, unless you name a directory or set `SCAN_CONTAINERS=0`. In each running container, a read-only probe copies the broker jar names as empty files, because only the name carries the version. From each `broker.conf`, `standalone.conf`, compose, Helm, and `.env` file it copies only the lines that mention `authorizationProvider`, `anonymousUserRole`, `authorizationEnabled` or `proxyRoles`, so token secrets and client credentials never leave the container. A `broker.conf` that has none of those settings is still staged, so it is reported as clean rather than as unreadable. The script runs once per container in isolation. `/pulsar`, where the official image installs, is searched in containers.
 
 ---
 
 ## ⚠️ Important notice
 
-These scripts are used on our production systems and undergo testing, but they may require adaptation for other environments. Review the source code before running any script, test changes in a non-production environment where possible, and maintain current backups. This software is provided without warranty.
+We test these scripts and use them on our production systems, but they may require adaptation for other environments. Review the source code before running a script, test changes outside production where possible, and maintain current backups. This software is provided without warranty.
 
 ## 🏛️ Support PrivacySafe Foundation
 
 [PrivacySafe Foundation](https://privacysafe.foundation) is a 501(c)(3) nonprofit public charity supporting Free/Libre and Open Source Software (FLOSS), cybersecurity education, decentralized technology, documentation, standards work, and public-interest privacy and security research.
 
-Security work doesn't stop when a disclosure drops at midnight. If this repository helped you protect your users, please help us keep doing it:
+Security work continues long after a vulnerability is disclosed. If this repository has helped you protect your users, please support our work:
 
 * **[Donate directly to the Foundation](https://privacysafe.foundation)**
 * [Open Collective](https://opencollective.com/privacysafe)
 * [Ko-fi](https://ko-fi.com/R6R1194HN7)
 * [Liberapay](https://liberapay.com/PrivacySafe/donate)
 
-The Foundation website provides options for card donations, PayPal/Venmo, cryptocurrency, checks, and other forms of support. Donations are often tax-deductible in the USA. Federal EIN: 41-5237617.
+The Foundation website accepts donations by card, PayPal, Venmo, cryptocurrency, check, and other methods. Donations may be tax-deductible in the U.S. Federal EIN: 41-5237617.
 
 ## 🤝 Contributing
 
-Found a bug in a script, or have a mitigation that belongs here? Please fork and submit a focused pull request.
+If you find a bug or have a mitigation to contribute, please fork the repository and submit a focused pull request.
 
 ⚠️ **Do not report unpatched vulnerabilities in a public issue.** Follow our [security policy](../../SECURITY.md) instead. Never send sensitive information through ordinary direct messages or unencrypted email.
 

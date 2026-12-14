@@ -8,11 +8,11 @@ Part of the [PrivacySafe Security Patches](../../README.md) collection.
 
 **Script:** [`developer/litellm/litellm-oct2026-check.sh`](litellm-oct2026-check.sh)
 
-On 21 October 2026 a malicious release of `litellm`, version 1.107.0, was published to PyPI (all seven wheels, plus an sdist with a tampered `pyproject.toml`) and to the project's Docker images (tags `v1.107.0`, `latest`, `main-latest`, `main-stable`), after attacker-controlled GitHub accounts triggered a release. This compromise has [no CVE](https://github.com/BerriAI/litellm/issues/47826). The release has been quarantined on PyPI and the images removed. The last clean release is 1.106.2.
+On Oct. 21, 2026 a malicious release of `litellm`, version 1.107.0, was published to PyPI (all seven wheels, plus an sdist with a tampered `pyproject.toml`) and to the project's Docker images (tags `v1.107.0`, `latest`, `main-latest`, `main-stable`), after attacker-controlled GitHub accounts triggered a release. This compromise has [no CVE](https://github.com/BerriAI/litellm/issues/47826). The release has been quarantined on PyPI and the images removed. The last clean release is 1.106.2.
 
 Each wheel drops three files into the root of site-packages, beside `developer/litellm/` rather than inside it: `cook.pth` (one line, `import cook`), `cook.py` (a credential stealer that calls itself `privcollect`), and `sitecustomize.py` (an hourly backdoor that fetches and runs attacker code from a GitHub dead drop). Python runs `.pth` files and `sitecustomize.py` at interpreter startup, so the malware runs on every Python start on the host, even if `litellm` is never imported. The stealer targets cloud tokens, developer and private keys, AI-tool credentials, browser data, environment variables, and a LiteLLM proxy's saved credentials, and exfiltrates to `litellm[.]dev`.
 
-There is no safe in-place "clean." If 1.107.0 was installed from a wheel, or a LiteLLM container pulled on 21 October ran, treat the host as **fully compromised**: the stealer already ran. From a clean machine, revoke and rotate every credential the host could reach, rebuild it, and reinstall `litellm` pinned to 1.106.2 by digest. This script finds the compromise, hunts the indicators, and can contain the auto-executing backdoor so it stops running while you rebuild. Containment is not remediation.
+There is no safe in-place "clean." If 1.107.0 was installed from a wheel, or a LiteLLM container pulled on Oct. 21 ran, treat the host as **fully compromised**: the stealer already ran. From a clean machine, revoke and rotate every credential the host could reach, rebuild it, and reinstall `litellm` pinned to 1.106.2 by digest. This script finds the compromise, hunts the indicators, and can contain the auto-executing backdoor so it stops running while you rebuild. Containment is not remediation.
 
 ### LiteLLM quick start
 
@@ -71,7 +71,7 @@ There is no safe in-place "clean." If 1.107.0 was installed from a wheel, or a L
 - Treat the host as fully compromised. This is the important one. The stealer runs on every Python start, so by the time you read this it has run. From a clean machine, revoke and rotate every credential the host could reach: cloud keys, API tokens, SSH and signing keys, browser sessions, and the LiteLLM proxy's own keys and model configuration.
 - `quarantine` is containment, not remediation. Removing the files stops the backdoor re-running. It does not undo the theft or guarantee the host is clean. Rebuild the host and reinstall `litellm` pinned to 1.106.2 by digest.
 - Only the malware files are touched. `quarantine` removes `cook.pth` and `cook.py`, and a `sitecustomize.py` only if it carries the markers, so a legitimate `sitecustomize.py` is left alone. Forensic copies go to the backup directory.
-- Containers carry their own copy. Rebuild any image that pulled 1.107.0 (or the `latest` / `main-*` tags on 21 October) on a clean 1.106.2 digest.
+- Containers carry their own copy. Rebuild any image that pulled 1.107.0 (or the `latest` / `main-*` tags on Oct. 21) on a clean 1.106.2 digest.
 - GNU/Linux only , and it finds installs under the scanned paths. Point `SCAN_PATHS` at an environment kept elsewhere.
 - A path it could not read is not a clean result. If a scan path exists but cannot be read, `check` exits `2` (when nothing else is found) instead of `0`. A path that does not exist is skipped. Directories inside a readable path that you cannot read are skipped, so run it as root for full coverage.
 - It also checks running docker and podman containers, unless you name a directory or set `SCAN_CONTAINERS=0`. A read-only probe in each container finds the `litellm` metadata directories (and the `fastapi` and `uvicorn` ones beside them), proxy configuration files, lock and requirements files that mention litellm, and image tags in compose-style files. It copies only what the check reads into a private temporary folder: a one-line marker for each proxy config (the keys stay in the container), the matched `berriai/litellm:TAG` strings from compose, Helm and `.env` files, and requirements lines with index URLs and credentials dropped. The script then runs once per container in isolation, so one container's proxy config never makes another container's copy look exposed. `/app`, where the official image keeps its configuration, is searched in containers. A path shown as `.../docker_NAME/PATH` is the PATH inside the container NAME.
@@ -86,10 +86,10 @@ This is a **different problem** from the malicious 1.107.0 release above: a genu
 
 | | |
 |---|---|
-| CVE | CVE-2026-114612 (CWE-269, CWE-345, CWE-441, advisory GHSA-7hp6-4w63-5g45, published 22 October 2026) |
+| CVE | CVE-2026-114612 (CWE-269, CWE-345, CWE-441, advisory GHSA-7hp6-4w63-5g45, published Oct. 22, 2026) |
 | Severity | Critical, CVSS 3.1 9.9 (an authenticated, low-privilege user) |
 | Affected | 1.87.0 up to 1.100.4, 1.101.0 up to 1.101.3, 1.102.0 up to 1.102.2, 1.103.0 up to 1.103.1, and 1.104.0-rc.1 up to 1.104.0-rc.2 |
-| Fixed | **1.100.4, 1.101.3, 1.102.2, 1.103.1 and 1.104.0-rc.2** (all on PyPI), and every later release. move 1.87.0 through 1.99.x to 1.100.4 or newer |
+| Fixed | **1.100.4, 1.101.3, 1.102.2, 1.103.1, and 1.104.0-rc.2** (all on PyPI), and every later release. move 1.87.0 through 1.99.x to 1.100.4 or newer |
 | Note | The vendor advisory lists 1.91.0 as the first exploitable version. A third-party reading says 1.87.0 to 1.90.x also need `EXPERIMENTAL_UI_LOGIN`. The tool treats the whole CVE range as affected |
 | Needs | **The proxy.** Using litellm only as a Python library (the SDK), with no proxy running, is not exposed. The tool reports which it found evidence of |
 
@@ -108,7 +108,7 @@ By default it searches `/usr/lib /usr/local/lib /opt /srv /var/lib /etc /home /r
 
 ### How it decides
 
-- Installed copies (`litellm-*.dist-info`), **pins** (`requirements*.txt`, `poetry.lock`, `uv.lock`, `pdm.lock`, `Pipfile.lock`) and **container image tags** in compose, Helm, Kubernetes and Dockerfiles (`berriai/litellm` and `berriai/litellm-database`).
+- Installed copies (`litellm-*.dist-info`), **pins** (`requirements*.txt`, `poetry.lock`, `uv.lock`, `pdm.lock`, `Pipfile.lock`) and **container image tags** in compose, Helm, Kubernetes, and Dockerfiles (`berriai/litellm` and `berriai/litellm-database`).
 - Proxy evidence: `fastapi` and `uvicorn` installed beside litellm, a `litellm[proxy]` extra or those packages in the same pin file, a LiteLLM proxy configuration file (`model_list` or `general_settings`), or any container image (the images are the proxy). An affected version with evidence is exposed. Without it the tool warns and exits `0`, because SDK-only use is not exposed.
 - Per release line: a version on one line can be affected while a lower one on another line is fixed (1.100.4 is fixed, but 1.101.0 to 1.101.2 are affected), so each line has its own first fixed release. `1.104.0rc1` is affected and `1.104.0rc2` and the final `1.104.0` are fixed.
 - Floating tags such as `main-latest` or `main-stable` do not say which release is running, so the tool says it cannot tell and exits `1`. It does not open running containers.
@@ -128,7 +128,7 @@ Upgrade to 1.100.4, 1.101.3, 1.102.2, 1.103.1 or 1.104.0-rc.2 or newer, on the l
 
 **Script:** [`developer/litellm/litellm-guardrail-check.sh`](litellm-guardrail-check.sh)
 
-A sandbox escape in the LiteLLM proxy's endpoint for testing custom guardrail code, `POST /guardrails/test_custom_code`, runs any command, as root in the default Docker image. It needs an admin key, but attackers spray default-style keys such as `sk-1234`, and with no master key set every caller counts as admin. Public exploit (X41 D-Sec), attempts in the wild (Zenity Labs); CISA added it to KEV on 18 November 2026 (federal deadline 2 December). Only the proxy server is at risk, not plain use of the Python SDK.
+A sandbox escape in the LiteLLM proxy's endpoint for testing custom guardrail code, `POST /guardrails/test_custom_code`, runs any command, as root in the default Docker image. It needs an admin key, but attackers spray default-style keys such as `sk-1234`, and with no master key set every caller counts as admin. Public exploit (X41 D-Sec), attempts in the wild (Zenity Labs); CISA added it to KEV on Nov. 18, 2026 (federal deadline Dec. 2). Only the proxy server is at risk, not plain use of the Python SDK.
 
 | | |
 |---|---|
@@ -140,14 +140,14 @@ A sandbox escape in the LiteLLM proxy's endpoint for testing custom guardrail co
 ./litellm-guardrail-check.sh hunt     # read-only: logs naming the guardrail test endpoint
 ```
 
-`check` finds installed copies by their `dist-info` folders and exits 1 for a copy affected by CVE-2026-40217 (critical) or below the safe floor (a warning), and for a master key of `sk-1234`. In Docker, image tags do not reliably match versions: run `pip show litellm` inside the container. Until you can upgrade: block `POST /guardrails/test_custom_code` at your reverse proxy, keep the admin port off the internet, replace a guessable master key and rotate the provider keys stored in the proxy, and run the non-root image.
+`check` finds installed copies by their `dist-info` folders and exits 1 for a copy affected by CVE-2026-40217 (critical) or below the safe floor (a warning), and for a master key of `sk-1234`. In Docker, image tags do not reliably match versions: run `pip show litellm` inside the container. Until you can upgrade: block `POST /guardrails/test_custom_code` at your reverse proxy, keep the admin port off the internet, replace a guessable master key, and rotate the provider keys stored in the proxy, and run the non-root image.
 
 Sources: [LiteLLM GHSA-wxxx-gvqv-xp7p](https://github.com/BerriAI/litellm/security/advisories/GHSA-wxxx-gvqv-xp7p); [X41 D-Sec advisory](https://www.x41-dsec.de/lab/advisories/x41-2026-001-litellm/); [Zenity Labs](https://labs.zenity.io/p/threat-actors-are-trying-to-use-litellm-s-guardrail-tester-to-run-code-as-root); [LiteLLM GHSA-2rwg-2wh4-7c4f](https://github.com/BerriAI/litellm/security/advisories/GHSA-2rwg-2wh4-7c4f); [CISA KEV](https://www.cisa.gov/known-exploited-vulnerabilities-catalog).
 
 <!-- rhsa:begin (generated by packaging/rhsa/rhsa.py from Red Hat's advisory list: edit placement.json or the data, not this block) -->
 ## Red Hat advisories
 
-Red Hat's advisory list (security advisories released 2026-04-01 to 2026-11-29) names the CVEs below. A Red Hat build is judged by its RPM release, not by the upstream version number, because Red Hat backports fixes: the advisory names the release that fixes it. A CVE with no advisory in the list has none for that period, which is not the same as not affected. The current state is on [Red Hat's CVE database](https://access.redhat.com/security/security-updates/#/cve).
+Red Hat's advisory list (security advisories released 2025-12-01 to 2026-12-12) names the CVEs below. A Red Hat build is judged by its RPM release, not by the upstream version number, because Red Hat backports fixes: the advisory names the release that fixes it. A CVE with no advisory in the list has none for that period, which is not the same as not affected. The current state is on [Red Hat's CVE database](https://access.redhat.com/security/security-updates/#/cve).
 
 | Advisory | Released | Severity | Package and stream | CVEs on this page |
 |---|---|---|---|---|
@@ -160,24 +160,24 @@ Red Hat's advisory list (security advisories released 2026-04-01 to 2026-11-29) 
 
 ## ⚠️ Important notice
 
-These scripts are used on our production systems and undergo testing, but they may require adaptation for other environments. Review the source code before running any script, test changes in a non-production environment where possible, and maintain current backups. This software is provided without warranty.
+We test these scripts and use them on our production systems, but they may require adaptation for other environments. Review the source code before running a script, test changes outside production where possible, and maintain current backups. This software is provided without warranty.
 
 ## 🏛️ Support PrivacySafe Foundation
 
 [PrivacySafe Foundation](https://privacysafe.foundation) is a 501(c)(3) nonprofit public charity supporting Free/Libre and Open Source Software (FLOSS), cybersecurity education, decentralized technology, documentation, standards work, and public-interest privacy and security research.
 
-Security work doesn't stop when a disclosure drops at midnight. If this repository helped you protect your users, please help us keep doing it:
+Security work continues long after a vulnerability is disclosed. If this repository has helped you protect your users, please support our work:
 
 * **[Donate directly to the Foundation](https://privacysafe.foundation)**
 * [Open Collective](https://opencollective.com/privacysafe)
 * [Ko-fi](https://ko-fi.com/R6R1194HN7)
 * [Liberapay](https://liberapay.com/PrivacySafe/donate)
 
-The Foundation website provides options for card donations, PayPal/Venmo, cryptocurrency, checks, and other forms of support. Donations are often tax-deductible in the USA. Federal EIN: 41-5237617.
+The Foundation website accepts donations by card, PayPal, Venmo, cryptocurrency, check, and other methods. Donations may be tax-deductible in the U.S. Federal EIN: 41-5237617.
 
 ## 🤝 Contributing
 
-Found a bug in a script, or have a mitigation that belongs here? Please fork and submit a focused pull request.
+If you find a bug or have a mitigation to contribute, please fork the repository and submit a focused pull request.
 
 ⚠️ **Do not report unpatched vulnerabilities in a public issue.** Follow our [security policy](../../SECURITY.md) instead. Never send sensitive information through ordinary direct messages or unencrypted email.
 

@@ -8,10 +8,11 @@
 # https://privacysafe.foundation
 # Help and documentation: https://privacysafe.app/docs/security-patches/web-apps/zammad/
 #
-# Zammad is an open-source helpdesk and ticket system. The Dutch Institute for
-# Vulnerability Disclosure (DIVD) reported that two previously unknown flaws in Zammad
-# were used to breach its own instance, with first access on 21 September 2026. CISA
-# added both to the Known Exploited Vulnerabilities catalog on 2 October 2026.
+# Zammad is a FLOSS helpdesk and ticket system. The Dutch
+# Institute for Vulnerability Disclosure (DIVD) reported that two previously
+# unknown flaws in Zammad were used to breach its own instance, with first
+# access on Sept. 21, 2026. CISA added both to the Known Exploited
+# Vulnerabilities catalog on Oct. 2, 2026.
 #
 #   CVE-2026-102489  CVSS 9.4 (CVSS 4.0, CISA)  A session hijack that leads to remote
 #                    code execution as the zammad service user. Exploitable on 6.3.0
@@ -27,11 +28,11 @@
 #   Chained: CVE-2026-102489 gives code as zammad, then CVE-2026-102490 gives root.
 #   Zammad's advice is to update to version 7 or take the instance offline.
 #
-# What this script can and cannot say. It reports the remote chain (CVE-2026-102489)
-# from the version. It does NOT claim that any version is fixed for CVE-2026-102490:
-# no source confirms a patch.
+# Scope and limitations: It reports the remote chain (CVE-2026-102489) from the
+# version. It does not claim that any version is fixed for CVE-2026-102490: no
+# source confirms a patch.
 #
-# This script is read-only.
+# The script makes no changes to the host.
 #
 # Usage:
 #   ./zammad-check.sh [command]
@@ -58,8 +59,8 @@
 set -uo pipefail
 
 SCRIPT_NAME="zammad-check.sh"
-SCRIPT_VERSION="2.1.1"
-SCRIPT_DATE="2026-11-29"
+SCRIPT_VERSION="2.1.4"
+SCRIPT_DATE="2026-12-12"
 SELF="$0"
 
 # ---------- common helpers (the same block is used in every check script) ----
@@ -93,7 +94,7 @@ while (($#)); do
     esac
 done
 set -- "${_psf_a[@]+"${_psf_a[@]}"}"; unset _psf_a
-case "$_PSF_FMT" in text|jsonl) ;; *) echo "--output: unknown format '$_PSF_FMT' (text or jsonl; psf-report renders Markdown, HTML and PDF)" >&2; exit 2 ;; esac
+case "$_PSF_FMT" in text|jsonl) ;; *) echo "--output: unknown format '$_PSF_FMT' (text or jsonl; psf-report renders Markdown, HTML, and PDF)" >&2; exit 2 ;; esac
 _PSF_CMD=""; for _psf_x in "$@"; do [[ "$_psf_x" == -* ]] || { _PSF_CMD="$_psf_x"; break; }; done; unset _psf_x
 
 # A command that changes the host is refused in read-only mode, whatever else it is asked to do.
@@ -123,7 +124,7 @@ if [[ "$_PSF_FMT" == jsonl ]]; then
            esac ;;
     esac; unset _psf_d _psf_c _psf_g
 
-    _psf_s() {   # a JSON string: escapes, newlines kept, color codes and other control characters dropped
+    _psf_s() {   # a JSON string: escapes, newlines kept, color codes, and other control characters dropped
         local s="$1"
         while [[ "$s" =~ $'\e'\[[0-9\;]*[A-Za-z] ]]; do s="${s/"${BASH_REMATCH[0]}"/}"; done
         s="${s//\\/\\\\}"; s="${s//\"/\\\"}"; s="${s//$'\n'/\\n}"; s="${s//$'\r'/}"; s="${s//$'\t'/\\t}"
@@ -374,7 +375,7 @@ cmd_check() {
     if [[ $rc -eq 0 ]]; then info "The remote chain is not open on the Zammad found (${found} checked)."
     else
         warn "Zammad exposed or unclear. Advisory: https://zammad.com/en/advisories/cve-2026-102489-cve-2026-102490"
-        inf "If an instance on 6.x was reachable after 21 September 2026, treat it as possibly compromised and run: $0 hunt"
+        inf "If an instance on 6.x was reachable after Sept. 21, 2026, treat it as possibly compromised and run: $0 hunt"
     fi
     return "$rc"
 }
@@ -422,7 +423,7 @@ cmd_hunt() {
     fi
     step "Verdict"
     if [[ $rc -eq 0 ]]; then info "No persistence lead found: none of the published indicators were found."
-    else warn "Lead(s) found. If a 6.x instance was reachable after 21 September 2026, treat the host as possibly compromised: restore from a backup taken before that date, rotate every credential Zammad could read, and review accounts."; fi
+    else warn "Lead(s) found. If a 6.x instance was reachable after Sept. 21, 2026, treat the host as possibly compromised: restore from a backup taken before that date, rotate every credential Zammad could read, and review accounts."; fi
     return "$rc"
 }
 
