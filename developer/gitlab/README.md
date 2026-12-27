@@ -110,6 +110,8 @@ GitLab added the block on purpose, to give agents context ([!240378](https://git
 
 The filter removes text; it does not add anything. The block stays in the page with the project, the instance, the repository address, and the list of files, which an agent may still read, but without the order to follow them or the link off your server. The lines also ask GitLab's Workhorse for an uncompressed answer, because nginx cannot filter a compressed one; nginx still compresses for clients where its gzip is on.
 
+GitLab's own Docker image is an Omnibus package. `check` lists every running docker or podman container with GitLab in it, and every command takes `--container NAME` to work on one: `mitigate` then writes the filter and the marked block into the container's `/etc/gitlab` (a volume in GitLab's documented setup) and runs `gitlab-ctl reconfigure` inside it, `hunt` queries its database, and `rollback` undoes it. A `custom_gitlab_server_config` set in `GITLAB_OMNIBUS_CONFIG` overrides ours: `check --container NAME --url URL` shows what a page serves.
+
 ### Quick start
 
 ```bash
@@ -132,9 +134,10 @@ sudo ./gitlab-ai-context-check.sh hunt
 | `hunt` | Group owners' instructions for agents. Exit `0` none, `1` some to read |
 | `mitigate` | Adds the nginx filter (Omnibus package). `--dry-run`, `--no-reconfigure`, `--print` |
 | `rollback` | Removes it. `--dry-run`, `--no-reconfigure` |
+| `... --container NAME` | Any command above, on the GitLab in that docker or podman container |
 | `version` | Prints the script version |
 
-Env: `GITLAB_ROOT` (default `/opt/gitlab`), `GITLAB_ETC` (default `/etc/gitlab`), `GITLAB_SOURCE_DIRS` (default `/home/git/gitlab`), `GITLAB_NGINX_CONF` (default `/var/opt/gitlab/nginx/conf/gitlab-http.conf`), `STATE_DIR` (copies of `gitlab.rb`, default `/var/lib/psf-security-patches/gitlab-ai-context`).
+Env: `SCAN_CONTAINERS` (default `1`), `GITLAB_ROOT` (default `/opt/gitlab`), `GITLAB_ETC` (default `/etc/gitlab`), `GITLAB_SOURCE_DIRS` (default `/home/git/gitlab`), `GITLAB_NGINX_CONF` (default `/var/opt/gitlab/nginx/conf/gitlab-http.conf`), `STATE_DIR` (copies of `gitlab.rb`, default `/var/lib/psf-security-patches/gitlab-ai-context`).
 
 ### What the filter cannot do
 

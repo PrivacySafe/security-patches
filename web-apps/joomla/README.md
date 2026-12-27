@@ -1,4 +1,4 @@
-# Joomla core, September 2026 security release (CVE-2026-90915, CVE-2026-92222 and others)
+# Joomla core, September 2026 security release (CVE-2026-90915, CVE-2026-92222 and others), and Regular Labs Library on Joomla 3 (CVE-2026-149344)
 
 Part of the [PrivacySafe Security Patches](../../README.md) collection.
 
@@ -77,6 +77,66 @@ Update from the administrator (System, Update, Joomla) or with the update packag
 - [Joomla security center](https://developer.joomla.org/security-centre.html)
 - [mySites.guru: Joomla 5.4.9 and 6.1.4 security release](https://mysites.guru/blog/joomla-5-4-9-and-6-1-4-security-release/)
 - [Joomla 5.4.9 release](https://github.com/joomla/joomla-cms/releases/tag/5.4.9)
+
+<a name="joomla-regularlabs-check"></a>
+
+## Regular Labs Library on Joomla 3, exploited (CVE-2026-149344)
+
+**Script:** [`web-apps/joomla/joomla-regularlabs-check.sh`](joomla-regularlabs-check.sh)
+
+The System - Regular Labs Library plugin on Joomla 3 can load a local file a visitor chooses; with a suitable PHP file already on the server, such as PEAR's `pearcmd.php`, that lets the visitor run code. No login is needed. Attackers used it to leave web shells on Joomla 3 sites on Dec. 5 to 8 and again on Dec. 16, 2026, as mySites.guru reported, and Joomla says the flaw is exploited. No public exploit was verified, and it was not on CISA's KEV list on Dec. 17.
+
+| | |
+|---|---|
+| Affected | The library plugin 1.0.0 through 23.9.3039, the last release for Joomla 3, on Joomla 3. The Joomla 4, 5, and 6 builds use a different handler, so a matching version number there does not mean exposure |
+| Fixed | None for Joomla 3, which is unsupported. Move to Joomla 5 or 6 with the current Regular Labs Library |
+| Other stopgaps | The community plugin System - Cybersalt RL Guard 1.0.1 (1.0.0 had a gap), or mySites.guru's code patch (reinstalling the library undoes it). None of them closes a separate Joomla 3 gap that shows a visitor the administrator's username and numeric ID |
+
+`check` finds Joomla sites, including in running containers, reads each one's major version (Joomla 3.0 to 3.10, and 4 and later), and reports Joomla 3 sites with the library plugin as exposed. `hunt` reads the access logs for the two signs mySites.guru reported (requests to `option=com_ajax&plugin=regularlabs` or `/component/ajax/` whose query string holds both `rlatt_` and `&+`, and any query string naming `pearcmd` or `config-`), lists PHP files changed since Dec. 5 in each site's top folder, and prints the SQL that lists administrator accounts by registration date.
+
+`mitigate` refuses, with a 403, any query string naming `pearcmd`, and, outside `/administrator/`, a request whose query string names `plugin=regularlabs` together with an `rlatt_` parameter. `--strict` refuses every request outside `/administrator/` that names `plugin=regularlabs`, which also stops a variant without `rlatt_` but may break a front-end feature of a Regular Labs extension. The rule is checked by Apache or nginx, undone at once if rejected, and reversed by `rollback`. It matches the raw query string, so an attacker who percent-encodes the parameter names gets past it: it is a stopgap while you migrate, and it does not remove a web shell already planted.
+
+### Quick start
+
+1. Download the script. The repository is mirrored on GitHub and Codeberg; pick a base URL.
+
+   ```bash
+   # BASE from GitHub:   https://raw.githubusercontent.com/PrivacySafe/security-patches/refs/heads/main
+   # BASE from Codeberg: https://codeberg.org/PrivacySafe/security-patches/raw/branch/main
+   # curl -fLO "$BASE/web-apps/joomla/joomla-regularlabs-check.sh"
+   curl -fLO https://raw.githubusercontent.com/PrivacySafe/security-patches/refs/heads/main/web-apps/joomla/joomla-regularlabs-check.sh
+   ```
+
+2. Read it before running it, then make it executable.
+
+   ```bash
+   less joomla-regularlabs-check.sh
+   chmod +x joomla-regularlabs-check.sh
+   ```
+
+3. Check this host.
+
+   ```bash
+   ./joomla-regularlabs-check.sh check [DIR ...]
+   ```
+
+### Commands
+
+| Command | What it does |
+|---|---|
+| `check [DIR ...]` | Read-only: Joomla sites, their major version, the library plugin |
+| `hunt [DIR ...]` | Read-only: attack requests in the access logs, new PHP files in site roots |
+| `mitigate [--web auto\|apache\|nginx] [--strict] [--dry-run] [--reload] [--force]` | **Changes the host (root).** Refuse the attack requests at Apache or nginx |
+| `rollback [--dry-run] [--reload]` | **Changes the host (root).** Undoes what mitigate did, from its backups and manifest |
+| `version` | Prints the script version |
+
+### How to read the result
+
+Exit codes: check: 0 nothing to do, 1 an exposed site, 2 could not check. hunt: 0 nothing found, 1 something to look at, 2 could not check. No Joomla found: not applicable, exit 0.
+
+Every command also takes `--output jsonl` for a machine-readable record of each finding and a final verdict, and `PSF_READ_ONLY=1` refuses every command that changes the host. Commands that change the host take `--dry-run` first: run it, read what it would do, then run the command.
+
+Sources: [tldrcve: Joomla 3 library](https://tldrcve.com/joomla-regular-labs/) (Dec. 18, 2026), from the Joomla CVE record and mySites.guru's report on the attacks and the stopgaps; [CISA KEV catalog](https://www.cisa.gov/known-exploited-vulnerabilities-catalog).
 
 ## Before you run it
 

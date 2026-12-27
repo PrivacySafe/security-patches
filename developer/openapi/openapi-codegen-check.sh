@@ -61,8 +61,8 @@ ROOTS_GIVEN="${ROOTS:+1}"   # ROOTS set by the user means they chose where to lo
 ROOTS="${ROOTS:-/home /root /srv /var/www /opt /usr/local}"
 MAX_DEPTH="${MAX_DEPTH:-9}"
 SCRIPT_NAME="openapi-codegen-check.sh"
-SCRIPT_VERSION="1.1.2"
-SCRIPT_DATE="2026-12-12"
+SCRIPT_VERSION="1.1.3"
+SCRIPT_DATE="2026-12-25"
 SELF="$0"
 
 RED='\033[0;31m'; GREEN='\033[0;32m'; YELLOW='\033[1;33m'; CYAN='\033[0;36m'; NC='\033[0m'
@@ -296,11 +296,42 @@ report_version() {   # <where> <version>
 #   L <path> <text>   write one short sanitized line of text
 #   B <path> <base64> write a decoded blob (size-capped): captured command output, or a configuration
 #                     file with its secrets already redacted INSIDE the container
-# Paths the container reports are validated before use, a symlink is never kept (docker cp copies the
-# link itself, and the check would then read whatever it points to on the host), and the number of
+# Paths the container reports are validated before use, each file is read with "exec cat" into a regular
+# file (never "docker cp", which would bring links and whole directories along), and the number of
 # copied files is capped. It runs once, in the main shell (a subshell's exit would delete the copies).
 STAGE=""
 declare -a STAGED_DIRS=()
+# ---------- safe staging of files from containers -------------------------------
+# A container is not trusted: what it reports, and what its files are, can be hostile. Files are therefore
+# copied with "exec cat" into regular files this script creates (never with "docker cp", which copies a
+# directory recursively and keeps the links inside it), and every write is refused unless each existing
+# part of the destination below the staging directory is a real directory and the destination is not a link.
+psf_stage_ok() {   # <staging root> <destination> -> 0 if the destination can be written without leaving the root
+    local root="$1" d="$2" cur
+    [[ -n "$root" && "$d" == "$root"/* && "$d" != *"/../"* && "$d" != *"/.." ]] || return 1
+    [[ -L "$d" || ( -e "$d" && ! -f "$d" ) ]] && return 1
+    cur="${d%/*}"
+    while :; do
+        [[ -L "$cur" ]] && return 1
+        [[ -e "$cur" && ! -d "$cur" ]] && return 1
+        [[ "$cur" == "$root" || "$cur" != "$root"/* ]] && break
+        cur="${cur%/*}"
+    done
+    [[ -L "$root" ]] && return 1
+    return 0
+}
+psf_stage_mk() {   # <staging root> <destination> -> make the destination's directories, inside the root only
+    psf_stage_ok "$1" "$2" || return 1
+    mkdir -p -- "${2%/*}" 2>/dev/null || return 1
+    psf_stage_ok "$1" "$2"
+}
+psf_ctr_cat() {   # <runtime> <container> <path in the container> <staging root> <destination> [max bytes]
+    local rt="$1" id="$2" src="$3" root="$4" dst="$5" max="${6:-2097152}" st
+    psf_stage_mk "$root" "$dst" || return 1
+    "$rt" exec "$id" cat -- "$src" 2>/dev/null | head -c "$max" > "$dst" 2>/dev/null
+    st="${PIPESTATUS[0]}"
+    [[ "$st" -eq 0 && -f "$dst" && ! -L "$dst" ]] || { rm -f -- "$dst"; return 1; }
+}
 stage_probe() {   # <probe script, run with sh -s inside each running container>
     local probe="$1" rt id name out kind p rest s nf
     [[ "${SCAN_CONTAINERS:-1}" == 1 ]] || return 0
@@ -319,15 +350,13 @@ stage_probe() {   # <probe script, run with sh -s inside each running container>
                 fi
                 case "$kind" in
                     F) nf=$((nf + 1)); [[ $nf -le 400 ]] || continue
-                       mkdir -p "$s$(dirname "$p")"
-                       "$rt" cp "${id}:${p}" "$s$p" >/dev/null 2>&1 || rm -f "$s$p"
-                       [[ -L "$s$p" ]] && rm -f "$s$p" ;;
-                    D) mkdir -p "$s$p" ;;
-                    E) mkdir -p "$s$(dirname "$p")"; : > "$s$p" ;;
+                       psf_ctr_cat "$rt" "$id" "$p" "$s" "$s$p" || true ;;
+                    D) psf_stage_mk "$s" "$s$p/.d" && mkdir -p -- "$s$p" ;;
+                    E) psf_stage_mk "$s" "$s$p" && : > "$s$p" ;;
                     L) [[ "$rest" =~ ^[A-Za-z0-9_=.,:/@-]{0,120}$ ]] || continue
-                       mkdir -p "$s$(dirname "$p")"; printf '%s\n' "$rest" > "$s$p" ;;
+                       psf_stage_mk "$s" "$s$p" || continue; printf '%s\n' "$rest" > "$s$p" ;;
                     B) [[ ${#rest} -le 200000 && "$rest" != *[!A-Za-z0-9+/=]* ]] || continue
-                       mkdir -p "$s$(dirname "$p")"
+                       psf_stage_mk "$s" "$s$p" || continue
                        printf '%s' "$rest" | base64 -d > "$s$p" 2>/dev/null || rm -f "$s$p" ;;
                 esac
             done <<<"$out"

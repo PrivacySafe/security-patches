@@ -99,6 +99,7 @@ def esc(s):
         if len(t) > 40 and "/" in t: t = t.replace("/", "/\\:")   # let very long paths and URLs wrap
         return t
     s = re.sub(r"\S+", tok, s)
+    s = "".join(c if ord(c) < 128 else "\\[u%04X]" % ord(c) for c in s)   # groff names every other character
     if s.startswith((".", "'")): s = "\\&" + s
     return s
 

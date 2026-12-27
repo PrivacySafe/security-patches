@@ -26,7 +26,8 @@
   },
   "system/curl/README.md": {
     "cves": [
-      "CVE-2026-92392"
+      "CVE-2026-92392",
+      "CVE-2026-115528"
     ]
   },
   "system/ghostscript/README.md": {
@@ -46,7 +47,9 @@
   "developer/jenkins/README.md": {
     "cves": [
       "CVE-2026-92123",
-      "CVE-2026-92125"
+      "CVE-2026-92125",
+      "CVE-2026-92129",
+      "CVE-2026-92131"
     ],
     "note": "These are the OpenShift Jenkins images, not the RHEL packages."
   },
@@ -61,7 +64,9 @@
       "CVE-2026-98432",
       "CVE-2026-99288",
       "CVE-2026-99362",
-      "CVE-2026-139281"
+      "CVE-2026-139281",
+      "CVE-2026-143532",
+      "CVE-2026-145930"
     ],
     "matrix": true
   },
@@ -96,7 +101,8 @@
       "CVE-2026-106071",
       "CVE-2026-106072",
       "CVE-2026-106073",
-      "CVE-2026-106074"
+      "CVE-2026-106074",
+      "CVE-2026-143945"
     ],
     "focus": "^nodejs",
     "point": {
@@ -120,7 +126,16 @@
       "CVE-2026-115560",
       "CVE-2026-126714",
       "CVE-2026-129289",
-      "CVE-2026-129291"
+      "CVE-2026-129291",
+      "CVE-2024-8928",
+      "CVE-2026-128988",
+      "CVE-2026-150185",
+      "CVE-2026-150387",
+      "CVE-2026-150630",
+      "CVE-2026-150691",
+      "CVE-2026-150739",
+      "CVE-2026-151070",
+      "CVE-2026-151113"
     ],
     "label": "PHP",
     "not_placed": {
@@ -258,5 +273,27 @@
     "cves": [
       "CVE-2025-14242"
     ]
+  },
+  "developer/vite/README.md": {
+    "cves": [
+      "CVE-2026-140097"
+    ],
+    "label": "Vite",
+    "note": "These are Red Hat container images that bundle Vite, not RHEL packages."
+  },
+  "servers/external-secrets/README.md": {
+    "cves": [
+      "CVE-2026-130877",
+      "CVE-2026-133354"
+    ],
+    "label": "External Secrets Operator",
+    "note": "These are the images of RHSB-2026-022: the operator's own for CVE-2026-130877 (Dec. 21, 2026), and the OpenShift platform images for CVE-2026-133354."
+  },
+  "servers/samba/README.md": {
+    "cves": [
+      "CVE-2026-151236"
+    ],
+    "label": "Samba",
+    "note": "These are libtalloc packages. Red Hat's list of Dec. 24, 2026 names CVE-2026-125632 and CVE-2026-135113 in no advisory."
   }
 }

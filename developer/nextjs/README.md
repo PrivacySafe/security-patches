@@ -1,4 +1,4 @@
-# Next.js: Server Actions denial of service, the August to November 2026 security releases, and sharp
+# Next.js: Server Actions denial of service, the August to November 2026 security releases, sharp, and the middleware bypass on CISA KEV
 
 Part of the [PrivacySafe Security Patches](../../README.md) collection.
 
@@ -52,7 +52,6 @@ Crafted requests aimed at a Next.js App Router application that has at least one
 | `version` | Prints the script version |
 
 Exit codes: `0` nothing exposed, `1` an affected project with Server Actions was found, a version is missing the November 2026 release, a project carries `sharp` before 0.35.5, a version could not be parsed, or a release older than 13.0.0 was found, `2` bad usage.
-
 
 ## Earlier releases: August and October 2026
 
@@ -161,10 +160,68 @@ Checked on nginx 1.24.0 at a deliberately low rate: requests with a `Next-Action
 - There is no hunt. The flaw is a denial of service, and no indicators have been published.
 - It also checks running docker and podman containers, unless you name a directory or set `SCAN_CONTAINERS=0`. In each running container, a read-only probe lists the project files this check needs: lockfiles, `package.json`, route directory names, the few source files that contain `'use server'`, `config/auth.php` and similar. Only those files are copied into a private temporary folder, and the normal check judges that folder like a host directory. The App Router and Server Action checks work on the copied lockfile, the build manifest, the existence of `app/` or `src/app/`, and the source files that contain `'use server'`, so a container project is judged by the same rules as a host project. A staged symlink is never kept, paths the container reports are validated, and nothing is run in a container beyond `find`, `grep` and `test`. The copies are removed on exit. A path shown as `.../docker_NAME/PATH` is the PATH inside the container NAME. It is skipped when you name directories yourself.
 
+<a name="nextjs-middleware-check"></a>
+
+## Next.js middleware authorization bypass (CVE-2025-29927)
+
+**Script:** [`developer/nextjs/nextjs-middleware-check.sh`](nextjs-middleware-check.sh)
+
+Next.js marks its own internal requests with the header `x-middleware-subrequest` and skips middleware for any request that carries it. An outside client can send the header too, so one request walks past every check the middleware makes: logins, roles, and protected paths. Fixed in March 2025, the flaw was added to CISA's Known Exploited Vulnerabilities catalog on Dec. 16, 2026.
+
+Affected: `next` 11.1.4 to before 12.3.5, 13.0.0 to before 13.5.9, 14.0.0 to before 14.2.25, and 15.0.0 to before 15.2.3, self-hosted with `next start` or the standalone output, when the app has middleware. Apps on Vercel and Netlify, and static exports, are not affected.
+
+`check` finds Next.js apps by their installed `next` package, on the host and in running containers, and says which are affected and which of those have middleware. `hunt` reads logs that can record request headers (a WAF, ModSecurity's audit log, a web server log format that includes the header) and lists what each affected app's middleware guards. `mitigate` puts Next.js's own workaround in the web server in front: a 403 for any request that carries `x-middleware-subrequest`. No browser sends that header. It acts only when an affected app is on the host, unless `--force` is given for an app that runs elsewhere behind this web server.
+
+### Quick start
+
+1. Download the script. The repository is mirrored on GitHub and Codeberg; pick a base URL.
+
+   ```bash
+   # BASE from GitHub:   https://raw.githubusercontent.com/PrivacySafe/security-patches/refs/heads/main
+   # BASE from Codeberg: https://codeberg.org/PrivacySafe/security-patches/raw/branch/main
+   # curl -fLO "$BASE/developer/nextjs/nextjs-middleware-check.sh"
+   curl -fLO https://raw.githubusercontent.com/PrivacySafe/security-patches/refs/heads/main/developer/nextjs/nextjs-middleware-check.sh
+   ```
+
+2. Read it before running it, then make it executable.
+
+   ```bash
+   less nextjs-middleware-check.sh
+   chmod +x nextjs-middleware-check.sh
+   ```
+
+3. Check this host (as root, so it can read everything it needs).
+
+   ```bash
+   sudo ./nextjs-middleware-check.sh check
+   ```
+
+### Commands
+
+| Command | What it does |
+|---|---|
+| `check [DIR ...]` | Read-only: Next.js apps, their version, whether they have middleware |
+| `hunt` | Read-only: the header in web server, proxy, and WAF logs that record it |
+| `mitigate [--web auto\|apache\|nginx] [--dry-run] [--reload] [--force]` | **Changes the host (root).** Refuse requests that carry x-middleware-subrequest at Apache or nginx |
+| `rollback [--dry-run] [--reload]` | **Changes the host (root).** Undoes what mitigate did, from its backups and manifest |
+| `version` | Prints the script version |
+
+### How to read the result
+
+Exit codes: check: 0 nothing to do, 1 an affected app, 2 could not check. hunt: 0 nothing found, 1 something to look at, 2 could not check. No Next.js app found: not applicable, exit 0.
+
+Every command also takes `--output jsonl` for a machine-readable record of each finding and a final verdict, and `PSF_READ_ONLY=1` refuses every command that changes the host. Commands that change the host take `--dry-run` first: run it, read what it would do, then run the command.
+
+### Sources
+
+- Vercel, [GHSA-f82v-jwr5-mffw: Authorization bypass in Next.js middleware](https://github.com/vercel/next.js/security/advisories/GHSA-f82v-jwr5-mffw) (March 2025)
+- CISA, [Known Exploited Vulnerabilities Catalog](https://www.cisa.gov/known-exploited-vulnerabilities-catalog) (added Dec. 16, 2026)
+- [CVE-2025-29927](https://www.cve.org/CVERecord?id=CVE-2025-29927)
+
 <!-- rhsa:begin (generated by packaging/rhsa/rhsa.py from Red Hat's advisory list: edit placement.json or the data, not this block) -->
 ## Red Hat advisories
 
-Red Hat's advisory list (security advisories released 2025-12-01 to 2026-12-12) names the CVEs below. A Red Hat build is judged by its RPM release, not by the upstream version number, because Red Hat backports fixes: the advisory names the release that fixes it. A CVE with no advisory in the list has none for that period, which is not the same as not affected. The current state is on [Red Hat's CVE database](https://access.redhat.com/security/security-updates/#/cve).
+Red Hat's advisory list (security advisories released 2025-12-01 to 2026-12-24) names the CVEs below. A Red Hat build is judged by its RPM release, not by the upstream version number, because Red Hat backports fixes: the advisory names the release that fixes it. A CVE with no advisory in the list has none for that period, which is not the same as not affected. The current state is on [Red Hat's CVE database](https://access.redhat.com/security/security-updates/#/cve).
 
 The only advisory is for a Trusted Artifact Signer container image that bundles the affected code, not for a Next.js or sharp package; `check` reads the project's own lockfiles.
 

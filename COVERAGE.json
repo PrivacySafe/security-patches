@@ -1,0 +1,2901 @@
+{
+ "schema": 1,
+ "stats": {
+  "scripts": 129,
+  "bash": 121,
+  "powershell": 8,
+  "cves": 303,
+  "tools": 125,
+  "no_cve": 16,
+  "agentic_frameworks": 11
+ },
+ "agentic_frameworks": [
+  "ARTEX",
+  "CAIRN",
+  "CyberStrikeAI",
+  "HexStrike AI",
+  "PentAGI",
+  "Strix",
+  "Hermes",
+  "RedAmon",
+  "Xalgorix",
+  "PentestSwarm",
+  "Agent Zero"
+ ],
+ "cves": [
+  "CVE-2019-16759",
+  "CVE-2020-17496",
+  "CVE-2023-32831",
+  "CVE-2023-45648",
+  "CVE-2024-8928",
+  "CVE-2024-20137",
+  "CVE-2024-38474",
+  "CVE-2025-4123",
+  "CVE-2025-14242",
+  "CVE-2025-20674",
+  "CVE-2025-29927",
+  "CVE-2025-68431",
+  "CVE-2026-0342",
+  "CVE-2026-0343",
+  "CVE-2026-1245",
+  "CVE-2026-2673",
+  "CVE-2026-13355",
+  "CVE-2026-14814",
+  "CVE-2026-15176",
+  "CVE-2026-15723",
+  "CVE-2026-16301",
+  "CVE-2026-32740",
+  "CVE-2026-32741",
+  "CVE-2026-40217",
+  "CVE-2026-42533",
+  "CVE-2026-42897",
+  "CVE-2026-47178",
+  "CVE-2026-48356",
+  "CVE-2026-48841",
+  "CVE-2026-53266",
+  "CVE-2026-60137",
+  "CVE-2026-61511",
+  "CVE-2026-63030",
+  "CVE-2026-64564",
+  "CVE-2026-64638",
+  "CVE-2026-65640",
+  "CVE-2026-68121",
+  "CVE-2026-71362",
+  "CVE-2026-74469",
+  "CVE-2026-75604",
+  "CVE-2026-75650",
+  "CVE-2026-80844",
+  "CVE-2026-81000",
+  "CVE-2026-81839",
+  "CVE-2026-82384",
+  "CVE-2026-84316",
+  "CVE-2026-84317",
+  "CVE-2026-84318",
+  "CVE-2026-84319",
+  "CVE-2026-84782",
+  "CVE-2026-85097",
+  "CVE-2026-86471",
+  "CVE-2026-87886",
+  "CVE-2026-87887",
+  "CVE-2026-87902",
+  "CVE-2026-89078",
+  "CVE-2026-90436",
+  "CVE-2026-90906",
+  "CVE-2026-90913",
+  "CVE-2026-90915",
+  "CVE-2026-90916",
+  "CVE-2026-90917",
+  "CVE-2026-92122",
+  "CVE-2026-92123",
+  "CVE-2026-92124",
+  "CVE-2026-92125",
+  "CVE-2026-92126",
+  "CVE-2026-92127",
+  "CVE-2026-92128",
+  "CVE-2026-92129",
+  "CVE-2026-92130",
+  "CVE-2026-92131",
+  "CVE-2026-92132",
+  "CVE-2026-92133",
+  "CVE-2026-92134",
+  "CVE-2026-92135",
+  "CVE-2026-92136",
+  "CVE-2026-92137",
+  "CVE-2026-92138",
+  "CVE-2026-92139",
+  "CVE-2026-92140",
+  "CVE-2026-92141",
+  "CVE-2026-92222",
+  "CVE-2026-92224",
+  "CVE-2026-92226",
+  "CVE-2026-92227",
+  "CVE-2026-92231",
+  "CVE-2026-92232",
+  "CVE-2026-92392",
+  "CVE-2026-92709",
+  "CVE-2026-92883",
+  "CVE-2026-93479",
+  "CVE-2026-93577",
+  "CVE-2026-94300",
+  "CVE-2026-94482",
+  "CVE-2026-95101",
+  "CVE-2026-96355",
+  "CVE-2026-96639",
+  "CVE-2026-96651",
+  "CVE-2026-96652",
+  "CVE-2026-96654",
+  "CVE-2026-96655",
+  "CVE-2026-96656",
+  "CVE-2026-96889",
+  "CVE-2026-96893",
+  "CVE-2026-97205",
+  "CVE-2026-97229",
+  "CVE-2026-97629",
+  "CVE-2026-98432",
+  "CVE-2026-99288",
+  "CVE-2026-99312",
+  "CVE-2026-99362",
+  "CVE-2026-99676",
+  "CVE-2026-101019",
+  "CVE-2026-101025",
+  "CVE-2026-101356",
+  "CVE-2026-102489",
+  "CVE-2026-102490",
+  "CVE-2026-102785",
+  "CVE-2026-103119",
+  "CVE-2026-103849",
+  "CVE-2026-105481",
+  "CVE-2026-105482",
+  "CVE-2026-105483",
+  "CVE-2026-105519",
+  "CVE-2026-105869",
+  "CVE-2026-105942",
+  "CVE-2026-105944",
+  "CVE-2026-106069",
+  "CVE-2026-106070",
+  "CVE-2026-106071",
+  "CVE-2026-106072",
+  "CVE-2026-106073",
+  "CVE-2026-106074",
+  "CVE-2026-108097",
+  "CVE-2026-108099",
+  "CVE-2026-108551",
+  "CVE-2026-109518",
+  "CVE-2026-109553",
+  "CVE-2026-109618",
+  "CVE-2026-109619",
+  "CVE-2026-110264",
+  "CVE-2026-110353",
+  "CVE-2026-110372",
+  "CVE-2026-110447",
+  "CVE-2026-110653",
+  "CVE-2026-111182",
+  "CVE-2026-111186",
+  "CVE-2026-111189",
+  "CVE-2026-111497",
+  "CVE-2026-111811",
+  "CVE-2026-111813",
+  "CVE-2026-111862",
+  "CVE-2026-111943",
+  "CVE-2026-112212",
+  "CVE-2026-112241",
+  "CVE-2026-112242",
+  "CVE-2026-112327",
+  "CVE-2026-112393",
+  "CVE-2026-112398",
+  "CVE-2026-112402",
+  "CVE-2026-112403",
+  "CVE-2026-112408",
+  "CVE-2026-112777",
+  "CVE-2026-112900",
+  "CVE-2026-113351",
+  "CVE-2026-113425",
+  "CVE-2026-113500",
+  "CVE-2026-114111",
+  "CVE-2026-114112",
+  "CVE-2026-114113",
+  "CVE-2026-114126",
+  "CVE-2026-114135",
+  "CVE-2026-114137",
+  "CVE-2026-114138",
+  "CVE-2026-114139",
+  "CVE-2026-114140",
+  "CVE-2026-114509",
+  "CVE-2026-114516",
+  "CVE-2026-114612",
+  "CVE-2026-114621",
+  "CVE-2026-114622",
+  "CVE-2026-114624",
+  "CVE-2026-114658",
+  "CVE-2026-114716",
+  "CVE-2026-114727",
+  "CVE-2026-114938",
+  "CVE-2026-114952",
+  "CVE-2026-115372",
+  "CVE-2026-115375",
+  "CVE-2026-115377",
+  "CVE-2026-115506",
+  "CVE-2026-115528",
+  "CVE-2026-115560",
+  "CVE-2026-115731",
+  "CVE-2026-115732",
+  "CVE-2026-116019",
+  "CVE-2026-117610",
+  "CVE-2026-118370",
+  "CVE-2026-118899",
+  "CVE-2026-119346",
+  "CVE-2026-119347",
+  "CVE-2026-119348",
+  "CVE-2026-119349",
+  "CVE-2026-119350",
+  "CVE-2026-119351",
+  "CVE-2026-119567",
+  "CVE-2026-119568",
+  "CVE-2026-119618",
+  "CVE-2026-119623",
+  "CVE-2026-119790",
+  "CVE-2026-119977",
+  "CVE-2026-120505",
+  "CVE-2026-120506",
+  "CVE-2026-120704",
+  "CVE-2026-120705",
+  "CVE-2026-120967",
+  "CVE-2026-120993",
+  "CVE-2026-121481",
+  "CVE-2026-121810",
+  "CVE-2026-123007",
+  "CVE-2026-123158",
+  "CVE-2026-123374",
+  "CVE-2026-123633",
+  "CVE-2026-123634",
+  "CVE-2026-123640",
+  "CVE-2026-123890",
+  "CVE-2026-123891",
+  "CVE-2026-123892",
+  "CVE-2026-123893",
+  "CVE-2026-123894",
+  "CVE-2026-124749",
+  "CVE-2026-125160",
+  "CVE-2026-125163",
+  "CVE-2026-125283",
+  "CVE-2026-125396",
+  "CVE-2026-125632",
+  "CVE-2026-126187",
+  "CVE-2026-126714",
+  "CVE-2026-128988",
+  "CVE-2026-129182",
+  "CVE-2026-129242",
+  "CVE-2026-129243",
+  "CVE-2026-129244",
+  "CVE-2026-129245",
+  "CVE-2026-129289",
+  "CVE-2026-129291",
+  "CVE-2026-129448",
+  "CVE-2026-129474",
+  "CVE-2026-129481",
+  "CVE-2026-129496",
+  "CVE-2026-130807",
+  "CVE-2026-130877",
+  "CVE-2026-131914",
+  "CVE-2026-132165",
+  "CVE-2026-132224",
+  "CVE-2026-132825",
+  "CVE-2026-133354",
+  "CVE-2026-134814",
+  "CVE-2026-135113",
+  "CVE-2026-136716",
+  "CVE-2026-137328",
+  "CVE-2026-137329",
+  "CVE-2026-137330",
+  "CVE-2026-137827",
+  "CVE-2026-139281",
+  "CVE-2026-140097",
+  "CVE-2026-142118",
+  "CVE-2026-142119",
+  "CVE-2026-142121",
+  "CVE-2026-142748",
+  "CVE-2026-143532",
+  "CVE-2026-143945",
+  "CVE-2026-144413",
+  "CVE-2026-145693",
+  "CVE-2026-145705",
+  "CVE-2026-145930",
+  "CVE-2026-146431",
+  "CVE-2026-149344",
+  "CVE-2026-150185",
+  "CVE-2026-150387",
+  "CVE-2026-150630",
+  "CVE-2026-150691",
+  "CVE-2026-150739",
+  "CVE-2026-151070",
+  "CVE-2026-151084",
+  "CVE-2026-151113",
+  "CVE-2026-151236",
+  "CVE-2026-152070",
+  "CVE-2026-152072",
+  "CVE-2026-152074",
+  "CVE-2026-152075",
+  "CVE-2026-152078",
+  "CVE-2026-152079",
+  "CVE-2026-154269",
+  "CVE-2026-154271",
+  "CVE-2026-154272",
+  "CVE-2026-154273",
+  "CVE-2026-154274",
+  "CVE-2026-154275",
+  "CVE-2026-154276",
+  "CVE-2026-159152",
+  "CVE-2026-159651"
+ ],
+ "scripts": [
+  {
+   "script": "developer/binary-parser/binary-parser-check.sh",
+   "folder": "developer/binary-parser",
+   "language": "bash",
+   "version": "1.1.3",
+   "date": "2026-12-25",
+   "commands": [
+    "check",
+    "audit"
+   ],
+   "changes_system": [],
+   "cves": [
+    "CVE-2026-1245",
+    "CVE-2026-134814"
+   ],
+   "readme": "developer/binary-parser/README.md#binary-parser-code-injection-check"
+  },
+  {
+   "script": "developer/claude-code-vsx/claude-code-vsx-oct2026-check.ps1",
+   "folder": "developer/claude-code-vsx",
+   "language": "PowerShell",
+   "version": "1.0.2",
+   "date": "2026-12-12",
+   "commands": [
+    "check"
+   ],
+   "changes_system": [],
+   "cves": [],
+   "readme": "developer/claude-code-vsx/README.md#claude-code-extension-ssh-backdoor"
+  },
+  {
+   "script": "developer/claude-code-vsx/claude-code-vsx-oct2026-check.sh",
+   "folder": "developer/claude-code-vsx",
+   "language": "bash",
+   "version": "1.4.3",
+   "date": "2026-12-12",
+   "commands": [
+    "check",
+    "hunt",
+    "clean",
+    "update",
+    "keys",
+    "block",
+    "unblock"
+   ],
+   "changes_system": [
+    "clean",
+    "update",
+    "block",
+    "unblock"
+   ],
+   "cves": [],
+   "readme": "developer/claude-code-vsx/README.md#claude-code-extension-ssh-backdoor"
+  },
+  {
+   "script": "developer/django/drf-check.sh",
+   "folder": "developer/django",
+   "language": "bash",
+   "version": "1.1.3",
+   "date": "2026-12-25",
+   "commands": [
+    "check",
+    "mitigate",
+    "rollback"
+   ],
+   "changes_system": [
+    "mitigate",
+    "rollback"
+   ],
+   "cves": [
+    "CVE-2026-114137",
+    "CVE-2026-114138"
+   ],
+   "readme": "developer/django/README.md#drf-check"
+  },
+  {
+   "script": "developer/forgejo/forgejo-actions-check.sh",
+   "folder": "developer/forgejo",
+   "language": "bash",
+   "version": "1.0.1",
+   "date": "2026-12-25",
+   "commands": [
+    "check",
+    "hunt",
+    "mitigate",
+    "rollback"
+   ],
+   "changes_system": [
+    "mitigate",
+    "rollback"
+   ],
+   "cves": [],
+   "readme": "developer/forgejo/README.md#forgejo-actions-check"
+  },
+  {
+   "script": "developer/ghostaction/ghostaction-oct2026-check.sh",
+   "folder": "developer/ghostaction",
+   "language": "bash",
+   "version": "1.1.3",
+   "date": "2026-12-12",
+   "commands": [
+    "check",
+    "hunt",
+    "quarantine"
+   ],
+   "changes_system": [
+    "quarantine"
+   ],
+   "cves": [],
+   "readme": "developer/ghostaction/README.md#ghostaction-developer-machine-stealer"
+  },
+  {
+   "script": "developer/gitea/gitea-check.sh",
+   "folder": "developer/gitea",
+   "language": "bash",
+   "version": "1.1.4",
+   "date": "2026-12-25",
+   "commands": [
+    "check"
+   ],
+   "changes_system": [],
+   "cves": [
+    "CVE-2026-109553"
+   ],
+   "readme": "developer/gitea/README.md#gitea-check"
+  },
+  {
+   "script": "developer/gitlab/gitlab-ai-context-check.sh",
+   "folder": "developer/gitlab",
+   "language": "bash",
+   "version": "1.1.0",
+   "date": "2026-12-20",
+   "commands": [
+    "check",
+    "hunt",
+    "mitigate",
+    "rollback"
+   ],
+   "changes_system": [
+    "mitigate",
+    "rollback"
+   ],
+   "cves": [],
+   "readme": "developer/gitlab/README.md#gitlab-ai-context"
+  },
+  {
+   "script": "developer/gitlab/gitlab-check.sh",
+   "folder": "developer/gitlab",
+   "language": "bash",
+   "version": "5.1.3",
+   "date": "2026-12-12",
+   "commands": [
+    "check"
+   ],
+   "changes_system": [],
+   "cves": [
+    "CVE-2026-14814",
+    "CVE-2026-15723",
+    "CVE-2026-16301",
+    "CVE-2026-81839",
+    "CVE-2026-92883",
+    "CVE-2026-96893",
+    "CVE-2026-97229",
+    "CVE-2026-110264",
+    "CVE-2026-112212"
+   ],
+   "readme": "developer/gitlab/README.md#gitlab-check"
+  },
+  {
+   "script": "developer/iterm2/iterm2-kitty-check.sh",
+   "folder": "developer/iterm2",
+   "language": "bash",
+   "version": "1.1.3",
+   "date": "2026-12-12",
+   "commands": [
+    "check",
+    "scan"
+   ],
+   "changes_system": [],
+   "cves": [],
+   "readme": "developer/iterm2/README.md#iterm2-kitty"
+  },
+  {
+   "script": "developer/jenkins/jenkins-check.sh",
+   "folder": "developer/jenkins",
+   "language": "bash",
+   "version": "1.1.4",
+   "date": "2026-12-25",
+   "commands": [
+    "check"
+   ],
+   "changes_system": [],
+   "cves": [
+    "CVE-2026-92122",
+    "CVE-2026-92141"
+   ],
+   "readme": "developer/jenkins/README.md#jenkins-check"
+  },
+  {
+   "script": "developer/jupyter/jupyter-check.sh",
+   "folder": "developer/jupyter",
+   "language": "bash",
+   "version": "1.1.4",
+   "date": "2026-12-25",
+   "commands": [
+    "check"
+   ],
+   "changes_system": [],
+   "cves": [
+    "CVE-2026-114135",
+    "CVE-2026-114140"
+   ],
+   "readme": "developer/jupyter/README.md#jupyter-check"
+  },
+  {
+   "script": "developer/laravel/laravel-tokenguard-check.sh",
+   "folder": "developer/laravel",
+   "language": "bash",
+   "version": "1.1.4",
+   "date": "2026-12-25",
+   "commands": [
+    "check",
+    "middleware"
+   ],
+   "changes_system": [],
+   "cves": [
+    "CVE-2026-114509"
+   ],
+   "readme": "developer/laravel/README.md#laravel-tokenguard-check"
+  },
+  {
+   "script": "developer/litellm/litellm-escalation-check.sh",
+   "folder": "developer/litellm",
+   "language": "bash",
+   "version": "1.1.4",
+   "date": "2026-12-25",
+   "commands": [
+    "check"
+   ],
+   "changes_system": [],
+   "cves": [
+    "CVE-2026-114612"
+   ],
+   "readme": "developer/litellm/README.md#litellm-proxy-admin-escalation"
+  },
+  {
+   "script": "developer/litellm/litellm-guardrail-check.sh",
+   "folder": "developer/litellm",
+   "language": "bash",
+   "version": "1.0.1",
+   "date": "2026-12-12",
+   "commands": [
+    "check",
+    "hunt"
+   ],
+   "changes_system": [],
+   "cves": [
+    "CVE-2026-40217"
+   ],
+   "readme": "developer/litellm/README.md#litellm-guardrail-check"
+  },
+  {
+   "script": "developer/litellm/litellm-oct2026-check.sh",
+   "folder": "developer/litellm",
+   "language": "bash",
+   "version": "1.1.2",
+   "date": "2026-12-12",
+   "commands": [
+    "check",
+    "hunt",
+    "quarantine"
+   ],
+   "changes_system": [
+    "quarantine"
+   ],
+   "cves": [],
+   "readme": "developer/litellm/README.md#litellm-11070-supply-chain-compromise"
+  },
+  {
+   "script": "developer/nextjs/nextjs-middleware-check.sh",
+   "folder": "developer/nextjs",
+   "language": "bash",
+   "version": "1.0.1",
+   "date": "2026-12-25",
+   "commands": [
+    "check",
+    "hunt",
+    "mitigate",
+    "rollback"
+   ],
+   "changes_system": [
+    "mitigate",
+    "rollback"
+   ],
+   "cves": [
+    "CVE-2025-29927"
+   ],
+   "readme": "developer/nextjs/README.md#nextjs-middleware-check"
+  },
+  {
+   "script": "developer/nextjs/nextjs-server-actions-check.sh",
+   "folder": "developer/nextjs",
+   "language": "bash",
+   "version": "1.4.4",
+   "date": "2026-12-25",
+   "commands": [
+    "check"
+   ],
+   "changes_system": [],
+   "cves": [
+    "CVE-2026-75604",
+    "CVE-2026-94482",
+    "CVE-2026-96889",
+    "CVE-2026-114111",
+    "CVE-2026-114112",
+    "CVE-2026-114113",
+    "CVE-2026-119346",
+    "CVE-2026-119347",
+    "CVE-2026-119348",
+    "CVE-2026-119349",
+    "CVE-2026-119350",
+    "CVE-2026-119351",
+    "CVE-2026-119790",
+    "CVE-2026-126187"
+   ],
+   "readme": "developer/nextjs/README.md#nextjs-server-actions-check"
+  },
+  {
+   "script": "developer/openapi/openapi-codegen-check.sh",
+   "folder": "developer/openapi",
+   "language": "bash",
+   "version": "1.1.3",
+   "date": "2026-12-25",
+   "commands": [
+    "check",
+    "scan"
+   ],
+   "changes_system": [],
+   "cves": [
+    "CVE-2026-108551"
+   ],
+   "readme": "developer/openapi/README.md#openapi-typescript-codegen-code-injection-check"
+  },
+  {
+   "script": "developer/optimizely/optimizely-optimjack-check.sh",
+   "folder": "developer/optimizely",
+   "language": "bash",
+   "version": "1.1.2",
+   "date": "2026-12-12",
+   "commands": [
+    "check",
+    "hunt",
+    "csp",
+    "rules"
+   ],
+   "changes_system": [
+    "csp"
+   ],
+   "cves": [
+    "CVE-2026-132224"
+   ],
+   "readme": "developer/optimizely/README.md#optimizely-optimjack"
+  },
+  {
+   "script": "developer/sagemaker/sagemaker-check.sh",
+   "folder": "developer/sagemaker",
+   "language": "bash",
+   "version": "1.1.3",
+   "date": "2026-12-25",
+   "commands": [
+    "check"
+   ],
+   "changes_system": [],
+   "cves": [
+    "CVE-2026-112408"
+   ],
+   "readme": "developer/sagemaker/README.md#sagemaker-check"
+  },
+  {
+   "script": "developer/sentry/sentry-nextjs-check.sh",
+   "folder": "developer/sentry",
+   "language": "bash",
+   "version": "1.1.4",
+   "date": "2026-12-25",
+   "commands": [
+    "check"
+   ],
+   "changes_system": [],
+   "cves": [
+    "CVE-2026-114139"
+   ],
+   "readme": "developer/sentry/README.md#sentry-nextjs-check"
+  },
+  {
+   "script": "developer/storybook/storybook-check.sh",
+   "folder": "developer/storybook",
+   "language": "bash",
+   "version": "1.1.4",
+   "date": "2026-12-25",
+   "commands": [
+    "check"
+   ],
+   "changes_system": [],
+   "cves": [
+    "CVE-2026-114126"
+   ],
+   "readme": "developer/storybook/README.md#storybook-check"
+  },
+  {
+   "script": "developer/vite/vite-dev-server-check.sh",
+   "folder": "developer/vite",
+   "language": "bash",
+   "version": "1.0.1",
+   "date": "2026-12-25",
+   "commands": [
+    "check",
+    "hunt",
+    "mitigate",
+    "rollback"
+   ],
+   "changes_system": [
+    "mitigate",
+    "rollback"
+   ],
+   "cves": [
+    "CVE-2026-140097"
+   ],
+   "readme": "developer/vite/README.md#vite-dev-server-check"
+  },
+  {
+   "script": "runtimes/java/java4shell-check.sh",
+   "folder": "runtimes/java",
+   "language": "bash",
+   "version": "1.1.2",
+   "date": "2026-12-12",
+   "commands": [
+    "check",
+    "mitigate",
+    "rollback"
+   ],
+   "changes_system": [
+    "mitigate",
+    "rollback"
+   ],
+   "cves": [
+    "CVE-2026-114938"
+   ],
+   "readme": "runtimes/java/README.md#java4shell"
+  },
+  {
+   "script": "runtimes/node/node-dec2026-check.sh",
+   "folder": "runtimes/node",
+   "language": "bash",
+   "version": "1.0.0",
+   "date": "2026-12-20",
+   "commands": [
+    "check",
+    "scan",
+    "guard",
+    "unguard",
+    "status",
+    "hunt"
+   ],
+   "changes_system": [
+    "guard",
+    "unguard"
+   ],
+   "cves": [
+    "CVE-2026-143945"
+   ],
+   "readme": "runtimes/node/README.md#node-dec2026-check"
+  },
+  {
+   "script": "runtimes/node/node-oct2026-mitigate.sh",
+   "folder": "runtimes/node",
+   "language": "bash",
+   "version": "1.1.2",
+   "date": "2026-12-12",
+   "commands": [
+    "check",
+    "scan",
+    "guard",
+    "unguard",
+    "status",
+    "hunt"
+   ],
+   "changes_system": [
+    "guard",
+    "unguard"
+   ],
+   "cves": [
+    "CVE-2026-106074",
+    "CVE-2026-111497"
+   ],
+   "readme": "runtimes/node/README.md#nodejs-october-2026-mitigation"
+  },
+  {
+   "script": "runtimes/php/php-dec2026-check.sh",
+   "folder": "runtimes/php",
+   "language": "bash",
+   "version": "1.0.0",
+   "date": "2026-12-20",
+   "commands": [
+    "check",
+    "hunt",
+    "mitigate",
+    "rollback",
+    "migrate-ppa",
+    "update"
+   ],
+   "changes_system": [
+    "mitigate",
+    "rollback",
+    "migrate-ppa",
+    "update"
+   ],
+   "cves": [
+    "CVE-2024-8928",
+    "CVE-2026-128988",
+    "CVE-2026-150185",
+    "CVE-2026-150387",
+    "CVE-2026-150630",
+    "CVE-2026-150690",
+    "CVE-2026-150691",
+    "CVE-2026-150728",
+    "CVE-2026-150739",
+    "CVE-2026-151055",
+    "CVE-2026-151056",
+    "CVE-2026-151070",
+    "CVE-2026-151083",
+    "CVE-2026-151112",
+    "CVE-2026-151113"
+   ],
+   "readme": "runtimes/php/README.md#php-dec2026-check"
+  },
+  {
+   "script": "runtimes/php/php-session-audit.sh",
+   "folder": "runtimes/php",
+   "language": "bash",
+   "version": "1.4.2",
+   "date": "2026-12-12",
+   "commands": [
+    "full"
+   ],
+   "changes_system": [],
+   "cves": [
+    "CVE-2026-115560",
+    "CVE-2026-129289"
+   ],
+   "readme": "runtimes/php/README.md#php-session-audit-cve-2026-115560"
+  },
+  {
+   "script": "runtimes/php/php2shell-cpanel-mitigate.sh",
+   "folder": "runtimes/php",
+   "language": "bash",
+   "version": "1.2.2",
+   "date": "2026-12-12",
+   "commands": [
+    "check",
+    "apply",
+    "status",
+    "restore",
+    "cleanup"
+   ],
+   "changes_system": [
+    "apply",
+    "restore",
+    "cleanup"
+   ],
+   "cves": [
+    "CVE-2026-109618",
+    "CVE-2026-109619",
+    "CVE-2026-115560",
+    "CVE-2026-126714"
+   ],
+   "readme": "runtimes/php/README.md"
+  },
+  {
+   "script": "runtimes/php/php2shell-mitigate.sh",
+   "folder": "runtimes/php",
+   "language": "bash",
+   "version": "5.5.3",
+   "date": "2026-12-12",
+   "commands": [
+    "check",
+    "apply",
+    "enforce",
+    "complain",
+    "status",
+    "cleanup",
+    "remove",
+    "hunt"
+   ],
+   "changes_system": [
+    "apply",
+    "enforce",
+    "complain",
+    "cleanup",
+    "remove"
+   ],
+   "cves": [
+    "CVE-2026-109618",
+    "CVE-2026-109619",
+    "CVE-2026-115560",
+    "CVE-2026-126714"
+   ],
+   "readme": "runtimes/php/README.md#php-session-audit-cve-2026-115560"
+  },
+  {
+   "script": "runtimes/php/php2shell-watch.sh",
+   "folder": "runtimes/php",
+   "language": "bash",
+   "version": "1.4.6",
+   "date": "2026-12-12",
+   "commands": [],
+   "changes_system": [],
+   "cves": [
+    "CVE-2026-109618",
+    "CVE-2026-109619"
+   ],
+   "readme": "runtimes/php/README.md"
+  },
+  {
+   "script": "runtimes/php/edge/php2shell-edge-test.sh",
+   "folder": "runtimes/php/edge",
+   "language": "bash",
+   "version": "1.1.2",
+   "date": "2026-12-12",
+   "commands": [],
+   "changes_system": [],
+   "cves": [
+    "CVE-2026-109618",
+    "CVE-2026-109619"
+   ],
+   "readme": "runtimes/php/edge/README.md"
+  },
+  {
+   "script": "runtimes/python/orjson-check.sh",
+   "folder": "runtimes/python",
+   "language": "bash",
+   "version": "1.0.0",
+   "date": "2026-12-14",
+   "commands": [
+    "check",
+    "mitigate",
+    "rollback",
+    "update-ha"
+   ],
+   "changes_system": [
+    "mitigate",
+    "rollback",
+    "update-ha"
+   ],
+   "cves": [
+    "CVE-2026-111182",
+    "CVE-2026-111186",
+    "CVE-2026-111189",
+    "CVE-2026-120505",
+    "CVE-2026-120506"
+   ],
+   "readme": "runtimes/python/README.md#orjson-check"
+  },
+  {
+   "script": "runtimes/ruby/ruby-regexp-oct2026-check.sh",
+   "folder": "runtimes/ruby",
+   "language": "bash",
+   "version": "2.1.2",
+   "date": "2026-12-12",
+   "commands": [
+    "check",
+    "scan",
+    "hunt"
+   ],
+   "changes_system": [],
+   "cves": [
+    "CVE-2026-89078",
+    "CVE-2026-93577",
+    "CVE-2026-97229",
+    "CVE-2026-110264",
+    "CVE-2026-132825"
+   ],
+   "readme": "runtimes/ruby/README.md"
+  },
+  {
+   "script": "servers/apache/apache-mod-http2-check.sh",
+   "folder": "servers/apache",
+   "language": "bash",
+   "version": "1.4.0",
+   "date": "2026-12-14",
+   "commands": [
+    "check",
+    "hunt",
+    "rules"
+   ],
+   "changes_system": [],
+   "cves": [
+    "CVE-2026-119618",
+    "CVE-2026-130807",
+    "CVE-2026-137827"
+   ],
+   "readme": "servers/apache/README.md#mod-http2"
+  },
+  {
+   "script": "servers/apache/apache-rewrite-check.sh",
+   "folder": "servers/apache",
+   "language": "bash",
+   "version": "1.0.1",
+   "date": "2026-12-25",
+   "commands": [
+    "check",
+    "hunt",
+    "mitigate",
+    "rollback"
+   ],
+   "changes_system": [
+    "mitigate",
+    "rollback"
+   ],
+   "cves": [
+    "CVE-2024-38474"
+   ],
+   "readme": "servers/apache/README.md#apache-rewrite-check"
+  },
+  {
+   "script": "servers/bind/bind-check.sh",
+   "folder": "servers/bind",
+   "language": "bash",
+   "version": "1.1.5",
+   "date": "2026-12-25",
+   "commands": [
+    "check"
+   ],
+   "changes_system": [],
+   "cves": [
+    "CVE-2026-94300"
+   ],
+   "readme": "servers/bind/README.md#bind-check"
+  },
+  {
+   "script": "servers/couchdb/couchdb-check.sh",
+   "folder": "servers/couchdb",
+   "language": "bash",
+   "version": "1.1.4",
+   "date": "2026-12-25",
+   "commands": [
+    "check"
+   ],
+   "changes_system": [],
+   "cves": [
+    "CVE-2026-86471"
+   ],
+   "readme": "servers/couchdb/README.md#couchdb-check"
+  },
+  {
+   "script": "servers/exchange/exchange-owa-xss-check.ps1",
+   "folder": "servers/exchange",
+   "language": "PowerShell",
+   "version": "1.0.1",
+   "date": "2026-12-12",
+   "commands": [
+    "check",
+    "mitigate",
+    "rollback"
+   ],
+   "changes_system": [
+    "mitigate",
+    "rollback"
+   ],
+   "cves": [
+    "CVE-2026-42897",
+    "CVE-2026-145693"
+   ],
+   "readme": "servers/exchange/README.md#exchange-owa-xss"
+  },
+  {
+   "script": "servers/external-secrets/eso-token-leak-check.sh",
+   "folder": "servers/external-secrets",
+   "language": "bash",
+   "version": "1.0.1",
+   "date": "2026-12-26",
+   "commands": [
+    "check",
+    "hunt",
+    "mitigate",
+    "rollback"
+   ],
+   "changes_system": [
+    "mitigate",
+    "rollback"
+   ],
+   "cves": [
+    "CVE-2026-130877",
+    "CVE-2026-133354"
+   ],
+   "readme": "servers/external-secrets/README.md#eso-token-leak-check"
+  },
+  {
+   "script": "servers/grafana/grafana-check.sh",
+   "folder": "servers/grafana",
+   "language": "bash",
+   "version": "1.0.0",
+   "date": "2026-12-20",
+   "commands": [
+    "check",
+    "hunt",
+    "mitigate",
+    "rollback"
+   ],
+   "changes_system": [
+    "mitigate",
+    "rollback"
+   ],
+   "cves": [
+    "CVE-2025-4123"
+   ],
+   "readme": "servers/grafana/README.md#grafana-check"
+  },
+  {
+   "script": "servers/haproxy/haproxy-check.sh",
+   "folder": "servers/haproxy",
+   "language": "bash",
+   "version": "1.1.3",
+   "date": "2026-12-25",
+   "commands": [
+    "check",
+    "mitigate",
+    "rollback"
+   ],
+   "changes_system": [
+    "mitigate",
+    "rollback"
+   ],
+   "cves": [
+    "CVE-2026-110353"
+   ],
+   "readme": "servers/haproxy/README.md#haproxy-http2-ping-check"
+  },
+  {
+   "script": "servers/iis/iis-path-bypass-check.ps1",
+   "folder": "servers/iis",
+   "language": "PowerShell",
+   "version": "1.0.1",
+   "date": "2026-12-12",
+   "commands": [
+    "check",
+    "hunt"
+   ],
+   "changes_system": [],
+   "cves": [
+    "CVE-2026-105519",
+    "CVE-2026-142748"
+   ],
+   "readme": "servers/iis/README.md#iis-path-bypass"
+  },
+  {
+   "script": "servers/iis/iis2bleed-check.ps1",
+   "folder": "servers/iis",
+   "language": "PowerShell",
+   "version": "1.0.3",
+   "date": "2026-12-20",
+   "commands": [
+    "check",
+    "hunt",
+    "mitigate",
+    "rollback"
+   ],
+   "changes_system": [
+    "mitigate",
+    "rollback"
+   ],
+   "cves": [
+    "CVE-2026-145705"
+   ],
+   "readme": "servers/iis/README.md#iis2bleed"
+  },
+  {
+   "script": "servers/iis/nemesiis-check.ps1",
+   "folder": "servers/iis",
+   "language": "PowerShell",
+   "version": "1.2.0",
+   "date": "2026-12-20",
+   "commands": [
+    "check",
+    "hunt",
+    "mitigate",
+    "rollback"
+   ],
+   "changes_system": [
+    "mitigate",
+    "rollback"
+   ],
+   "cves": [
+    "CVE-2026-142748"
+   ],
+   "readme": "servers/iis/README.md#nemesiis"
+  },
+  {
+   "script": "servers/incus/incus-check.sh",
+   "folder": "servers/incus",
+   "language": "bash",
+   "version": "1.1.3",
+   "date": "2026-12-12",
+   "commands": [
+    "check"
+   ],
+   "changes_system": [],
+   "cves": [
+    "CVE-2026-115372",
+    "CVE-2026-115375",
+    "CVE-2026-115377"
+   ],
+   "readme": "servers/incus/README.md#incus-check"
+  },
+  {
+   "script": "servers/mysql/mysql-client-check.sh",
+   "folder": "servers/mysql",
+   "language": "bash",
+   "version": "1.4.3",
+   "date": "2026-12-12",
+   "commands": [
+    "check",
+    "rules"
+   ],
+   "changes_system": [],
+   "cves": [
+    "CVE-2026-114952"
+   ],
+   "readme": "servers/mysql/README.md#client-programs"
+  },
+  {
+   "script": "servers/n-central/ncentral-legacyapi-check.sh",
+   "folder": "servers/n-central",
+   "language": "bash",
+   "version": "1.1.3",
+   "date": "2026-12-25",
+   "commands": [
+    "check",
+    "hunt"
+   ],
+   "changes_system": [],
+   "cves": [
+    "CVE-2026-90436"
+   ],
+   "readme": "servers/n-central/README.md#ncentral-legacyapi"
+  },
+  {
+   "script": "servers/nginx/nginx-oct2026-check.sh",
+   "folder": "servers/nginx",
+   "language": "bash",
+   "version": "1.1.2",
+   "date": "2026-12-12",
+   "commands": [
+    "check",
+    "hunt",
+    "mitigate",
+    "rollback"
+   ],
+   "changes_system": [
+    "mitigate",
+    "rollback"
+   ],
+   "cves": [
+    "CVE-2026-15176",
+    "CVE-2026-42533",
+    "CVE-2026-93479",
+    "CVE-2026-95101",
+    "CVE-2026-97205",
+    "CVE-2026-97629",
+    "CVE-2026-101019",
+    "CVE-2026-101025"
+   ],
+   "readme": "servers/nginx/README.md#nginx-october-2026-check"
+  },
+  {
+   "script": "servers/nginx/nginx2root-check.sh",
+   "folder": "servers/nginx",
+   "language": "bash",
+   "version": "1.2.3",
+   "date": "2026-12-12",
+   "commands": [
+    "check",
+    "hunt",
+    "rules",
+    "mitigate",
+    "rollback"
+   ],
+   "changes_system": [
+    "mitigate",
+    "rollback"
+   ],
+   "cves": [
+    "CVE-2026-64564",
+    "CVE-2026-113425",
+    "CVE-2026-118899",
+    "CVE-2026-120967",
+    "CVE-2026-120993",
+    "CVE-2026-121810",
+    "CVE-2026-123007",
+    "CVE-2026-123633",
+    "CVE-2026-123634",
+    "CVE-2026-123640",
+    "CVE-2026-125283"
+   ],
+   "readme": "servers/nginx/README.md#nginx2root"
+  },
+  {
+   "script": "servers/nginx-ui/nginx-ui-check.sh",
+   "folder": "servers/nginx-ui",
+   "language": "bash",
+   "version": "2.1.4",
+   "date": "2026-12-25",
+   "commands": [
+    "check",
+    "hunt"
+   ],
+   "changes_system": [],
+   "cves": [
+    "CVE-2026-84316",
+    "CVE-2026-84317",
+    "CVE-2026-84318",
+    "CVE-2026-84319"
+   ],
+   "readme": "servers/nginx-ui/README.md#nginx-ui-check"
+  },
+  {
+   "script": "servers/paloalto/panos-saml-check.sh",
+   "folder": "servers/paloalto",
+   "language": "bash",
+   "version": "1.0.0",
+   "date": "2026-12-14",
+   "commands": [
+    "check",
+    "plan",
+    "fix"
+   ],
+   "changes_system": [
+    "fix"
+   ],
+   "cves": [
+    "CVE-2026-0342",
+    "CVE-2026-0343"
+   ],
+   "readme": "servers/paloalto/README.md#panos-saml-check"
+  },
+  {
+   "script": "servers/papercut/papercut-ngmf-check.ps1",
+   "folder": "servers/papercut",
+   "language": "PowerShell",
+   "version": "1.0.0",
+   "date": "2026-12-25",
+   "commands": [
+    "check",
+    "hunt",
+    "mitigate",
+    "rollback"
+   ],
+   "changes_system": [
+    "mitigate",
+    "rollback"
+   ],
+   "cves": [],
+   "readme": "servers/papercut/README.md#papercut-ngmf-check"
+  },
+  {
+   "script": "servers/papercut/papercut-ngmf-check.sh",
+   "folder": "servers/papercut",
+   "language": "bash",
+   "version": "1.0.1",
+   "date": "2026-12-25",
+   "commands": [
+    "check",
+    "hunt",
+    "mitigate",
+    "rollback"
+   ],
+   "changes_system": [
+    "mitigate",
+    "rollback"
+   ],
+   "cves": [],
+   "readme": "servers/papercut/README.md#papercut-ngmf-check"
+  },
+  {
+   "script": "servers/pulsar/pulsar-check.sh",
+   "folder": "servers/pulsar",
+   "language": "bash",
+   "version": "1.1.4",
+   "date": "2026-12-25",
+   "commands": [
+    "check"
+   ],
+   "changes_system": [],
+   "cves": [
+    "CVE-2026-105869",
+    "CVE-2026-105942",
+    "CVE-2026-105944"
+   ],
+   "readme": "servers/pulsar/README.md#pulsar-check"
+  },
+  {
+   "script": "servers/puppet/puppet-server-check.sh",
+   "folder": "servers/puppet",
+   "language": "bash",
+   "version": "1.0.3",
+   "date": "2026-12-12",
+   "commands": [
+    "check",
+    "hunt"
+   ],
+   "changes_system": [],
+   "cves": [
+    "CVE-2026-115731",
+    "CVE-2026-115732"
+   ],
+   "readme": "servers/puppet/README.md#puppet-server-check"
+  },
+  {
+   "script": "servers/rsyslog/rsyslog-dynafile-audit.sh",
+   "folder": "servers/rsyslog",
+   "language": "bash",
+   "version": "1.1.3",
+   "date": "2026-12-12",
+   "commands": [
+    "audit",
+    "mitigate",
+    "rollback"
+   ],
+   "changes_system": [
+    "mitigate",
+    "rollback"
+   ],
+   "cves": [
+    "CVE-2026-92709"
+   ],
+   "readme": "servers/rsyslog/README.md#rsyslog-dynafile-audit"
+  },
+  {
+   "script": "servers/samba/samba-svcctl-check.sh",
+   "folder": "servers/samba",
+   "language": "bash",
+   "version": "1.0.0",
+   "date": "2026-12-26",
+   "commands": [
+    "check",
+    "hunt",
+    "mitigate",
+    "rollback"
+   ],
+   "changes_system": [
+    "mitigate",
+    "rollback"
+   ],
+   "cves": [
+    "CVE-2026-125632",
+    "CVE-2026-135113",
+    "CVE-2026-151236"
+   ],
+   "readme": "servers/samba/README.md#samba-svcctl-check"
+  },
+  {
+   "script": "servers/tomcat/tomcat-oct2026-check.sh",
+   "folder": "servers/tomcat",
+   "language": "bash",
+   "version": "1.2.1",
+   "date": "2026-12-25",
+   "commands": [
+    "check",
+    "mitigate",
+    "rollback"
+   ],
+   "changes_system": [
+    "mitigate",
+    "rollback"
+   ],
+   "cves": [
+    "CVE-2023-45648",
+    "CVE-2026-101356",
+    "CVE-2026-103119"
+   ],
+   "readme": "servers/tomcat/README.md#apache-tomcat-october-2026-check"
+  },
+  {
+   "script": "servers/trafficserver/trafficserver-check.sh",
+   "folder": "servers/trafficserver",
+   "language": "bash",
+   "version": "1.1.4",
+   "date": "2026-12-25",
+   "commands": [
+    "check"
+   ],
+   "changes_system": [],
+   "cves": [
+    "CVE-2026-111811",
+    "CVE-2026-111813"
+   ],
+   "readme": "servers/trafficserver/README.md#trafficserver-check"
+  },
+  {
+   "script": "servers/vmware/vcenter-dirsvc-check.sh",
+   "folder": "servers/vmware",
+   "language": "bash",
+   "version": "1.1.2",
+   "date": "2026-12-12",
+   "commands": [
+    "check",
+    "hunt",
+    "mitigate",
+    "rollback"
+   ],
+   "changes_system": [
+    "mitigate",
+    "rollback"
+   ],
+   "cves": [
+    "CVE-2026-123890"
+   ],
+   "readme": "servers/vmware/README.md#vcenter-dirsvc"
+  },
+  {
+   "script": "servers/vsftpd/vsftpd-ftps-ticket-check.sh",
+   "folder": "servers/vsftpd",
+   "language": "bash",
+   "version": "1.2.2",
+   "date": "2026-12-12",
+   "commands": [
+    "check",
+    "mitigate",
+    "harden",
+    "rollback"
+   ],
+   "changes_system": [
+    "mitigate",
+    "harden",
+    "rollback"
+   ],
+   "cves": [
+    "CVE-2025-14242",
+    "CVE-2026-119568"
+   ],
+   "readme": "servers/vsftpd/README.md#vsftpd-ftps-data-channel-hijack"
+  },
+  {
+   "script": "system/anacron/anacron-backdoor-check.sh",
+   "folder": "system/anacron",
+   "language": "bash",
+   "version": "1.1.0",
+   "date": "2026-12-26",
+   "commands": [
+    "check",
+    "hunt",
+    "mitigate",
+    "rollback"
+   ],
+   "changes_system": [
+    "mitigate",
+    "rollback"
+   ],
+   "cves": [
+    "CVE-2026-159651"
+   ],
+   "readme": "system/anacron/README.md#anacron-backdoor-check"
+  },
+  {
+   "script": "system/apt/apt-nov2026-check.sh",
+   "folder": "system/apt",
+   "language": "bash",
+   "version": "1.1.3",
+   "date": "2026-12-12",
+   "commands": [
+    "check",
+    "hunt",
+    "mitigate",
+    "rollback"
+   ],
+   "changes_system": [
+    "mitigate",
+    "rollback"
+   ],
+   "cves": [
+    "CVE-2026-109518"
+   ],
+   "readme": "system/apt/README.md#apt-nov2026-check"
+  },
+  {
+   "script": "system/brotli/brotli-oct2026-check.sh",
+   "folder": "system/brotli",
+   "language": "bash",
+   "version": "1.4.3",
+   "date": "2026-12-12",
+   "commands": [
+    "check",
+    "hunt"
+   ],
+   "changes_system": [],
+   "cves": [
+    "CVE-2026-111497"
+   ],
+   "readme": "system/brotli/README.md#cve-2026-111497-is-not-only-a-nodejs-bug"
+  },
+  {
+   "script": "system/curl/curl-oct2026-check.sh",
+   "folder": "system/curl",
+   "language": "bash",
+   "version": "1.2.0",
+   "date": "2026-12-20",
+   "commands": [
+    "check",
+    "hunt"
+   ],
+   "changes_system": [],
+   "cves": [
+    "CVE-2026-92392",
+    "CVE-2026-115528"
+   ],
+   "readme": "system/curl/README.md#curl-http2-upload-use-after-free-check"
+  },
+  {
+   "script": "system/dropbear/dropbear-ecdsa-check.sh",
+   "folder": "system/dropbear",
+   "language": "bash",
+   "version": "1.0.0",
+   "date": "2026-12-14",
+   "commands": [
+    "check",
+    "mitigate",
+    "rollback",
+    "update",
+    "rotate"
+   ],
+   "changes_system": [
+    "mitigate",
+    "rollback",
+    "update",
+    "rotate"
+   ],
+   "cves": [
+    "CVE-2026-146431"
+   ],
+   "readme": "system/dropbear/README.md#dropbear-ecdsa-check"
+  },
+  {
+   "script": "system/exiftool/exiftool-check.sh",
+   "folder": "system/exiftool",
+   "language": "bash",
+   "version": "1.0.1",
+   "date": "2026-12-25",
+   "commands": [
+    "check",
+    "hunt",
+    "mitigate",
+    "rollback"
+   ],
+   "changes_system": [
+    "mitigate",
+    "rollback"
+   ],
+   "cves": [
+    "CVE-2026-151084"
+   ],
+   "readme": "system/exiftool/README.md#exiftool-check"
+  },
+  {
+   "script": "system/expat/expat-check.sh",
+   "folder": "system/expat",
+   "language": "bash",
+   "version": "1.2.4",
+   "date": "2026-12-25",
+   "commands": [
+    "check",
+    "deep"
+   ],
+   "changes_system": [],
+   "cves": [
+    "CVE-2026-113351",
+    "CVE-2026-115506",
+    "CVE-2026-117610",
+    "CVE-2026-118370"
+   ],
+   "readme": "system/expat/README.md#libexpat-billion-laughs-check"
+  },
+  {
+   "script": "system/ghostscript/ghostscript-upload2shell-check.sh",
+   "folder": "system/ghostscript",
+   "language": "bash",
+   "version": "1.6.2",
+   "date": "2026-12-12",
+   "commands": [
+    "check",
+    "hunt",
+    "rules"
+   ],
+   "changes_system": [],
+   "cves": [
+    "CVE-2026-65640",
+    "CVE-2026-112900",
+    "CVE-2026-114727",
+    "CVE-2026-125396"
+   ],
+   "readme": "system/ghostscript/README.md#upload2shell"
+  },
+  {
+   "script": "system/heif/libheif-oct2026-check.sh",
+   "folder": "system/heif",
+   "language": "bash",
+   "version": "1.2.2",
+   "date": "2026-12-12",
+   "commands": [
+    "check",
+    "policy",
+    "harden",
+    "unharden",
+    "hunt",
+    "mw-harden",
+    "mw-unharden"
+   ],
+   "changes_system": [
+    "harden",
+    "unharden",
+    "mw-harden",
+    "mw-unharden"
+   ],
+   "cves": [],
+   "readme": "system/heif/README.md#libheif-heifavif-decoder-check"
+  },
+  {
+   "script": "system/linux-kernel/linux-kernel-check.sh",
+   "folder": "system/linux-kernel",
+   "language": "bash",
+   "version": "2.1.3",
+   "date": "2026-12-12",
+   "commands": [
+    "check"
+   ],
+   "changes_system": [],
+   "cves": [
+    "CVE-2026-53266"
+   ],
+   "readme": "system/linux-kernel/README.md#linux-kernel-check"
+  },
+  {
+   "script": "system/linux-kernel/linux-kernel-conntrack-ipv6-check.sh",
+   "folder": "system/linux-kernel",
+   "language": "bash",
+   "version": "1.2.0",
+   "date": "2026-12-20",
+   "commands": [
+    "check",
+    "mitigate",
+    "rollback"
+   ],
+   "changes_system": [
+    "mitigate",
+    "rollback"
+   ],
+   "cves": [
+    "CVE-2026-139281"
+   ],
+   "readme": "system/linux-kernel/README.md#linux-kernel-conntrack-ipv6-check"
+  },
+  {
+   "script": "system/linux-kernel/linux-kernel-dirtywrap-check.sh",
+   "folder": "system/linux-kernel",
+   "language": "bash",
+   "version": "1.1.0",
+   "date": "2026-12-26",
+   "commands": [
+    "check",
+    "hunt",
+    "mitigate",
+    "rollback"
+   ],
+   "changes_system": [
+    "mitigate",
+    "rollback"
+   ],
+   "cves": [
+    "CVE-2026-145930"
+   ],
+   "readme": "system/linux-kernel/README.md#linux-kernel-dirtywrap-check"
+  },
+  {
+   "script": "system/linux-kernel/linux-kernel-ireq-opt-check.sh",
+   "folder": "system/linux-kernel",
+   "language": "bash",
+   "version": "1.1.2",
+   "date": "2026-12-12",
+   "commands": [
+    "check",
+    "verify",
+    "hunt",
+    "mitigate",
+    "rollback"
+   ],
+   "changes_system": [
+    "mitigate",
+    "rollback"
+   ],
+   "cves": [
+    "CVE-2026-98432"
+   ],
+   "readme": "system/linux-kernel/README.md#linux-kernel-ireq-opt-check"
+  },
+  {
+   "script": "system/linux-kernel/linux-kernel-kvm-escape-check.sh",
+   "folder": "system/linux-kernel",
+   "language": "bash",
+   "version": "1.1.2",
+   "date": "2026-12-12",
+   "commands": [
+    "check",
+    "mitigate",
+    "rollback",
+    "rules"
+   ],
+   "changes_system": [
+    "mitigate",
+    "rollback"
+   ],
+   "cves": [
+    "CVE-2026-99312"
+   ],
+   "readme": "system/linux-kernel/README.md#linux-kernel-kvm-escape-check"
+  },
+  {
+   "script": "system/linux-kernel/linux-kernel-lpe-check.sh",
+   "folder": "system/linux-kernel",
+   "language": "bash",
+   "version": "1.1.3",
+   "date": "2026-12-12",
+   "commands": [
+    "check",
+    "mitigate",
+    "rollback"
+   ],
+   "changes_system": [
+    "mitigate",
+    "rollback"
+   ],
+   "cves": [
+    "CVE-2026-68121",
+    "CVE-2026-74469",
+    "CVE-2026-80844",
+    "CVE-2026-81000"
+   ],
+   "readme": "system/linux-kernel/README.md#linux-kernel-lpe-check"
+  },
+  {
+   "script": "system/linux-kernel/linux-kernel-module-block.sh",
+   "folder": "system/linux-kernel",
+   "language": "bash",
+   "version": "1.3.0",
+   "date": "2026-12-20",
+   "commands": [
+    "list",
+    "check",
+    "block",
+    "status",
+    "rollback"
+   ],
+   "changes_system": [
+    "block",
+    "rollback"
+   ],
+   "cves": [],
+   "readme": "system/linux-kernel/README.md#linux-kernel-module-block"
+  },
+  {
+   "script": "system/linux-kernel/linux-kernel-nfs2root-check.sh",
+   "folder": "system/linux-kernel",
+   "language": "bash",
+   "version": "1.2.0",
+   "date": "2026-12-20",
+   "commands": [
+    "check",
+    "hunt",
+    "mitigate",
+    "rollback"
+   ],
+   "changes_system": [
+    "mitigate",
+    "rollback"
+   ],
+   "cves": [
+    "CVE-2026-99362"
+   ],
+   "readme": "system/linux-kernel/README.md#linux-kernel-nfs2root-check"
+  },
+  {
+   "script": "system/linux-kernel/linux-kernel-noisytcp-check.sh",
+   "folder": "system/linux-kernel",
+   "language": "bash",
+   "version": "1.0.5",
+   "date": "2026-12-12",
+   "commands": [
+    "check",
+    "hunt",
+    "mitigate",
+    "rollback"
+   ],
+   "changes_system": [
+    "mitigate",
+    "rollback"
+   ],
+   "cves": [
+    "CVE-2026-99288",
+    "CVE-2026-99676"
+   ],
+   "readme": "system/linux-kernel/README.md#linux-kernel-noisytcp-check"
+  },
+  {
+   "script": "system/linux-kernel/linux-kernel-tcp-hijack-check.sh",
+   "folder": "system/linux-kernel",
+   "language": "bash",
+   "version": "1.2.0",
+   "date": "2026-12-26",
+   "commands": [
+    "check",
+    "hunt"
+   ],
+   "changes_system": [],
+   "cves": [
+    "CVE-2026-143532"
+   ],
+   "readme": "system/linux-kernel/README.md#linux-kernel-tcp-hijack-check"
+  },
+  {
+   "script": "system/mediatek-wifi/mt-wifi-check.sh",
+   "folder": "system/mediatek-wifi",
+   "language": "bash",
+   "version": "1.0.0",
+   "date": "2026-12-14",
+   "commands": [
+    "check",
+    "mitigate",
+    "rollback"
+   ],
+   "changes_system": [
+    "mitigate",
+    "rollback"
+   ],
+   "cves": [
+    "CVE-2023-32831",
+    "CVE-2024-20137",
+    "CVE-2025-20674"
+   ],
+   "readme": "system/mediatek-wifi/README.md#mt-wifi-check"
+  },
+  {
+   "script": "system/openssh/ssh-pq-kex-check.sh",
+   "folder": "system/openssh",
+   "language": "bash",
+   "version": "2.2.2",
+   "date": "2026-12-12",
+   "commands": [
+    "check",
+    "test",
+    "apply",
+    "rollback"
+   ],
+   "changes_system": [
+    "apply",
+    "rollback"
+   ],
+   "cves": [],
+   "readme": "system/openssh/README.md#ssh-pq-kex-check"
+  },
+  {
+   "script": "system/openssh-musl/openssh-musl-check.sh",
+   "folder": "system/openssh-musl",
+   "language": "bash",
+   "version": "1.1.2",
+   "date": "2026-12-12",
+   "commands": [
+    "check",
+    "hunt",
+    "mitigate",
+    "rollback"
+   ],
+   "changes_system": [
+    "mitigate",
+    "rollback"
+   ],
+   "cves": [
+    "CVE-2026-123158"
+   ],
+   "readme": "system/openssh-musl/README.md#openssh-musl-password-bypass"
+  },
+  {
+   "script": "system/openssl/openssl-check.sh",
+   "folder": "system/openssl",
+   "language": "bash",
+   "version": "1.1.3",
+   "date": "2026-12-12",
+   "commands": [
+    "check"
+   ],
+   "changes_system": [],
+   "cves": [
+    "CVE-2026-84782"
+   ],
+   "readme": "system/openssl/README.md#openssl-check"
+  },
+  {
+   "script": "system/pam-mysql/pam-mysql-check.sh",
+   "folder": "system/pam-mysql",
+   "language": "bash",
+   "version": "1.1.3",
+   "date": "2026-12-12",
+   "commands": [
+    "check",
+    "hunt"
+   ],
+   "changes_system": [],
+   "cves": [
+    "CVE-2026-124749"
+   ],
+   "readme": "system/pam-mysql/README.md#pam-mysql"
+  },
+  {
+   "script": "system/pillow/pillow-oct2026-check.sh",
+   "folder": "system/pillow",
+   "language": "bash",
+   "version": "1.2.3",
+   "date": "2026-12-25",
+   "commands": [
+    "check"
+   ],
+   "changes_system": [],
+   "cves": [
+    "CVE-2026-96639",
+    "CVE-2026-112393",
+    "CVE-2026-112398",
+    "CVE-2026-112403",
+    "CVE-2026-112900"
+   ],
+   "readme": "system/pillow/README.md#pillow-13-security-release-check"
+  },
+  {
+   "script": "system/pki/emudhra-macos-mitigate.sh",
+   "folder": "system/pki",
+   "language": "bash",
+   "version": "1.1.2",
+   "date": "2026-12-12",
+   "commands": [
+    "check",
+    "apply",
+    "rollback"
+   ],
+   "changes_system": [
+    "apply",
+    "rollback"
+   ],
+   "cves": [],
+   "readme": "system/pki/README.md#emudhra-on-macos"
+  },
+  {
+   "script": "system/pki/emudhra-mitigate.sh",
+   "folder": "system/pki",
+   "language": "bash",
+   "version": "1.2.2",
+   "date": "2026-12-12",
+   "commands": [
+    "check",
+    "apply",
+    "status",
+    "restore",
+    "cleanup"
+   ],
+   "changes_system": [
+    "apply",
+    "restore",
+    "cleanup"
+   ],
+   "cves": [],
+   "readme": "system/pki/README.md"
+  },
+  {
+   "script": "system/post-quantum/pq-readiness.sh",
+   "folder": "system/post-quantum",
+   "language": "bash",
+   "version": "1.14.0",
+   "date": "2026-12-26",
+   "commands": [
+    "check",
+    "plan",
+    "guidance",
+    "apply",
+    "rollback"
+   ],
+   "changes_system": [
+    "apply",
+    "rollback"
+   ],
+   "cves": [
+    "CVE-2026-2673"
+   ],
+   "readme": "system/post-quantum/README.md#pq-readiness"
+  },
+  {
+   "script": "threats/agentic-attacks/agentic-attack-check.sh",
+   "folder": "threats/agentic-attacks",
+   "language": "bash",
+   "version": "2.2.1",
+   "date": "2026-12-12",
+   "commands": [
+    "check",
+    "hunt",
+    "list",
+    "export"
+   ],
+   "changes_system": [],
+   "cves": [],
+   "readme": "threats/agentic-attacks/README.md#agentic-attacks"
+  },
+  {
+   "script": "threats/github-fake-fixes/fake-fix-check.ps1",
+   "folder": "threats/github-fake-fixes",
+   "language": "PowerShell",
+   "version": "1.0.0",
+   "date": "2026-12-20",
+   "commands": [
+    "hunt",
+    "check",
+    "mitigate",
+    "rollback"
+   ],
+   "changes_system": [
+    "mitigate",
+    "rollback"
+   ],
+   "cves": [],
+   "readme": "threats/github-fake-fixes/README.md#fake-fix-check"
+  },
+  {
+   "script": "threats/github-fake-fixes/fake-fix-check.sh",
+   "folder": "threats/github-fake-fixes",
+   "language": "bash",
+   "version": "1.0.0",
+   "date": "2026-12-20",
+   "commands": [
+    "hunt",
+    "check",
+    "scan-repo",
+    "mitigate",
+    "rollback"
+   ],
+   "changes_system": [
+    "mitigate",
+    "rollback"
+   ],
+   "cves": [],
+   "readme": "threats/github-fake-fixes/README.md#fake-fix-check"
+  },
+  {
+   "script": "web-apps/acronis/acronis-cpanel-plugin-check.sh",
+   "folder": "web-apps/acronis",
+   "language": "bash",
+   "version": "1.1.0",
+   "date": "2026-12-20",
+   "commands": [
+    "check",
+    "hunt",
+    "mitigate",
+    "rollback"
+   ],
+   "changes_system": [
+    "mitigate",
+    "rollback"
+   ],
+   "cves": [
+    "CVE-2026-87886",
+    "CVE-2026-87887",
+    "CVE-2026-152070",
+    "CVE-2026-152072",
+    "CVE-2026-152074",
+    "CVE-2026-152075",
+    "CVE-2026-152078",
+    "CVE-2026-152079"
+   ],
+   "readme": "web-apps/acronis/README.md#acronis-cpanel-plugin-check"
+  },
+  {
+   "script": "web-apps/apache-roller/apache-roller-xmlrpc-check.sh",
+   "folder": "web-apps/apache-roller",
+   "language": "bash",
+   "version": "1.8.2",
+   "date": "2026-12-12",
+   "commands": [
+    "check",
+    "hunt",
+    "rules"
+   ],
+   "changes_system": [],
+   "cves": [
+    "CVE-2026-82384",
+    "CVE-2026-123374",
+    "CVE-2026-129448"
+   ],
+   "readme": "web-apps/apache-roller/README.md#xmlrpc"
+  },
+  {
+   "script": "web-apps/apereo-cas/apereo-cas-check.sh",
+   "folder": "web-apps/apereo-cas",
+   "language": "bash",
+   "version": "1.1.1",
+   "date": "2026-12-25",
+   "commands": [
+    "check",
+    "hunt"
+   ],
+   "changes_system": [],
+   "cves": [],
+   "readme": "web-apps/apereo-cas/README.md#apereo-cas-check"
+  },
+  {
+   "script": "web-apps/aspnet/idunno-anticsrf-check.ps1",
+   "folder": "web-apps/aspnet",
+   "language": "PowerShell",
+   "version": "1.0.2",
+   "date": "2026-12-12",
+   "commands": [
+    "check",
+    "hunt",
+    "mitigate",
+    "rollback"
+   ],
+   "changes_system": [
+    "mitigate",
+    "rollback"
+   ],
+   "cves": [
+    "CVE-2026-131914"
+   ],
+   "readme": "web-apps/aspnet/README.md#idunno-anticsrf"
+  },
+  {
+   "script": "web-apps/aspnet/idunno-anticsrf-check.sh",
+   "folder": "web-apps/aspnet",
+   "language": "bash",
+   "version": "1.1.3",
+   "date": "2026-12-25",
+   "commands": [
+    "check",
+    "hunt",
+    "mitigate",
+    "rollback"
+   ],
+   "changes_system": [
+    "mitigate",
+    "rollback"
+   ],
+   "cves": [
+    "CVE-2026-131914"
+   ],
+   "readme": "web-apps/aspnet/README.md#idunno-anticsrf"
+  },
+  {
+   "script": "web-apps/basercms/basercms-check.sh",
+   "folder": "web-apps/basercms",
+   "language": "bash",
+   "version": "1.1.4",
+   "date": "2026-12-25",
+   "commands": [
+    "check"
+   ],
+   "changes_system": [],
+   "cves": [
+    "CVE-2026-114621",
+    "CVE-2026-114622",
+    "CVE-2026-114624"
+   ],
+   "readme": "web-apps/basercms/README.md#basercms-check"
+  },
+  {
+   "script": "web-apps/btcpayserver/btcpayserver-nov2026-check.sh",
+   "folder": "web-apps/btcpayserver",
+   "language": "bash",
+   "version": "1.4.2",
+   "date": "2026-12-12",
+   "commands": [
+    "check",
+    "recover",
+    "preserve",
+    "hunt",
+    "harden",
+    "tor"
+   ],
+   "changes_system": [
+    "harden"
+   ],
+   "cves": [],
+   "readme": "web-apps/btcpayserver/README.md#btcpay-server-check"
+  },
+  {
+   "script": "web-apps/craft/craftcms-check.sh",
+   "folder": "web-apps/craft",
+   "language": "bash",
+   "version": "1.1.4",
+   "date": "2026-12-25",
+   "commands": [
+    "check"
+   ],
+   "changes_system": [],
+   "cves": [
+    "CVE-2026-112777"
+   ],
+   "readme": "web-apps/craft/README.md#craft-cms-check"
+  },
+  {
+   "script": "web-apps/drupal/drupal-core-check.sh",
+   "folder": "web-apps/drupal",
+   "language": "bash",
+   "version": "2.1.3",
+   "date": "2026-12-25",
+   "commands": [
+    "check",
+    "mitigate",
+    "rollback"
+   ],
+   "changes_system": [
+    "mitigate",
+    "rollback"
+   ],
+   "cves": [
+    "CVE-2026-108097",
+    "CVE-2026-108099"
+   ],
+   "readme": "web-apps/drupal/README.md#drupal-core-check"
+  },
+  {
+   "script": "web-apps/drupal/drupal-installer-check.sh",
+   "folder": "web-apps/drupal",
+   "language": "bash",
+   "version": "1.0.2",
+   "date": "2026-12-12",
+   "commands": [
+    "check",
+    "hunt",
+    "mitigate",
+    "rollback"
+   ],
+   "changes_system": [
+    "mitigate",
+    "rollback"
+   ],
+   "cves": [
+    "CVE-2026-132165",
+    "CVE-2026-136716"
+   ],
+   "readme": "web-apps/drupal/README.md#drupal-installer-check"
+  },
+  {
+   "script": "web-apps/drupal/drupal-jsonapi-check.sh",
+   "folder": "web-apps/drupal",
+   "language": "bash",
+   "version": "1.0.1",
+   "date": "2026-12-25",
+   "commands": [
+    "check",
+    "hunt",
+    "mitigate",
+    "rollback"
+   ],
+   "changes_system": [
+    "mitigate",
+    "rollback"
+   ],
+   "cves": [
+    "CVE-2026-154269",
+    "CVE-2026-154271",
+    "CVE-2026-154272",
+    "CVE-2026-154273",
+    "CVE-2026-154274",
+    "CVE-2026-154275",
+    "CVE-2026-154276"
+   ],
+   "readme": "web-apps/drupal/README.md#drupal-jsonapi-check"
+  },
+  {
+   "script": "web-apps/drupal/drupal-webform-check.sh",
+   "folder": "web-apps/drupal",
+   "language": "bash",
+   "version": "1.1.4",
+   "date": "2026-12-25",
+   "commands": [
+    "check"
+   ],
+   "changes_system": [],
+   "cves": [
+    "CVE-2026-96355"
+   ],
+   "readme": "web-apps/drupal/README.md#drupal-webform-check"
+  },
+  {
+   "script": "web-apps/etherpad/etherpad-static-traversal-check.sh",
+   "folder": "web-apps/etherpad",
+   "language": "bash",
+   "version": "1.3.2",
+   "date": "2026-12-12",
+   "commands": [
+    "check",
+    "hunt",
+    "rules"
+   ],
+   "changes_system": [],
+   "cves": [
+    "CVE-2026-114516"
+   ],
+   "readme": "web-apps/etherpad/README.md#static-traversal"
+  },
+  {
+   "script": "web-apps/facilemanager/facilemanager-check.sh",
+   "folder": "web-apps/facilemanager",
+   "language": "bash",
+   "version": "1.0.1",
+   "date": "2026-12-25",
+   "commands": [
+    "check",
+    "hunt",
+    "mitigate",
+    "rollback"
+   ],
+   "changes_system": [
+    "mitigate",
+    "rollback"
+   ],
+   "cves": [
+    "CVE-2026-159152"
+   ],
+   "readme": "web-apps/facilemanager/README.md#facilemanager-check"
+  },
+  {
+   "script": "web-apps/geoserver/geoserver-chain-check.sh",
+   "folder": "web-apps/geoserver",
+   "language": "bash",
+   "version": "1.0.1",
+   "date": "2026-12-12",
+   "commands": [
+    "check",
+    "hunt"
+   ],
+   "changes_system": [],
+   "cves": [
+    "CVE-2026-120704",
+    "CVE-2026-120705",
+    "CVE-2026-129242",
+    "CVE-2026-129243",
+    "CVE-2026-129244",
+    "CVE-2026-129245"
+   ],
+   "readme": "web-apps/geoserver/README.md#geoserver-chain-check"
+  },
+  {
+   "script": "web-apps/grav/grav-core-check.sh",
+   "folder": "web-apps/grav",
+   "language": "bash",
+   "version": "1.1.4",
+   "date": "2026-12-25",
+   "commands": [
+    "check",
+    "hunt"
+   ],
+   "changes_system": [],
+   "cves": [
+    "CVE-2026-116019"
+   ],
+   "readme": "web-apps/grav/README.md#grav-core-check"
+  },
+  {
+   "script": "web-apps/grav/grav-login-check.sh",
+   "folder": "web-apps/grav",
+   "language": "bash",
+   "version": "1.1.4",
+   "date": "2026-12-25",
+   "commands": [
+    "check",
+    "hunt"
+   ],
+   "changes_system": [],
+   "cves": [
+    "CVE-2026-114658"
+   ],
+   "readme": "web-apps/grav/README.md#grav-login-check"
+  },
+  {
+   "script": "web-apps/joomla/joomla-check.sh",
+   "folder": "web-apps/joomla",
+   "language": "bash",
+   "version": "1.1.3",
+   "date": "2026-12-25",
+   "commands": [
+    "check",
+    "mitigate",
+    "rollback"
+   ],
+   "changes_system": [
+    "mitigate",
+    "rollback"
+   ],
+   "cves": [
+    "CVE-2026-90906",
+    "CVE-2026-90913",
+    "CVE-2026-90915",
+    "CVE-2026-90916",
+    "CVE-2026-90917",
+    "CVE-2026-92222",
+    "CVE-2026-92224",
+    "CVE-2026-92226",
+    "CVE-2026-92227",
+    "CVE-2026-92231",
+    "CVE-2026-92232"
+   ],
+   "readme": "web-apps/joomla/README.md#joomla-check"
+  },
+  {
+   "script": "web-apps/joomla/joomla-regularlabs-check.sh",
+   "folder": "web-apps/joomla",
+   "language": "bash",
+   "version": "1.0.1",
+   "date": "2026-12-25",
+   "commands": [
+    "check",
+    "hunt",
+    "mitigate",
+    "rollback"
+   ],
+   "changes_system": [
+    "mitigate",
+    "rollback"
+   ],
+   "cves": [
+    "CVE-2026-149344"
+   ],
+   "readme": "web-apps/joomla/README.md#joomla-regularlabs-check"
+  },
+  {
+   "script": "web-apps/magento/magento-check.sh",
+   "folder": "web-apps/magento",
+   "language": "bash",
+   "version": "4.1.3",
+   "date": "2026-12-25",
+   "commands": [
+    "check",
+    "hunt",
+    "mitigate",
+    "rollback"
+   ],
+   "changes_system": [
+    "mitigate",
+    "rollback"
+   ],
+   "cves": [
+    "CVE-2026-48356",
+    "CVE-2026-71362",
+    "CVE-2026-75650",
+    "CVE-2026-103849"
+   ],
+   "readme": "web-apps/magento/README.md#magento-check"
+  },
+  {
+   "script": "web-apps/nextcloud/collabora-code-oct2026-mitigate.sh",
+   "folder": "web-apps/nextcloud",
+   "language": "bash",
+   "version": "1.1.2",
+   "date": "2026-12-12",
+   "commands": [
+    "check",
+    "apply",
+    "restore",
+    "status",
+    "hunt"
+   ],
+   "changes_system": [
+    "apply",
+    "restore"
+   ],
+   "cves": [
+    "CVE-2026-110447"
+   ],
+   "readme": "web-apps/nextcloud/README.md#nextcloud-collabora-built-in-code-command-injection"
+  },
+  {
+   "script": "web-apps/onlyoffice/onlyoffice-workspace-check.sh",
+   "folder": "web-apps/onlyoffice",
+   "language": "bash",
+   "version": "1.0.1",
+   "date": "2026-12-25",
+   "commands": [
+    "check",
+    "hunt",
+    "mitigate",
+    "rollback"
+   ],
+   "changes_system": [
+    "mitigate",
+    "rollback"
+   ],
+   "cves": [
+    "CVE-2026-142118",
+    "CVE-2026-142119",
+    "CVE-2026-142121"
+   ],
+   "readme": "web-apps/onlyoffice/README.md#onlyoffice-workspace-check"
+  },
+  {
+   "script": "web-apps/plex/plex2shell-oct2026-check.sh",
+   "folder": "web-apps/plex",
+   "language": "bash",
+   "version": "1.1.2",
+   "date": "2026-12-12",
+   "commands": [
+    "check",
+    "hunt"
+   ],
+   "changes_system": [],
+   "cves": [
+    "CVE-2026-96651",
+    "CVE-2026-96652",
+    "CVE-2026-96654",
+    "CVE-2026-96655",
+    "CVE-2026-96656"
+   ],
+   "readme": "web-apps/plex/README.md#plex-media-server-plex2shell-rce-chain"
+  },
+  {
+   "script": "web-apps/roundcube/roundcube-oct2026-check.sh",
+   "folder": "web-apps/roundcube",
+   "language": "bash",
+   "version": "1.2.4",
+   "date": "2026-12-25",
+   "commands": [
+    "check",
+    "hunt"
+   ],
+   "changes_system": [],
+   "cves": [
+    "CVE-2026-114716"
+   ],
+   "readme": "web-apps/roundcube/README.md#roundcube-webmail-october-2026-check"
+  },
+  {
+   "script": "web-apps/typo3/typo3-form-upload-check.sh",
+   "folder": "web-apps/typo3",
+   "language": "bash",
+   "version": "1.2.1",
+   "date": "2026-12-25",
+   "commands": [
+    "check",
+    "hunt",
+    "mitigate",
+    "rollback"
+   ],
+   "changes_system": [
+    "mitigate",
+    "rollback"
+   ],
+   "cves": [
+    "CVE-2026-119623",
+    "CVE-2026-125160",
+    "CVE-2026-125163"
+   ],
+   "readme": "web-apps/typo3/README.md#typo3-form-upload-check"
+  },
+  {
+   "script": "web-apps/vbulletin/vbulletin2shell-check.sh",
+   "folder": "web-apps/vbulletin",
+   "language": "bash",
+   "version": "1.2.1",
+   "date": "2026-12-25",
+   "commands": [
+    "check",
+    "hunt",
+    "mitigate",
+    "rollback"
+   ],
+   "changes_system": [
+    "mitigate",
+    "rollback"
+   ],
+   "cves": [
+    "CVE-2019-16759",
+    "CVE-2020-17496",
+    "CVE-2026-61511",
+    "CVE-2026-137328",
+    "CVE-2026-137329",
+    "CVE-2026-137330"
+   ],
+   "readme": "web-apps/vbulletin/README.md#vbulletin2shell-check"
+  },
+  {
+   "script": "web-apps/wordpress/wordpress-metabox-check.sh",
+   "folder": "web-apps/wordpress",
+   "language": "bash",
+   "version": "1.0.1",
+   "date": "2026-12-25",
+   "commands": [
+    "check",
+    "hunt",
+    "mitigate",
+    "rollback"
+   ],
+   "changes_system": [
+    "mitigate",
+    "rollback"
+   ],
+   "cves": [
+    "CVE-2026-13355"
+   ],
+   "readme": "web-apps/wordpress/README.md#wordpress-metabox-check"
+  },
+  {
+   "script": "web-apps/wordpress/wordpress-plugins-oct2026-check.sh",
+   "folder": "web-apps/wordpress",
+   "language": "bash",
+   "version": "6.1.3",
+   "date": "2026-12-25",
+   "commands": [
+    "check",
+    "hunt",
+    "mitigate",
+    "rollback"
+   ],
+   "changes_system": [
+    "mitigate",
+    "rollback"
+   ],
+   "cves": [
+    "CVE-2026-85097",
+    "CVE-2026-110372",
+    "CVE-2026-110653",
+    "CVE-2026-111862",
+    "CVE-2026-112241",
+    "CVE-2026-112242",
+    "CVE-2026-112327",
+    "CVE-2026-113500"
+   ],
+   "readme": "web-apps/wordpress/README.md#wordpress-plugins-october-2026-check"
+  },
+  {
+   "script": "web-apps/wordpress/wordpress-woo-email-recipients-check.sh",
+   "folder": "web-apps/wordpress",
+   "language": "bash",
+   "version": "1.0.1",
+   "date": "2026-12-25",
+   "commands": [
+    "check",
+    "hunt",
+    "mitigate",
+    "rollback"
+   ],
+   "changes_system": [
+    "mitigate",
+    "rollback"
+   ],
+   "cves": [
+    "CVE-2026-144413"
+   ],
+   "readme": "web-apps/wordpress/README.md#wordpress-woo-email-recipients-check"
+  },
+  {
+   "script": "web-apps/wordpress/wordpress-wp2shell-check.sh",
+   "folder": "web-apps/wordpress",
+   "language": "bash",
+   "version": "1.1.2",
+   "date": "2026-12-12",
+   "commands": [
+    "check",
+    "hunt",
+    "mitigate",
+    "rollback"
+   ],
+   "changes_system": [
+    "mitigate",
+    "rollback"
+   ],
+   "cves": [
+    "CVE-2026-60137",
+    "CVE-2026-63030"
+   ],
+   "readme": "web-apps/wordpress/README.md#wp2shell-check"
+  },
+  {
+   "script": "web-apps/wordpress/wordpress-xss2shell-check.sh",
+   "folder": "web-apps/wordpress",
+   "language": "bash",
+   "version": "1.1.3",
+   "date": "2026-12-12",
+   "commands": [
+    "check",
+    "audit",
+    "hunt"
+   ],
+   "changes_system": [],
+   "cves": [
+    "CVE-2026-64638"
+   ],
+   "readme": "web-apps/wordpress/README.md#wordpress-xss2shell-check"
+  },
+  {
+   "script": "web-apps/wordpress-pt/wordpress-pt-check.sh",
+   "folder": "web-apps/wordpress-pt",
+   "language": "bash",
+   "version": "1.1.4",
+   "date": "2026-12-25",
+   "commands": [
+    "check",
+    "hunt"
+   ],
+   "changes_system": [],
+   "cves": [
+    "CVE-2026-87902"
+   ],
+   "readme": "web-apps/wordpress-pt/README.md#wordpress-pt-check"
+  },
+  {
+   "script": "web-apps/wordpress-upgrade/wordpress-upgrade-check.sh",
+   "folder": "web-apps/wordpress-upgrade",
+   "language": "bash",
+   "version": "1.1.3",
+   "date": "2026-12-25",
+   "commands": [
+    "check",
+    "hunt",
+    "rules"
+   ],
+   "changes_system": [],
+   "cves": [
+    "CVE-2026-119977"
+   ],
+   "readme": "web-apps/wordpress-upgrade/README.md#wordpress-upgrade-check"
+  },
+  {
+   "script": "web-apps/yootheme/yootheme-check.sh",
+   "folder": "web-apps/yootheme",
+   "language": "bash",
+   "version": "1.1.4",
+   "date": "2026-12-25",
+   "commands": [
+    "check",
+    "hunt",
+    "mitigate",
+    "rollback"
+   ],
+   "changes_system": [
+    "mitigate",
+    "rollback"
+   ],
+   "cves": [
+    "CVE-2026-102785"
+   ],
+   "readme": "web-apps/yootheme/README.md#yootheme-check"
+  },
+  {
+   "script": "web-apps/zammad/zammad-check.sh",
+   "folder": "web-apps/zammad",
+   "language": "bash",
+   "version": "2.1.4",
+   "date": "2026-12-12",
+   "commands": [
+    "check",
+    "hunt"
+   ],
+   "changes_system": [],
+   "cves": [
+    "CVE-2026-102489",
+    "CVE-2026-102490"
+   ],
+   "readme": "web-apps/zammad/README.md#zammad-check"
+  }
+ ]
+}

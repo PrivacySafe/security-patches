@@ -1,4 +1,4 @@
-# Drupal: core installer CVE-2026-132165 and CVE-2026-136716, Webform CVE-2026-96355, core Field UI CVE-2026-108097 and Entity List CVE-2026-108099
+# Drupal: core JSON:API CVE-2026-154269, core installer CVE-2026-132165 and CVE-2026-136716, Webform CVE-2026-96355, core Field UI CVE-2026-108097 and Entity List CVE-2026-108099
 
 Part of the [PrivacySafe Security Patches](../../README.md) collection.
 
@@ -251,6 +251,84 @@ After `mitigate`, `check --url https://your.site` (your own address) should show
 
 - Drupal: [SA-CORE-2026-017](https://www.drupal.org/sa-core-2026-017) (Nov. 18, updated Nov. 21) and [SA-CORE-2026-019](https://www.drupal.org/sa-core-2026-019) (Nov. 25)
 - CISA: [Known Exploited Vulnerabilities catalog](https://www.cisa.gov/known-exploited-vulnerabilities-catalog), CVE-2026-132165 added Nov. 24, 2026, CVE-2026-136716 added Nov. 27, 2026
+
+<a name="drupal-jsonapi-check"></a>
+
+## Drupal core JSON:API access bypass, exploited (CVE-2026-154269)
+
+**Script:** [`web-apps/drupal/drupal-jsonapi-check.sh`](drupal-jsonapi-check.sh)
+
+The core JSON:API module can return data a caller is not allowed to see, with no login needed. Drupal rates it Critical and confirms attacks, and CISA added it to its Known Exploited Vulnerabilities catalog on Dec. 17, 2026. No public exploit code had been seen by Dec. 18. Drupal Steward blocks only some of the attack paths. Sites without the `jsonapi` module are outside this CVE, but not outside the add-on advisories released the same day.
+
+| | |
+|---|---|
+| Advisory | [SA-CORE-2026-020](https://www.drupal.org/sa-core-2026-020) |
+| Affected | Drupal core before 10.6.24, 11.0.0 through 11.4.14, 11.5.0, and 12.0.0 |
+| Fixed | 12.0.1, 11.5.1, 11.4.15, and 10.6.24. Move 11.3 and older sites to 11.4.15 or later. Drupal 10 reached its end on Dec. 11, and 10.6.24 is its last security release (deeply nested includes can be slow or return HTTP 500 after the fix) |
+| Workaround | Drupal's: uninstall the core JSON:API module until you can update. Check first which applications rely on it |
+| Also | The patched releases hide `meta.omitted` by default. Keep `jsonapi.debug` off in production |
+| Add-ons | JSON:API Resources 8.x-1.10 (CVE-2026-154272, needs the core update too), JSON:API Search API 8.x-1.1 (CVE-2026-154276), GraphQL 5.3.0, 8.x-4.16, or 8.x-3.10 (CVE-2026-154271), GraphQL Core Schema 1.0.32 (CVE-2026-154273), Key auth 2.2.5 (CVE-2026-154274; consider rotating keys), REST Log 2.3.2 (CVE-2026-154275; logged authentication headers can hold tokens). Drupal rates their exploitation as theoretical |
+
+```bash
+./drupal-jsonapi-check.sh check                     # read-only: core, JSON:API, the add-ons, jsonapi.debug
+./drupal-jsonapi-check.sh hunt                      # read-only: /jsonapi requests in the access logs
+sudo ./drupal-jsonapi-check.sh mitigate --dry-run   # show what Drupal's workaround would do
+sudo ./drupal-jsonapi-check.sh mitigate             # uninstall jsonapi on affected live sites
+sudo ./drupal-jsonapi-check.sh rollback             # reinstall it after the update
+```
+
+`check` finds sites from `core/lib/Drupal.php`, including in running containers, and reads exported configuration (`core.extension.yml`) to see whether JSON:API is enabled; when no export exists it treats the module as enabled and prints the `drush` command that settles it. Each add-on is judged on its own branch, whatever the core version is.
+
+`hunt` reads the usual nginx, Apache, and httpd access logs (rotated and gzipped too), or the logs you name, and reports requests to `/jsonapi` by status, client, and path, with the first and last time seen. Requests that use `filter`, `sort`, `include`, or `fields` are counted apart: look at those first. A request alone does not say which data came back, so compare them with what each caller was allowed to read. It also flags requests to `/core/install.php`; if anyone could reach the installer since Nov. 18, run [`drupal-installer-check.sh`](#drupal-installer-check) before the database updates.
+
+`mitigate` runs `drush pm:uninstall jsonapi` as the owner of each affected site, never as root, only where the live site has the module enabled. A site where another enabled module depends on JSON:API (JSON:API Extras, for one) is left alone unless you pass `--with-dependents`, because drush would uninstall those too and lose their configuration. `rollback` reinstalls JSON:API; its settings come back at their defaults, so set them again if you had changed them.
+
+### Quick start
+
+1. Download the script. The repository is mirrored on GitHub and Codeberg; pick a base URL.
+
+   ```bash
+   # BASE from GitHub:   https://raw.githubusercontent.com/PrivacySafe/security-patches/refs/heads/main
+   # BASE from Codeberg: https://codeberg.org/PrivacySafe/security-patches/raw/branch/main
+   # curl -fLO "$BASE/web-apps/drupal/drupal-jsonapi-check.sh"
+   curl -fLO https://raw.githubusercontent.com/PrivacySafe/security-patches/refs/heads/main/web-apps/drupal/drupal-jsonapi-check.sh
+   ```
+
+2. Read it before running it, then make it executable.
+
+   ```bash
+   less drupal-jsonapi-check.sh
+   chmod +x drupal-jsonapi-check.sh
+   ```
+
+3. Check this host.
+
+   ```bash
+   ./drupal-jsonapi-check.sh check
+   ```
+
+### Commands
+
+| Command | What it does |
+|---|---|
+| `check [DIR ...]` (default) | Read-only: core, JSON:API in exported configuration, the six add-ons, and `jsonapi.debug`, in `/var/www /srv /opt /home` and running containers |
+| `hunt [LOG ...]` | Read-only: `/jsonapi` and `/core/install.php` requests in the access logs |
+| `mitigate [--dir DIR] [--dry-run] [--force] [--with-dependents]` | **Changes the host (root).** Drupal's workaround: `drush pm:uninstall jsonapi` on affected live sites, as each site's owner |
+| `mitigate --web auto\|apache\|nginx [--allow LIST] [--reload] [--dry-run] [--force]` | **Changes the host (root).** Refuse `/jsonapi` at the web server instead, or allow it only from loopback and `LIST` |
+| `rollback [--dry-run] [--reload]` | **Changes the host (root).** Undo either: reinstall JSON:API, or remove the web server rule and restore the files it edited |
+| `version` | Prints the script version |
+
+### How to read the result
+
+Exit codes: `0` nothing exposed, `1` an affected core with JSON:API enabled or unknown, an add-on below its fix, or a version that cannot be read; `hunt` exits `1` when there are requests to review.
+
+Every command also takes `--output jsonl` for a machine-readable record of each finding and a final verdict, and `PSF_READ_ONLY=1` refuses every command that changes the host. Commands that change the host take `--dry-run` first: run it, read what it would do, then run the command.
+
+### Sources
+
+- Drupal: [SA-CORE-2026-020](https://www.drupal.org/sa-core-2026-020), the 12.0.1, 11.5.1, 11.4.15, and 10.6.24 release notes, and SA-CONTRIB-2026-0416 to 0421
+- CISA: [Known Exploited Vulnerabilities catalog](https://www.cisa.gov/known-exploited-vulnerabilities-catalog?field_cve=CVE-2026-154269), added Dec. 17, 2026
+- [tldrcve: Drupal JSON:API](https://tldrcve.com/drupal-jsonapi/)
 
 ## Before you run it
 

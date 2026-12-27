@@ -380,11 +380,11 @@ Only one run changes the host at a time: a second `block` or `rollback` waits fo
 
 ### The list
 
-Three groups, each labeled for what it is. `list` shows all 43 rows with the CVE, what a block breaks and the state on your host.
+Three groups, each labeled for what it is. `list` shows all 44 rows with the CVE, what a block breaks and the state on your host.
 
 | Group | Modules | What it means |
 |---|---|---|
-| `exploited` | `ah6` (CVE-2026-80844), `tun` (CVE-2026-81000), `pppoe` (CVE-2026-68121), `sctp` and `sctp_diag` (CVE-2026-74469), `ebt_snat` (CVE-2026-53266), `mptcp` (CVE-2026-98432, a reduction, not a fix), `kvm_amd` (CVE-2026-99312; blocking it stops all AMD virtualization, so prefer `linux-kernel-kvm-escape-check.sh mitigate`, which only turns off nested virtualization) | Modules behind flaws that this collection has a tool for. The tools above judge the kernel; this one blocks the module |
+| `exploited` | `ah6` (CVE-2026-80844), `tun` (CVE-2026-81000), `pppoe` (CVE-2026-68121), `sctp` and `sctp_diag` (CVE-2026-74469), `ebt_snat` (CVE-2026-53266), `mptcp` (CVE-2026-98432, a reduction, not a fix), `tls` (CVE-2026-145930, Dirty Wrap; do not block it on hosts with bonded interfaces or that use kernel TLS), `kvm_amd` (CVE-2026-99312; blocking it stops all AMD virtualization, so prefer `linux-kernel-kvm-escape-check.sh mitigate`, which only turns off nested virtualization) | Modules behind flaws that this collection has a tool for. The tools above judge the kernel; this one blocks the module |
 | `historic` | `dccp`, `rds`, `rds_tcp`, `tipc`, `n_hdlc`, `bluetooth`, `vsock`, `vmw_vsock_virtio_transport`, `esp6` | Modules behind older, well-known local root or remote flaws. `list` shows the CVE ids |
 | `hardening` | The rare filesystems `cramfs`, `freevxfs`, `jffs2`, `hfs`, `hfsplus`, `udf`, `squashfs`; `usb_storage` and `uas`; the DMA buses `firewire_core`, `firewire_ohci`, `firewire_sbp2`, and `thunderbolt`; the rare protocols `ax25`, `netrom`, `rose`, `appletalk`, `x25`, `atm`, `can`, `nfc`, and `ieee802154`; `parport_pc`, `ppdev`, `floppy`, and `mptcp_diag`* | Attack surface that almost no system needs, in the style of the CIS benchmarks. No CVE is claimed for these. Blocking them is a policy choice, and each row says what it breaks |
 
@@ -588,6 +588,48 @@ sudo ./linux-kernel-nfs2root-check.sh hunt     # read-only: kernel log signs of 
 
 Until you can update and reboot: firewall TCP 2049 so only trusted hosts reach it (IPv4 and IPv6); or set `vers4.1=n` and `vers4.2=n` under `[nfsd]` in `/etc/nfs.conf` and restart `nfs-server` (this turns off pNFS and some 4.2 features); or, if the machine does not share files, stop and disable `nfs-server`.
 
+`mitigate` takes the second of those steps for you: it sets `vers4.1=n` and `vers4.2=n` under `[nfsd]` in `/etc/nfs.conf`, between marker comments, comments out (with a marker) any `vers4.1` or `vers4.2` line already there, and keeps a copy of the file. NFSv3 and NFSv4.0 keep working; clients that mount with 4.1 or 4.2 must move to 4.0 or 3, and pNFS stops. It takes effect when the NFS server restarts: `--restart` does it (NFSv4 clients then recover their open state and locks) and reads `/proc/fs/nfsd/versions` to confirm. `rollback` removes the marked lines and restores the commented ones. Systems whose nfs-utils reads `/etc/sysconfig/nfs` instead get the setting to change (`-N 4.1 -N 4.2` in `RPCNFSDARGS`).
+
+### Quick start
+
+1. Download the script. The repository is mirrored on GitHub and Codeberg; pick a base URL.
+
+   ```bash
+   # BASE from GitHub:   https://raw.githubusercontent.com/PrivacySafe/security-patches/refs/heads/main
+   # BASE from Codeberg: https://codeberg.org/PrivacySafe/security-patches/raw/branch/main
+   # curl -fLO "$BASE/system/linux-kernel/linux-kernel-nfs2root-check.sh"
+   curl -fLO https://raw.githubusercontent.com/PrivacySafe/security-patches/refs/heads/main/system/linux-kernel/linux-kernel-nfs2root-check.sh
+   ```
+
+2. Read it before running it, then make it executable.
+
+   ```bash
+   less linux-kernel-nfs2root-check.sh
+   chmod +x linux-kernel-nfs2root-check.sh
+   ```
+
+3. Check this host (as root, so it can read everything it needs).
+
+   ```bash
+   sudo ./linux-kernel-nfs2root-check.sh check
+   ```
+
+### Commands
+
+| Command | What it does |
+|---|---|
+| `check` | Read-only: kernel, nfsd, NFS versions, port 2049 |
+| `hunt` | Read-only: kernel log signs of attempts |
+| `mitigate [--dry-run] [--restart]` | **Changes the host (root).** Turn off NFSv4.1 and 4.2 in nfs.conf |
+| `rollback [--dry-run] [--restart]` | **Changes the host (root).** Turn them back on |
+| `version` | Prints the script version |
+
+### How to read the result
+
+Exit codes: check: 0 nothing to do, 1 exposed or needs an update, 2 could not check. hunt: 0 nothing found, 1 signs found, 2 could not check.
+
+Every command also takes `--output jsonl` for a machine-readable record of each finding and a final verdict, and `PSF_READ_ONLY=1` refuses every command that changes the host. Commands that change the host take `--dry-run` first: run it, read what it would do, then run the command.
+
 Sources: [OpenSec write-up](https://opensec.in/blog/nfs2root-cve-2026-99362); [CVE record](https://www.cve.org/CVERecord?id=CVE-2026-99362); [Red Hat](https://access.redhat.com/security/cve/CVE-2026-99362); [Debian security tracker](https://security-tracker.debian.org/tracker/CVE-2026-99362); [Ubuntu](https://ubuntu.com/security/CVE-2026-99362).
 
 <a name="linux-kernel-conntrack-ipv6-check"></a>
@@ -610,35 +652,212 @@ sudo ./linux-kernel-conntrack-ipv6-check.sh check    # read-only: kernel, IPv6, 
 
 `check` exits 1 when the kernel is not fixed: critical when the host also uses IPv6 with connection tracking, a warning to update otherwise. Any distribution kernel counts as fixed when its changelog names CVE-2026-139281; a RHEL kernel is judged against Red Hat's first fixed build for its stream, and an unlisted stream by its changelog. Until you can update and reboot, Red Hat's mitigation is to disable IPv6 on hosts that do not need it, which turns off all IPv6 connectivity; where IPv6 is needed, filter it at a firewall in front of the host.
 
+`mitigate` applies Red Hat's mitigation for hosts that do not need IPv6: it writes `/etc/sysctl.d/90-psf-conntrack-ipv6.conf` with `net.ipv6.conf.all.disable_ipv6 = 1` and `net.ipv6.conf.default.disable_ipv6 = 1`, applies it, and keeps the values it replaced. It refuses, unless `--force`, when your SSH session came in over IPv6, when the host has a global IPv6 address or an IPv6 default route, or when the kernel is already fixed. `rollback` removes the file and puts the old values back.
+
 Red Hat tracks the flaw as [Bugzilla 2587230](https://bugzilla.redhat.com/show_bug.cgi?id=2587230) ("Firewall bypass via IPv6 fragment header offset truncation", CWE-681) and explains how to disable IPv6 on RHEL in [solution 8709](https://access.redhat.com/solutions/8709). The upstream fixes are the stable commits [150100520016](https://git.kernel.org/stable/c/150100520016209a46a0419edc41d1c94ebc7f66), [2004d3829426](https://git.kernel.org/stable/c/2004d38294264f89495e09337cba1b1f5bd1db43), [3468d5cb0cbf](https://git.kernel.org/stable/c/3468d5cb0cbfdc4b1bfa3d5e7ed8ed50c7ac9f5a), [48d522b65fb0](https://git.kernel.org/stable/c/48d522b65fb0ce2bd54f8f5838d77b48afcf1f3e), [55cd1d227de0](https://git.kernel.org/stable/c/55cd1d227de0caa8ab5e0440c2701d3b438d3fb6), [6448b59ff3c8](https://git.kernel.org/stable/c/6448b59ff3c83d9f4edc73c082eab7989ebe8e57), [c540c1de02e9](https://git.kernel.org/stable/c/c540c1de02e9bc08a9880cee39a4757ef23365c9), and [c6168a32eb25](https://git.kernel.org/stable/c/c6168a32eb25ec8f35e894c3851b87a013fd5b42), one for each stable branch.
 
+### Quick start
+
+1. Download the script. The repository is mirrored on GitHub and Codeberg; pick a base URL.
+
+   ```bash
+   # BASE from GitHub:   https://raw.githubusercontent.com/PrivacySafe/security-patches/refs/heads/main
+   # BASE from Codeberg: https://codeberg.org/PrivacySafe/security-patches/raw/branch/main
+   # curl -fLO "$BASE/system/linux-kernel/linux-kernel-conntrack-ipv6-check.sh"
+   curl -fLO https://raw.githubusercontent.com/PrivacySafe/security-patches/refs/heads/main/system/linux-kernel/linux-kernel-conntrack-ipv6-check.sh
+   ```
+
+2. Read it before running it, then make it executable.
+
+   ```bash
+   less linux-kernel-conntrack-ipv6-check.sh
+   chmod +x linux-kernel-conntrack-ipv6-check.sh
+   ```
+
+3. Check this host (as root, so it can read everything it needs).
+
+   ```bash
+   sudo ./linux-kernel-conntrack-ipv6-check.sh check
+   ```
+
+### Commands
+
+| Command | What it does |
+|---|---|
+| `check` | Read-only: kernel, IPv6, IPv6 conntrack |
+| `mitigate [--dry-run] [--force]` | **Changes the host (root).** Red Hat's mitigation: turn IPv6 off |
+| `rollback [--dry-run]` | **Changes the host (root).** Turn it back on |
+| `version` | Prints the script version |
+
+### How to read the result
+
+Exit codes: 0 nothing to do, 1 exposed or needs an update, 2 could not check.
+
+Every command also takes `--output jsonl` for a machine-readable record of each finding and a final verdict, and `PSF_READ_ONLY=1` refuses every command that changes the host. Commands that change the host take `--dry-run` first: run it, read what it would do, then run the command.
+
 Sources: [CVE record](https://www.cve.org/CVERecord?id=CVE-2026-139281); [Red Hat](https://access.redhat.com/security/cve/CVE-2026-139281); [RHSA-2026:107608](https://access.redhat.com/errata/RHSA-2026:107608); [RHSA-2026:107921](https://access.redhat.com/errata/RHSA-2026:107921); [RHSA-2026:108700](https://access.redhat.com/errata/RHSA-2026:108700); [RHSA-2026:109165](https://access.redhat.com/errata/RHSA-2026:109165).
+
+<a name="linux-kernel-dirtywrap-check"></a>
+
+## Dirty Wrap: Linux kernel TLS local root (CVE-2026-145930)
+
+**Script:** [`system/linux-kernel/linux-kernel-dirtywrap-check.sh`](linux-kernel-dirtywrap-check.sh)
+
+Published Dec. 16, 2026. In the kernel TLS module (`tls`), a `send()` after a `splice()` can wrap around the record's page list and write into the page cache of a file the caller can only read. Any local user can change the copy of `su` in memory and become root in under a second. The researcher, Juan Agustin Niccolini, published the exploit and ran it as an ordinary user on stock Ubuntu 24.04, RHEL 8.10, SLES 16.1, Debian 13, Amazon Linux 2023, and Fedora 45 images, with SELinux enforcing; he also reports reaching root on the host from a default Docker container where the host had the module loaded. Nothing is written to disk, so file integrity tools that compare stored files see nothing, and a reboot restores the original. CVSS 7.8, Important for Red Hat and SUSE. No attacks are reported, and it was not on CISA's KEV list on Dec. 17.
+
+| | |
+|---|---|
+| Exposed only if both hold | An unfixed kernel; the `tls` module loaded or loadable. An ordinary user can usually get it loaded through a user namespace, and the researcher says Ubuntu 22.04 and 24.04 and SLES 16.1 on AWS load it on their own |
+| Affected | Every kernel from 4.20 (2018), and RHEL 8's 4.18 kernel, which carries the code as a backport. RHEL 6 and 7 and SLES 12 SP5 and 15 SP1 are not affected |
+| Fixed upstream | 6.1.195, 6.6.165, 6.12.122, 6.18.68, and 7.3.9 (Dec. 14), 7.4-rc6. The 5.4, 5.10, and 5.15 lines are past their end and get no fix |
+| Distributions, Dec. 17 to 24 | Fixed: Debian 12 (6.1.195-1, DLA-4991-1), Debian 13 (6.12.122-1), Fedora 44 and 45 (7.3.9), Alpine (`linux-lts` 6.12.122 on 3.22, 6.18.68 on 3.23 and 3.24). No fixed kernel on Dec. 20: Ubuntu, SUSE, AlmaLinux, Rocky Linux, Oracle Linux, Amazon Linux, Proxmox VE |
+| Red Hat, Dec. 21 and 22 | RHEL 8.4 `4.18.0-305.229.1` ([RHSA-2026:121391](https://access.redhat.com/errata/RHSA-2026:121391)), 8.6 `4.18.0-372.236.1` ([RHSA-2026:121398](https://access.redhat.com/errata/RHSA-2026:121398)), 8.8 `4.18.0-477.190.1` ([RHSA-2026:121298](https://access.redhat.com/errata/RHSA-2026:121298)), 8.10 `4.18.0-553.201.1` ([RHSA-2026:120187](https://access.redhat.com/errata/RHSA-2026:120187)); RHEL 9.2 `5.14.0-284.213.1` ([RHSA-2026:121403](https://access.redhat.com/errata/RHSA-2026:121403)), 9.4 `5.14.0-427.173.1` ([RHSA-2026:121454](https://access.redhat.com/errata/RHSA-2026:121454)), 9.6 `5.14.0-570.169.1` ([RHSA-2026:121392](https://access.redhat.com/errata/RHSA-2026:121392)), 9.8 `5.14.0-687.78.1` ([RHSA-2026:121393](https://access.redhat.com/errata/RHSA-2026:121393)), 9.9 `5.14.0-741.38.1` ([RHSA-2026:121034](https://access.redhat.com/errata/RHSA-2026:121034)); RHEL 10.0 `6.12.0-55.129.1` ([RHSA-2026:121297](https://access.redhat.com/errata/RHSA-2026:121297)), 10.2 `6.12.0-211.86.1` ([RHSA-2026:121397](https://access.redhat.com/errata/RHSA-2026:121397)), 10.3 `6.12.0-264.29.1` ([RHSA-2026:120680](https://access.redhat.com/errata/RHSA-2026:120680)). `kpatch` live patches followed on Dec. 23; they do not change the version `check` reads, so see `kpatch list` |
+
+```bash
+sudo ./linux-kernel-dirtywrap-check.sh check                 # read-only: kernel, the tls module, exposure
+sudo ./linux-kernel-dirtywrap-check.sh hunt                  # read-only: compare files in memory with disk
+sudo ./linux-kernel-dirtywrap-check.sh mitigate --dry-run    # show the tls block it would write
+sudo ./linux-kernel-dirtywrap-check.sh mitigate              # block tls and unload it
+sudo ./linux-kernel-dirtywrap-check.sh rollback              # once a fixed kernel runs
+```
+
+`check` exits 1 when the kernel is not fixed: critical when `tls` is loaded, loadable, or built in, a warning to update when it is blocked or absent. Any distribution kernel counts as fixed when its changelog names CVE-2026-145930. A kernel whose version string does not say what it carries (Ubuntu, SUSE, Amazon Linux) is reported as unknown until its changelog names the CVE.
+
+`mitigate` is the researcher's workaround, repeated by AlmaLinux: it writes `/etc/modprobe.d/psf-dirtywrap.conf` with `install tls /bin/false` and unloads the module. A plain `blacklist tls` is not enough, because it does not stop a load on demand or as a dependency. The tool refuses, unless you pass `--force`, on hosts with bonded interfaces, because where bonding depends on `tls` the module cannot be removed without bonding and the bonded interfaces go down and stay down; it also refuses where something uses kernel TLS now (open sessions in `/proc/net/tls_stat`: web servers set up for kTLS, NFS over TLS). Patch those hosts instead. A kernel with `tls` built in cannot be blocked. `rollback` removes only a file this tool wrote. The [module blocker](#linux-kernel-module-block) now lists `tls` too.
+
+`hunt` reads each root setuid and setgid program, the account and `sudo` files, the PAM configuration and modules, and `ld.so.preload` twice: through the page cache, as every program sees them, and from disk with `O_DIRECT`, which bypasses the cache. A file that differs was changed in memory only, which is the mark of Dirty Wrap and of Dirty Pipe and its relatives. Copy the file to keep the evidence, then reboot or drop the page cache (`echo 3 > /proc/sys/vm/drop_caches`). It also warns when `tls` is loaded on a host with no kernel TLS sessions. No vendor or agency had published indicators by Dec. 17.
+
+### Quick start
+
+1. Download the script. The repository is mirrored on GitHub and Codeberg; pick a base URL.
+
+   ```bash
+   # BASE from GitHub:   https://raw.githubusercontent.com/PrivacySafe/security-patches/refs/heads/main
+   # BASE from Codeberg: https://codeberg.org/PrivacySafe/security-patches/raw/branch/main
+   # curl -fLO "$BASE/system/linux-kernel/linux-kernel-dirtywrap-check.sh"
+   curl -fLO https://raw.githubusercontent.com/PrivacySafe/security-patches/refs/heads/main/system/linux-kernel/linux-kernel-dirtywrap-check.sh
+   ```
+
+2. Read it before running it, then make it executable.
+
+   ```bash
+   less linux-kernel-dirtywrap-check.sh
+   chmod +x linux-kernel-dirtywrap-check.sh
+   ```
+
+3. Check this host (as root, so it can read everything it needs).
+
+   ```bash
+   sudo ./linux-kernel-dirtywrap-check.sh check
+   ```
+
+### Commands
+
+| Command | What it does |
+|---|---|
+| `check` | Read-only: kernel, tls module, exposure |
+| `hunt` | Read-only: compare the cached copy of setuid programs and login files with the disk |
+| `mitigate [--dry-run] [--force]` | **Changes the host (root).** Block the tls module (install tls /bin/false) and unload it |
+| `rollback` | **Changes the host (root).** Remove the block, once a fixed kernel runs |
+| `version` | Prints the script version |
+
+### How to read the result
+
+Exit codes: 0 nothing to do, 1 exposed, a finding, or needs an update, 2 could not check.
+
+Every command also takes `--output jsonl` for a machine-readable record of each finding and a final verdict, and `PSF_READ_ONLY=1` refuses every command that changes the host. Commands that change the host take `--dry-run` first: run it, read what it would do, then run the command.
+
+Sources: [the researcher's write-up](https://agus.red/DirtyWrap); [exploit](https://github.com/agusnicco/DirtyWrap); [kernel CVE announcement](https://lore.kernel.org/linux-cve-announce/2026121619-CVE-2026-145930-41d3@gregkh/); [the fix, 80a141905909](https://git.kernel.org/pub/scm/linux/kernel/git/torvalds/linux.git/commit/?id=80a141905909ae1f46938180e7fb8c7291363c9a); [CVE record](https://www.cve.org/CVERecord?id=CVE-2026-145930); [NVD](https://nvd.nist.gov/vuln/detail/CVE-2026-145930); [ThreatDefence patching and hunting notes](https://threatdefence.com/article/dirty-wrap-cve-2026-145930-linux-kernel-tls-patching-hunting); [Red Hat](https://access.redhat.com/security/cve/CVE-2026-145930); [Debian security tracker](https://security-tracker.debian.org/tracker/CVE-2026-145930).
+
+<a name="linux-kernel-tcp-hijack-check"></a>
+
+## Linux kernel TCP port hijack (CVE-2026-143532)
+
+**Script:** [`system/linux-kernel/linux-kernel-tcp-hijack-check.sh`](linux-kernel-tcp-hijack-check.sh)
+
+Assigned Dec. 7, 2026. To bind many `SO_REUSEPORT` listeners quickly, the kernel remembers one socket on a port that already passed the conflict check and lets a later `SO_REUSEPORT` socket from the same user that resembles it skip the check. The comparison looked only at addresses and ignored IPv6-only mode and the bound interface. Any unprivileged user binds an IPv6-only `[::]:P` socket, then a dual-stack `[::]:P` socket that skips the check, and, with one per interface and per CPU, receives every new connection meant for a service listening on `0.0.0.0:P`. The service keeps running and sees no error; its clients talk to the attacker. CVSS 7.8. A proof of concept is public. No attacks are reported.
+
+| | |
+|---|---|
+| Exposed if | An unfixed kernel, any configuration, and a TCP service that listens on `0.0.0.0` but not also on IPv6. The attacker needs to run code on the host: a shell, a compromised web application, or a sandboxed app |
+| Affected | Every kernel from 4.11 (2017) to 7.4-rc3 |
+| Fixed upstream | 6.1.194, 6.6.164, 6.12.121, 6.18.67, and 7.3.8 (Dec. 6), 7.4-rc4. The 5.4, 5.10, and 5.15 lines get no fix |
+| Red Hat, Dec. 16 to 22 | RHEL 8.10 in `4.18.0-553.200.1.el8_10` ([RHSA-2026:117012](https://access.redhat.com/errata/RHSA-2026:117012); `kernel-rt` [RHSA-2026:116973](https://access.redhat.com/errata/RHSA-2026:116973)); RHEL 9.9 in `5.14.0-741.36.1.el9_9` ([RHSA-2026:116455](https://access.redhat.com/errata/RHSA-2026:116455)). Then RHEL 8.4 `4.18.0-305.228.1` ([RHSA-2026:119951](https://access.redhat.com/errata/RHSA-2026:119951)), 8.6 `4.18.0-372.235.1` ([RHSA-2026:119993](https://access.redhat.com/errata/RHSA-2026:119993)), 8.8 `4.18.0-477.189.1` ([RHSA-2026:120207](https://access.redhat.com/errata/RHSA-2026:120207)), 9.2 `5.14.0-284.212.1` ([RHSA-2026:120003](https://access.redhat.com/errata/RHSA-2026:120003)), 9.4 `5.14.0-427.172.1` ([RHSA-2026:120405](https://access.redhat.com/errata/RHSA-2026:120405)), 9.6 `5.14.0-570.169.1` ([RHSA-2026:121392](https://access.redhat.com/errata/RHSA-2026:121392)), 9.8 `5.14.0-687.77.1` ([RHSA-2026:120197](https://access.redhat.com/errata/RHSA-2026:120197)), 10.0 `6.12.0-55.128.1` ([RHSA-2026:120884](https://access.redhat.com/errata/RHSA-2026:120884)), 10.2 `6.12.0-211.85.1` ([RHSA-2026:120511](https://access.redhat.com/errata/RHSA-2026:120511)), 10.3 `6.12.0-264.29.1` ([RHSA-2026:120680](https://access.redhat.com/errata/RHSA-2026:120680)) |
+
+```bash
+sudo ./linux-kernel-tcp-hijack-check.sh check    # read-only: kernel, and the IPv4-only listeners at risk
+sudo ./linux-kernel-tcp-hijack-check.sh hunt     # read-only: ports held by more than one user
+```
+
+`check` exits 1 when the kernel is not fixed: critical when a TCP port listens on IPv4 only, a warning otherwise. A RHEL kernel is judged against the first fixed build of its stream, and any distribution kernel counts as fixed when its changelog names CVE-2026-143532. There is no general mitigation besides the update; having a service also listen on `[::]` closes this path for that service, and a host where only trusted accounts run code has little to fear from it.
+
+`hunt` reads `ss -Hltnep` (as root, to see every process) and reports the takeover shape as critical: a service on `0.0.0.0:P` owned by one account, and dual-stack (`*:P`) or interface-bound (`*%eth0:P`) listeners on the same port owned by another. Any other port shared between accounts is a warning to confirm.
+
+### Quick start
+
+1. Download the script. The repository is mirrored on GitHub and Codeberg; pick a base URL.
+
+   ```bash
+   # BASE from GitHub:   https://raw.githubusercontent.com/PrivacySafe/security-patches/refs/heads/main
+   # BASE from Codeberg: https://codeberg.org/PrivacySafe/security-patches/raw/branch/main
+   # curl -fLO "$BASE/system/linux-kernel/linux-kernel-tcp-hijack-check.sh"
+   curl -fLO https://raw.githubusercontent.com/PrivacySafe/security-patches/refs/heads/main/system/linux-kernel/linux-kernel-tcp-hijack-check.sh
+   ```
+
+2. Read it before running it, then make it executable.
+
+   ```bash
+   less linux-kernel-tcp-hijack-check.sh
+   chmod +x linux-kernel-tcp-hijack-check.sh
+   ```
+
+3. Check this host (as root, so it can read everything it needs).
+
+   ```bash
+   sudo ./linux-kernel-tcp-hijack-check.sh check
+   ```
+
+### Commands
+
+| Command | What it does |
+|---|---|
+| `check` | Read-only: kernel, and the IPv4-only listeners at risk |
+| `hunt` | Read-only: listeners of one port held by different users |
+| `version` | Prints the script version |
+
+### How to read the result
+
+Exit codes: 0 nothing to do, 1 exposed, a finding, or needs an update, 2 could not check.
+
+Every command also takes `--output jsonl` for a machine-readable record of each finding and a final verdict, and `PSF_READ_ONLY=1` refuses every command that changes the host.
+
+Sources: [the researcher's write-ups](https://agus.red/vulns/); [kernel CVE announcement](https://lore.kernel.org/linux-cve-announce/2026120708-CVE-2026-143532-876d@gregkh/); [the fix, f675070191f2](https://git.kernel.org/pub/scm/linux/kernel/git/torvalds/linux.git/commit/?id=f675070191f202010b010160b509a543dd232ae6); [CVSS file](https://git.kernel.org/pub/scm/linux/security/vulns.git/tree/cve/published/2026/CVE-2026-143532.cvss); [CVE record](https://www.cve.org/CVERecord?id=CVE-2026-143532); [Red Hat](https://access.redhat.com/security/cve/CVE-2026-143532).
 
 <!-- rhsa:begin (generated by packaging/rhsa/rhsa.py from Red Hat's advisory list: edit placement.json or the data, not this block) -->
 ## Red Hat advisories
 
-Red Hat's advisory list (security advisories released 2025-12-01 to 2026-12-12) names the CVEs below. A Red Hat build is judged by its RPM release, not by the upstream version number, because Red Hat backports fixes: the advisory names the release that fixes it. A CVE with no advisory in the list has none for that period, which is not the same as not affected. The current state is on [Red Hat's CVE database](https://access.redhat.com/security/security-updates/#/cve).
+Red Hat's advisory list (security advisories released 2025-12-01 to 2026-12-24) names the CVEs below. A Red Hat build is judged by its RPM release, not by the upstream version number, because Red Hat backports fixes: the advisory names the release that fixes it. A CVE with no advisory in the list has none for that period, which is not the same as not affected. The current state is on [Red Hat's CVE database](https://access.redhat.com/security/security-updates/#/cve).
 
 The columns are CVE-2026-NNNNN. The table shows, for each stream, the advisories that name each CVE (the number is the part of RHSA-2026:NNNNN after the colon; `rt` is `kernel-rt`, `kp` is a `kpatch-patch` live patch). A blank cell means no advisory in the list, not that the stream is unaffected. Each advisory is at `https://access.redhat.com/errata/RHSA-2026:NNNNN`.
 
-| Stream | 53266 | 64564 | 68121 | 74469 | 80844 | 81000 | 98432 | 99288 | 99362 | 139281 |
-|---|---|---|---|---|---|---|---|---|---|---|
-| RHEL 6 | 73732 |  | 71649 |  | 71649 |  |  |  |  | 107921 |
-| RHEL 7 | 71657 rt, 71687 | 70290, 70308 rt | 71657 rt, 71687 | 71657 rt, 71687 | 71657 rt, 71687 | 71657 rt, 71687 |  |  | 107000, 107001 rt | 108700, 109148 rt |
-| RHEL 8.4 | 71565 | 69874 | 71565 | 71565 | 71565 | 71565 | 94623 | 104853 | 104853 | 108721 |
-| RHEL 8.6 | 70797 | 69906 | 71592 | 71592 | 71592 | 71592 | 94996 | 104030 | 104030 | 108619 |
-| RHEL 8.8 | 71325, 92063 kp | 69837 | 71594, 92063 kp | 71594 | 71594, 92063 kp | 71594, 95601 kp | 100524 kp, 94303 | 102709 | 104958 | 109150 |
-| RHEL 8.10 | 39082 rt, 39083, 92062 kp | 71016 rt, 71213 | 71329, 71330 rt, 92062 kp | 71213 | 71016 rt, 71213, 92062 kp | 71016 rt, 71213, 95587 kp | 100525 kp, 93414, 93415 rt | 102218, 102219 rt | 103817, 103838 rt | 107608 |
-| RHEL 9.2 | 71601, 71606 rt, 92629 kp | 70482, 70483 rt | 71601, 71606 rt, 92629 kp | 71601, 71606 rt | 71601, 71606 rt, 92629 kp | 71601, 71606 rt, 95600 kp | 100521 kp, 94477, 94558 rt | 104737 rt, 104738 | 104737 rt, 104738 | 109178 rt, 109179 |
-| RHEL 9.4 | 71569, 91639 kp | 69908 | 71569, 91639 kp | 71569 | 71569, 91639 kp | 71569, 96090 kp | 100523 kp, 94109 | 104677 | 104677 | 109149 |
-| RHEL 9.6 | 71327, 91638 kp | 70484 | 71631, 91638 kp | 71631 | 71631, 91638 kp | 71631, 96091 kp | 100693 kp, 94438 | 104959 | 104959 | 109177 |
-| RHEL 9.8 | 36645, 91650 kp | 71232 | 71700, 91650 kp | 71232 | 71232, 91650 kp | 71232, 96093 kp | 100522 kp, 93412 | 109234 | 104951 | 109234 |
-| RHEL 9.9 |  |  |  |  |  |  |  | 102167 | 105696, 110569 kp | 109533 |
-| RHEL 10.0 | 71326 | 69089 | 71599 | 71599 | 71599 | 71599 | 94508 | 104032 | 104032 | 109167 |
-| RHEL 10.2 | 71233, 92061 kp | 71233 | 71602, 92061 kp | 71233 | 71233, 92061 kp | 71233, 99722 kp | 100694 kp, 93413 | 109165 | 104044 | 109165 |
-| RHEL 10.3 |  |  |  |  |  | 98608 | 98608 | 102168 | 105695 | 109164 |
-| OpenShift (RHCOS) |  | 11 advisories | 11 advisories | 12 advisories | 12 advisories | 11 advisories | 12 advisories | 103513 |  |  |
-| RHEL 10 (el10nv) | 72059 |  | 73788 | 73788 | 74974 | 73788 | 93775 |  |  | 109343 |
+| Stream | 53266 | 64564 | 68121 | 74469 | 80844 | 81000 | 98432 | 99288 | 99362 | 139281 | 143532 | 145930 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| RHEL 6 | 73732 |  | 71649 |  | 71649 |  |  |  |  | 107921 |  |  |
+| RHEL 7 | 71657 rt, 71687 | 70290, 70308 rt | 71657 rt, 71687 | 71657 rt, 71687 | 71657 rt, 71687 | 71657 rt, 71687 |  |  | 107000, 107001 rt | 108700, 109148 rt |  |  |
+| RHEL 8.4 | 71565 | 69874 | 71565 | 71565 | 71565 | 71565 | 94623 | 104853 | 104853 | 108721 | 119951 | 121391 |
+| RHEL 8.6 | 70797 | 69906 | 71592 | 71592 | 71592 | 71592 | 94996 | 104030 | 104030 | 108619 | 119993 | 121398 |
+| RHEL 8.8 | 71325, 92063 kp | 69837 | 71594, 92063 kp | 71594 | 71594, 92063 kp | 71594, 95601 kp | 100524 kp, 94303 | 102709, 114424 kp | 104958, 114424 kp | 109150, 118083 kp | 120207 | 121298, 122203 kp |
+| RHEL 8.10 | 39082 rt, 39083, 92062 kp | 71016 rt, 71213 | 71329, 71330 rt, 92062 kp | 71213 | 71016 rt, 71213, 92062 kp | 71016 rt, 71213, 95587 kp | 100525 kp, 93414, 93415 rt | 102218, 102219 rt, 115026 kp | 103817, 103838 rt, 115026 kp | 107608, 118765 kp | 116973 rt, 117012 | 120186 rt, 120187, 122204 kp |
+| RHEL 9.2 | 71601, 71606 rt, 92629 kp | 70482, 70483 rt | 71601, 71606 rt, 92629 kp | 71601, 71606 rt | 71601, 71606 rt, 92629 kp | 71601, 71606 rt, 95600 kp | 100521 kp, 94477, 94558 rt | 104737 rt, 104738, 115062 kp | 104737 rt, 104738, 115062 kp | 109178 rt, 109179, 118886 kp | 120003, 121704 rt | 121403, 121663 rt, 122206 kp |
+| RHEL 9.4 | 71569, 91639 kp | 69908 | 71569, 91639 kp | 71569 | 71569, 91639 kp | 71569, 96090 kp | 100523 kp, 94109 | 104677, 112665 kp | 104677, 112665 kp | 109149, 118887 kp | 120405 | 121454, 122201 kp |
+| RHEL 9.6 | 71327, 91638 kp | 70484 | 71631, 91638 kp | 112666 kp, 71631 | 71631, 91638 kp | 71631, 96091 kp | 100693 kp, 94438 | 104959, 112666 kp | 104959, 112666 kp | 109177, 118888 kp | 121392 | 121392, 122205 kp |
+| RHEL 9.8 | 36645, 91650 kp | 71232 | 71700, 91650 kp | 71232 | 71232, 91650 kp | 71232, 96093 kp | 100522 kp, 93412 | 109234 | 104951, 112667 kp | 109234, 118889 kp | 120197 | 121393, 122202 kp |
+| RHEL 9.9 |  |  |  |  |  |  |  | 102167 | 105696, 110569 kp | 109533, 118890 kp | 116455 | 121034, 122207 kp |
+| RHEL 10.0 | 71326 | 69089 | 71599 | 71599 | 71599 | 71599 | 94508 | 104032 | 104032 | 109167 | 120884 | 121297 |
+| RHEL 10.2 | 71233, 92061 kp | 71233 | 71602, 92061 kp | 71233 | 71233, 92061 kp | 71233, 99722 kp | 100694 kp, 93413 | 109165 | 104044, 115082 kp | 109165, 118892 kp | 120511 | 121397, 122208 kp |
+| RHEL 10.3 |  |  |  |  |  | 98608 | 98608 | 102168 | 105695, 115172 kp | 109164, 118891 kp | 120680 | 120680, 122199 kp |
+| OpenShift (RHCOS) |  | 11 advisories | 11 advisories | 12 advisories | 12 advisories | 11 advisories | 12 advisories | 6 advisories | 7 advisories | 5 advisories |  |  |
+| RHEL 10 (el10nv) | 72059 |  | 73788 | 73788 | 74974 | 73788 | 93775 |  |  | 109343 |  | 122069 |
 
 The fixed kernels for CVE-2026-98432 (IPv4 TCP use-after-free), newest first. A kernel is fixed if its release is this one or a later one in the same stream:
 

@@ -27,6 +27,7 @@
 #   gitlab-ai-context-check.sh mitigate [--dry-run] [--no-reconfigure] [--print]
 #                                                  # Omnibus package: strip the instructions and the gitlab.com links in the bundled nginx
 #   gitlab-ai-context-check.sh rollback [--dry-run] [--no-reconfigure]
+#   (each command also takes --container NAME, for GitLab in a docker or podman container)
 #   gitlab-ai-context-check.sh version
 #   gitlab-ai-context-check.sh --help
 #
@@ -51,6 +52,19 @@
 # something to read, 2 could not check. mitigate and rollback: 0 done, 1 not
 # done (a manual step is needed), 2 failed. No GitLab found: not applicable, exit 0.
 #
+# Containers: GitLab's own Docker image is an Omnibus package. check lists
+# every running docker or podman container with GitLab in it
+# (SCAN_CONTAINERS=1, the default; 0 skips them). Add --container NAME to any
+# command to work on that container: check reads its files, mitigate writes
+# the filter file and the marked block in the container's /etc/gitlab (a volume
+# in GitLab's documented setup, so it survives a restart) and runs
+# gitlab-ctl reconfigure there, hunt queries its database with gitlab-psql,
+# and rollback undoes mitigate. The copy of gitlab.rb is kept on this host in
+# STATE_DIR. If you recreate the container from a compose file, the marked
+# block stays in /etc/gitlab/gitlab.rb; GITLAB_OMNIBUS_CONFIG settings in the
+# compose file are applied as well, and a custom_gitlab_server_config there
+# overrides ours: check --container NAME --url URL shows what a page serves.
+#
 # Environment: GITLAB_ROOT (default /opt/gitlab), GITLAB_ETC (default
 # /etc/gitlab), GITLAB_SOURCE_DIRS (source installs, default /home/git/gitlab),
 # GITLAB_NGINX_CONF (generated server block, default
@@ -69,8 +83,8 @@
 set -uo pipefail
 SELF="$0"
 SCRIPT_NAME="gitlab-ai-context-check.sh"
-SCRIPT_VERSION="1.0.1"
-SCRIPT_DATE="2026-12-12"
+SCRIPT_VERSION="1.1.0"
+SCRIPT_DATE="2026-12-20"
 GITLAB_ROOT="${GITLAB_ROOT:-/opt/gitlab}"
 GITLAB_ETC="${GITLAB_ETC:-/etc/gitlab}"
 GITLAB_SOURCE_DIRS="${GITLAB_SOURCE_DIRS:-/home/git/gitlab}"
@@ -267,6 +281,38 @@ na_exit() { psf_not_applicable "$1"; echo; echo "===== Verdict ====="; echo "[i]
 print_help() { awk 'f && /^# =+$/ {exit} f {sub(/^# ?/,""); print} /^# =+$/ {f=1}' "$SELF"; }
 ver_lt()  { [[ "$1" != "$2" ]] && [[ "$(printf '%s\n%s\n' "$1" "$2" | sort -V | head -n1)" == "$1" ]]; }
 
+# Where the files are: this host, or the container named with --container (docker or podman).
+# Every read and write of GitLab's files goes through these, so the same steps work in both places.
+GL_CTR=""; GL_RT=""
+gexec()   { if [[ -n "$GL_CTR" ]]; then "$GL_RT" exec "$GL_CTR" "$@"; else "$@"; fi; }
+gread()   { gexec cat -- "$1" 2>/dev/null; }
+gexists() { gexec test -f "$1" 2>/dev/null; }
+gwrite()  { if [[ -n "$GL_CTR" ]]; then "$GL_RT" exec -i "$GL_CTR" sh -c 'cat > "$1"' sh "$1"; else cat >"$1"; fi; }
+gappend() { if [[ -n "$GL_CTR" ]]; then "$GL_RT" exec -i "$GL_CTR" sh -c 'cat >> "$1"' sh "$1"; else cat >>"$1"; fi; }
+grm()     { gexec rm -f -- "$1"; }
+gchmod()  { gexec chmod "$1" "$2"; }
+where_txt() { [[ -n "$GL_CTR" ]] && echo " in container $GL_CTR ($GL_RT)"; return 0; }
+# running containers with an Omnibus GitLab in them, as "runtime<TAB>name"
+gitlab_containers() {
+    local rt id name
+    [[ "${SCAN_CONTAINERS:-1}" == 1 ]] || return 0
+    for rt in docker podman; do
+        command -v "$rt" >/dev/null 2>&1 || continue
+        while read -r id name; do
+            [[ -n "$id" ]] || continue
+            "$rt" exec "$id" test -f "$GITLAB_ROOT/embedded/service/gitlab-rails/VERSION" 2>/dev/null && printf '%s\t%s\n' "$rt" "${name:-$id}"
+        done < <("$rt" ps --format '{{.ID}} {{.Names}}' 2>/dev/null)
+    done
+}
+use_container() {   # <name>: point every file operation at this container
+    local rt
+    for rt in docker podman; do
+        command -v "$rt" >/dev/null 2>&1 || continue
+        if "$rt" exec "$1" true 2>/dev/null; then GL_CTR="$1"; GL_RT="$rt"; return 0; fi
+    done
+    die "--container $1: no running docker or podman container by that name"
+}
+
 FIRST="19.2"                                   # the first release that serves the block
 CONF_FILE="$GITLAB_ETC/psf-gitlab-ai-context.conf"
 GITLAB_RB="$GITLAB_ETC/gitlab.rb"
@@ -299,25 +345,26 @@ nginx_lines() {   # the filter itself
 find_gitlab() {
     local d v
     d="$GITLAB_ROOT/embedded/service/gitlab-rails"
-    if [[ -d "$d" ]]; then
-        v="$(head -n1 "$d/VERSION" 2>/dev/null | tr -d '[:space:]')"
-        [[ -n "$v" ]] || v="$(sed -nE 's/^gitlab-(ce|ee) ([0-9][0-9.]*).*/\2/p' "$GITLAB_ROOT/version-manifest.txt" 2>/dev/null | head -n1)"
+    if gexec test -d "$d" 2>/dev/null; then
+        v="$(gread "$d/VERSION" | head -n1 | tr -d '[:space:]')"
+        [[ -n "$v" ]] || v="$(gread "$GITLAB_ROOT/version-manifest.txt" | sed -nE 's/^gitlab-(ce|ee) ([0-9][0-9.]*).*/\2/p' | head -n1)"
         printf '%s\tOmnibus package\t%s\n' "${v:-?}" "$d"
     fi
+    [[ -n "$GL_CTR" ]] && return 0
     for d in $GITLAB_SOURCE_DIRS; do
         [[ -f "$d/VERSION" && -d "$d/app" ]] || continue
         printf '%s\tsource\t%s\n' "$(head -n1 "$d/VERSION" | tr -d '[:space:]')" "$d"
     done
 }
 # The block in the code: the views and helpers that render it
-block_in_code() { grep -rlsE 'ai-context|ai_context_block' "$1/app/views" "$1/app/helpers" "$1/ee/app/views" "$1/ee/app/helpers" 2>/dev/null | head -n5; }
-links_in_code() { grep -rhosE "$LINK_RE[^\"' ]*" "$1/app" "$1/ee/app" "$1/lib" 2>/dev/null | sort -u | head -n3; }
+block_in_code() { gexec grep -rlsE 'ai-context|ai_context_block' "$1/app/views" "$1/app/helpers" "$1/ee/app/views" "$1/ee/app/helpers" 2>/dev/null | head -n5; }
+links_in_code() { gexec grep -rhosE "${LINK_RE}[^\"' ]*" "$1/app" "$1/ee/app" "$1/lib" 2>/dev/null | sort -u | head -n3; }
 # A gitlab.rb line that is not a comment
-rb_active() { grep -E "$1" "$GITLAB_RB" 2>/dev/null | grep -vE '^[[:space:]]*#'; }
-ours_in_rb() { grep -qF "$MARK_BEGIN" "$GITLAB_RB" 2>/dev/null; }
+rb_active() { gread "$GITLAB_RB" | grep -E "$1" | grep -vE '^[[:space:]]*#'; }
+ours_in_rb() { gread "$GITLAB_RB" | grep -qF "$MARK_BEGIN"; }
 other_server_config() { rb_active "custom_gitlab_server_config" | grep -vF "psf-gitlab-ai-context.conf"; }
 nginx_disabled() { rb_active "^[[:space:]]*(nginx|gitlab_rails\['nginx'\])\[['\"]enable['\"]\][[:space:]]*=[[:space:]]*false"; }
-filter_live() { grep -qF "include $CONF_FILE;" "$GITLAB_NGINX_CONF" 2>/dev/null; }
+filter_live() { gread "$GITLAB_NGINX_CONF" | grep -qF "include $CONF_FILE;"; }
 
 fetch_page() {   # <url>: show the block a page serves, and whether the filter took effect
     local url="$1" body blk n=0 s   # --compressed asks for gzip as browsers and agents do, so a filter that misses compressed pages shows
@@ -346,8 +393,10 @@ cmd_check() {
     local affected=0 package=0
     while IFS=$'\t' read -r v kind d; do
         [[ -n "$kind" ]] || continue; n=$((n+1))
+
         code="$(block_in_code "$d")"; links="$(links_in_code "$d")"
         [[ "$kind" == "Omnibus package" ]] && package=1
+        [[ -n "$GL_CTR" ]] && kind="$kind in container $GL_CTR"
         if [[ -n "$code" ]]; then
             affected=1
             caution "GitLab $v ($kind, $d) renders the hidden AI context block: $(tr '\n' ' ' <<<"$code")"
@@ -360,15 +409,30 @@ cmd_check() {
             ok "GitLab $v ($kind, $d): older than $FIRST, which added the block"
         fi
     done < <(find_gitlab)
+    if [[ -z "$GL_CTR" ]]; then
+        local crt cname clist
+        clist="$(gitlab_containers)"
+        if [[ -n "$clist" ]]; then
+            step "GitLab in running containers"
+            while IFS=$'\t' read -r crt cname; do
+                [[ -n "$cname" ]] || continue
+                inf "container $cname ($crt) runs GitLab: check, mitigate, rollback, and hunt it with --container $cname, for example: $SCRIPT_NAME check --container $cname"
+                [[ $n -eq 0 ]] && n=-1
+            done <<<"$clist"
+            if [[ $n -eq -1 ]]; then
+                echo; echo "===== Verdict ====="; caution "GitLab runs only in containers here: run check with --container NAME for each one above"; return 1
+            fi
+        fi
+    fi
     if [[ $n -eq 0 ]]; then
         if [[ -n "$url" ]]; then step "The page"; fetch_page "$url"; rc=$?; echo; echo "===== Verdict ====="; [[ $rc -eq 0 ]] && ok "The page carries no instructions for agents that the filter would remove" || caution "See above"; return $rc; fi
-        na_exit "no GitLab install here (in a container, run this inside it, or use --url with a work item page)"
+        na_exit "no GitLab install here (for a GitLab in a container, use --container NAME; or use --url with a work item page)"
     fi
     if [[ $package -eq 1 && $affected -eq 1 ]]; then
         step "The filter in the bundled nginx"
         if nginx_disabled >/dev/null; then
             caution "gitlab.rb turns the bundled nginx off: add the filter to your own web server (mitigate --print)"; rc=1
-        elif filter_live && [[ -f "$CONF_FILE" ]]; then
+        elif filter_live && gexists "$CONF_FILE"; then
             ok "The filter is active: $GITLAB_NGINX_CONF includes $CONF_FILE"
         elif ours_in_rb; then
             caution "gitlab.rb has the filter, but nginx does not use it yet: run gitlab-ctl reconfigure"; rc=1
@@ -387,11 +451,11 @@ cmd_check() {
     return 1
 }
 
-psql_q() { "$GITLAB_PSQL" -At -F $'\t' -c "$1" 2>/dev/null; }
+psql_q() { gexec "$GITLAB_PSQL" -At -F $'\t' -c "$1" 2>/dev/null; }
 cmd_hunt() {
     [[ $# -eq 0 ]] || die "hunt takes no options"
     step "Group-level custom instructions for AI agents (GitLab 19.4+)"
-    command -v "$GITLAB_PSQL" >/dev/null 2>&1 || { echo; echo "===== Verdict ====="; echo "[?] Could not check: $GITLAB_PSQL not found (run as root on an Omnibus package install, or read the settings of each group in the web interface)."; return 2; }
+    gexec sh -c "command -v $GITLAB_PSQL" >/dev/null 2>&1 || { echo; echo "===== Verdict ====="; echo "[?] Could not check: $GITLAB_PSQL not found (run as root on an Omnibus package install, or read the settings of each group in the web interface)."; return 2; }
     # GitLab does not document the column, so find it: a column of a settings table named for instructions or AI context
     local cols col tbl found=0 path val
     cols="$(psql_q "SELECT table_name||'.'||column_name FROM information_schema.columns WHERE table_schema='public' AND table_name LIKE '%settings%' AND (column_name ILIKE '%instruction%' OR column_name ILIKE '%ai_context%') ORDER BY 1")"
@@ -422,9 +486,9 @@ cmd_hunt() {
 
 need_root() { [[ $EUID -eq 0 ]] || die "$1 changes $GITLAB_RB and nginx: run as root, or add --dry-run"; }
 reconfigure() {
-    command -v "$GITLAB_CTL" >/dev/null 2>&1 || { caution "$GITLAB_CTL not found: run gitlab-ctl reconfigure yourself"; return 1; }
-    inf "Running $GITLAB_CTL reconfigure (it rewrites the nginx configuration and reloads nginx)"
-    "$GITLAB_CTL" reconfigure >"$STATE_DIR/reconfigure.log" 2>&1
+    gexec sh -c "command -v $GITLAB_CTL" >/dev/null 2>&1 || { caution "$GITLAB_CTL not found$(where_txt): run gitlab-ctl reconfigure yourself"; return 1; }
+    inf "Running $GITLAB_CTL reconfigure$(where_txt) (it rewrites the nginx configuration and reloads nginx)"
+    gexec "$GITLAB_CTL" reconfigure >"$STATE_DIR/reconfigure.log" 2>&1
 }
 strip_ours() {   # gitlab.rb without the marked block, on stdout
     # (and the empty line mitigate put before it)
@@ -433,7 +497,7 @@ strip_ours() {   # gitlab.rb without the marked block, on stdout
         s { if ($0==e) s=0; next }
         $0=="" { if (held!="") print ""; held="1"; next }
         { if (held!="") print ""; held=""; print }
-        END { if (held!="") print "" }' "$GITLAB_RB"
+        END { if (held!="") print "" }' < <(gread "$GITLAB_RB")
 }
 
 cmd_mitigate() {
@@ -446,7 +510,7 @@ cmd_mitigate() {
         return 0
     fi
     [[ $dry -eq 1 ]] || psf_refuse_change "mitigate"
-    [[ -f "$GITLAB_RB" ]] || { caution "$GITLAB_RB not found: this is not an Omnibus package install. Use mitigate --print and add the lines to your web server"; return 1; }
+    gexists "$GITLAB_RB" || { caution "$GITLAB_RB not found$(where_txt): this is not an Omnibus package install. Use mitigate --print and add the lines to your web server"; return 1; }
     [[ $dry -eq 1 ]] || need_root mitigate
     step "Filter the hidden instructions in the bundled nginx"
     if nginx_disabled >/dev/null; then caution "gitlab.rb turns the bundled nginx off: add the lines from mitigate --print to your own web server"; return 1; fi
@@ -455,10 +519,10 @@ cmd_mitigate() {
         caution "gitlab.rb already sets custom_gitlab_server_config; this script does not edit a setting it did not write:"
         echo "        | ${other:0:200}"
         inf "Add this to the end of that string, then write the file and reconfigure:  include $CONF_FILE;\\n"
-        if [[ $dry -eq 0 ]]; then nginx_lines >"$CONF_FILE" && chmod 0644 "$CONF_FILE" && inf "Wrote $CONF_FILE for it"; fi
+        if [[ $dry -eq 0 ]]; then nginx_lines | gwrite "$CONF_FILE" && gchmod 0644 "$CONF_FILE" && inf "Wrote $CONF_FILE$(where_txt) for it"; fi
         return 1
     fi
-    if ours_in_rb && [[ -f "$CONF_FILE" ]] && filter_live; then ok "Already in place: $CONF_FILE, included in $GITLAB_NGINX_CONF"; return 0; fi
+    if ours_in_rb && gexists "$CONF_FILE" && filter_live; then ok "Already in place: $CONF_FILE, included in $GITLAB_NGINX_CONF"; return 0; fi
     local stamp; stamp="$(date -u +%Y%m%dT%H%M%SZ)"
     if [[ $dry -eq 1 ]]; then
         inf "DRY RUN: would write $CONF_FILE:"; nginx_lines | sed 's/^/        | /'
@@ -467,18 +531,18 @@ cmd_mitigate() {
         echo; echo "===== Verdict ====="; inf "DRY RUN: nothing was changed"; return 0
     fi
     mkdir -p "$STATE_DIR" && chmod 0700 "$STATE_DIR" || die "cannot create $STATE_DIR"
-    cp -p "$GITLAB_RB" "$STATE_DIR/gitlab.rb.$stamp" || die "cannot copy $GITLAB_RB"
-    nginx_lines >"$CONF_FILE.tmp" && chmod 0644 "$CONF_FILE.tmp" && mv -f "$CONF_FILE.tmp" "$CONF_FILE" || die "cannot write $CONF_FILE"
-    ok "Wrote $CONF_FILE"
+    gread "$GITLAB_RB" >"$STATE_DIR/gitlab.rb.$stamp" && [[ -s "$STATE_DIR/gitlab.rb.$stamp" ]] || die "cannot copy $GITLAB_RB"
+    nginx_lines | gwrite "$CONF_FILE" && gchmod 0644 "$CONF_FILE" || die "cannot write $CONF_FILE"
+    ok "Wrote $CONF_FILE$(where_txt)"
     if ! ours_in_rb; then
-        printf '\n%s\n%s\n%s\n' "$MARK_BEGIN" "gitlab_rails['nginx']['custom_gitlab_server_config'] = \"include $CONF_FILE;\\n\"" "$MARK_END" >>"$GITLAB_RB" || die "cannot write $GITLAB_RB"
+        printf '\n%s\n%s\n%s\n' "$MARK_BEGIN" "gitlab_rails['nginx']['custom_gitlab_server_config'] = \"include $CONF_FILE;\\n\"" "$MARK_END" | gappend "$GITLAB_RB" || die "cannot write $GITLAB_RB"
         ok "Added the marked block to $GITLAB_RB (copy: $STATE_DIR/gitlab.rb.$stamp)"
     fi
     echo; echo "===== Verdict ====="
     if [[ $noreconf -eq 1 ]]; then caution "Not active until: gitlab-ctl reconfigure. Then: check --url with a work item page"; return 1; fi
     if ! reconfigure || ! filter_live; then
         bad "Reconfigure failed or nginx does not include the filter (log: $STATE_DIR/reconfigure.log); putting gitlab.rb back"
-        cp -p "$STATE_DIR/gitlab.rb.$stamp" "$GITLAB_RB"; rm -f "$CONF_FILE"; reconfigure >/dev/null 2>&1
+        gwrite "$GITLAB_RB" <"$STATE_DIR/gitlab.rb.$stamp"; grm "$CONF_FILE"; reconfigure >/dev/null 2>&1
         return 2
     fi
     ok "Active: nginx removes the instructions and the gitlab.com links from every page. Check a work item page: check --url URL. To undo: rollback"
@@ -493,23 +557,23 @@ cmd_rollback() {
     [[ $dry -eq 1 ]] || need_root rollback
     step "Remove the filter"
     local any=0
-    ours_in_rb && any=1; [[ -f "$CONF_FILE" ]] && any=1
+    ours_in_rb && any=1; gexists "$CONF_FILE" && any=1
     if [[ $any -eq 0 ]]; then ok "Nothing to remove: no marked block in $GITLAB_RB and no $CONF_FILE"; echo; echo "===== Verdict ====="; ok "Nothing was in place"; return 0; fi
     if [[ $dry -eq 1 ]]; then
         ours_in_rb && inf "DRY RUN: would remove the marked block from $GITLAB_RB"
-        [[ -f "$CONF_FILE" ]] && inf "DRY RUN: would delete $CONF_FILE"
+        gexists "$CONF_FILE" && inf "DRY RUN: would delete $CONF_FILE$(where_txt)"
         echo; echo "===== Verdict ====="; inf "DRY RUN: nothing was changed"; return 0
     fi
     mkdir -p "$STATE_DIR" && chmod 0700 "$STATE_DIR"
     if ours_in_rb; then
         local stamp; stamp="$(date -u +%Y%m%dT%H%M%SZ)"
-        cp -p "$GITLAB_RB" "$STATE_DIR/gitlab.rb.before-rollback.$stamp"
-        strip_ours >"$GITLAB_RB.psf-tmp" && cat "$GITLAB_RB.psf-tmp" >"$GITLAB_RB" && rm -f "$GITLAB_RB.psf-tmp" || die "cannot write $GITLAB_RB"
+        gread "$GITLAB_RB" >"$STATE_DIR/gitlab.rb.before-rollback.$stamp"
+        strip_ours >"$STATE_DIR/gitlab.rb.psf-tmp" && gwrite "$GITLAB_RB" <"$STATE_DIR/gitlab.rb.psf-tmp" && rm -f "$STATE_DIR/gitlab.rb.psf-tmp" || die "cannot write $GITLAB_RB"
         ok "Removed the marked block from $GITLAB_RB"
     fi
-    if [[ -f "$CONF_FILE" ]]; then
+    if gexists "$CONF_FILE"; then
         if other_server_config | grep -qF "$CONF_FILE"; then caution "$CONF_FILE is still included by your own custom_gitlab_server_config: remove that include first; the file stays"
-        else rm -f "$CONF_FILE" && ok "Deleted $CONF_FILE"; fi
+        else grm "$CONF_FILE" && ok "Deleted $CONF_FILE$(where_txt)"; fi
     fi
     echo; echo "===== Verdict ====="
     if [[ $noreconf -eq 1 ]]; then caution "Run gitlab-ctl reconfigure for nginx to drop the filter"; return 1; fi
@@ -523,6 +587,9 @@ main() {
     case "$CMD" in -h|--help|help) print_help; exit 0 ;; esac
     echo "${SCRIPT_NAME} ${SCRIPT_VERSION} (${SCRIPT_DATE}) - ${CMD} on $(hostname 2>/dev/null || echo '?') at $(date -u +%FT%TZ)"
     echo "GitLab hidden instructions for AI agents in work item pages (19.2+)"
+    local -a rest=(); while (($#)); do case "$1" in --container) [[ $# -ge 2 ]] || die "--container needs a name"; use_container "$2"; shift 2 ;; --container=*) use_container "${1#--container=}"; shift ;; *) rest+=("$1"); shift ;; esac; done
+    set -- ${rest[@]+"${rest[@]}"}
+    [[ -n "$GL_CTR" ]] && echo "Working on the GitLab in container $GL_CTR ($GL_RT)"
     case "$CMD" in
         check) cmd_check "$@" ;;
         hunt) cmd_hunt "$@" ;;
@@ -531,5 +598,27 @@ main() {
         *) die "Unknown command: ${CMD} (check|hunt|mitigate|rollback|version)" ;;
     esac
 }
+lock_for_change() {
+    [[ -z "${PSF_LOCK_HELD:-}" ]] || return 0
+    local lk_cmds=" $1 " lk_arg lk_hit=0 lk_dir lk_rc; shift
+    for lk_arg in "$@"; do
+        case "$lk_arg" in --dry-run|-h|--help|help|-V|--version|version) return 0 ;; esac
+        [[ "$lk_cmds" == *" $lk_arg "* ]] && lk_hit=1
+    done
+    [[ $lk_hit -eq 1 ]] || return 0
+    psf_refuse_change "lock_for_change"
+    command -v flock >/dev/null 2>&1 || return 0
+    lk_dir="${STATE_DIR:-/var/lib/psf-security-patches/${SCRIPT_NAME%.sh}}"
+    { mkdir -p "$lk_dir" && [[ -w "$lk_dir" ]]; } 2>/dev/null || return 0
+    if [[ "${_PSF_FMT:-}" == jsonl ]]; then
+        { exec {lk_rc}>>"$lk_dir/.lock" && flock -w "${PSF_LOCK_WAIT:-30}" "$lk_rc"; } 2>/dev/null || die "another run of ${SCRIPT_NAME} that changes this host is still in progress (lock: $lk_dir/.lock)"
+        PSF_LOCK_HELD=1; return 0
+    fi
+    lk_rc=0; PSF_LOCK_HELD=1 flock -o -E 99 -w "${PSF_LOCK_WAIT:-30}" "$lk_dir/.lock" "${BASH:-bash}" "$0" "$@" || lk_rc=$?
+    [[ $lk_rc -eq 99 ]] && die "another run of ${SCRIPT_NAME} that changes this host is still in progress after ${PSF_LOCK_WAIT:-30} seconds (lock: $lk_dir/.lock)"
+    exit "$lk_rc"
+}
+lock_for_change "mitigate rollback" "$@"
+
 main "$@"; exit
 # Assisted-by: Claude Opus 5.5

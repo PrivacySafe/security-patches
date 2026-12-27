@@ -1,4 +1,4 @@
-# PHP: PHP2Shell and session audit
+# PHP: December 2026 release, PHP2Shell, and session audit
 
 Part of the [PrivacySafe Security Patches](../../README.md) collection.
 
@@ -343,10 +343,78 @@ This script treats CVE-2026-126714 as having no known fixed release, regardless 
 
 The mitigation is unchanged: this CVE needs the upload-progress callback to open and rewrite the session file at all, and `session.upload_progress.enabled = Off` removes that code path entirely, the same way it already closes CVE-2026-115560. If you've been running `php2shell-mitigate.sh` since the original incident, you were already protected against this before depthfirst published it; the change in this release is that `cleanup` no longer turns the setting back on just because a host is patched for CVE-2026-115560, since that alone no longer means it's safe to.
 
+<a name="php-dec2026-check"></a>
+
+## PHP December 2026 security release (15 CVEs)
+
+**Script:** [`runtimes/php/php-dec2026-check.sh`](php-dec2026-check.sh)
+
+PHP released 8.2.37, 8.3.38, 8.4.29, 8.5.14, and 8.6.1 on Dec. 17, 2026, fixing 15 advisories: five Critical, three High, and seven Medium. PHP showed command execution in tests on Apache with `mod_php`; no public exploit code and no attacks were reported, and none of the 15 is on CISA's KEV list as of Dec. 18.
+
+| CVE | Rating | What, and when it applies |
+|---|---|---|
+| CVE-2026-151113 | Critical | `mod_php`: an internal redirect to a PHP `ErrorDocument` (400, or 500 with specific application behavior) frees memory the first request still uses. No login needed |
+| CVE-2026-150630 | Critical | `mod_php`: an interrupted include through `virtual()` or server-side includes |
+| CVE-2026-128988 | Critical | `escapeshellcmd()` and the fifth argument of `mail()` fail under GBK, Shift_JIS, and other legacy multibyte locales |
+| CVE-2026-151070 | Critical | `mysqlnd` with a `gb18030` connection: escaping, `PDO::quote()`, and emulated prepares (PDO MySQL's default) can be bypassed |
+| CVE-2026-150691 | Critical | OPcache JIT with several processes sharing the cache: an interrupted compilation keeps crashing workers |
+| CVE-2024-8928, CVE-2026-150185, CVE-2026-150739 | High | Abandoned upload and body temp files fill the disk (CGI, PHP-FPM, LiteSpeed); thread hangs on thread-safe builds; `DateTimeZone::getTransitions()` exhausts CPU or memory |
+| CVE-2026-150387 and six more | Medium | The PHP-FPM sample `status.html` runs scripts in an operator's browser (replace copies you serve); SOAP, mysqlnd, Firebird, OPcache, and session flaws |
+
+PHP 8.2's security support ends Dec. 31, 2026, and 8.1 and older get no upstream fixes. A distribution package counts as fixed when its changelog names these CVEs: Red Hat shipped backports from Dec. 17, among them `php` 8.0.30 for RHEL 9, the `php:8.2` and `php:7.4` module streams for RHEL 8, and `php` 5.4.16-48.el7_9.4 for RHEL 7. Ondřej Surý's Ubuntu PPA (`ppa:ondrej/php`) is frozen: its packages now come from `packages.sury.org/php`, and a host still on the PPA gets no fixes.
+
+`check` finds every PHP build (distribution, Remi, cPanel EasyApache, Plesk, LiteSpeed) and PHP in running containers, and judges each version, accepting a package whose changelog names the CVEs. It reports `mod_php` with PHP error documents, SSI, and `virtual()` calls; JIT settings; `gb18030` settings and legacy shell locales; copies of PHP-FPM's `status.html` in web folders; and the frozen PPA. `hunt` looks for abandoned PHP temporary files and for PHP and Apache worker crashes in the logs.
+
+`mitigate` writes `99-psf-php-dec2026.ini` into every PHP configuration scan directory: `opcache.jit=disable` and `opcache.jit_buffer_size=0`, PHP's own advice for CVE-2026-150691 before the update. With `--mail` it also sets `mail.force_extra_parameters` to `-i`, which replaces any fifth argument an application passes to `mail()` (CVE-2026-128988); an application that sets the envelope sender that way loses it, so it is not the default. `--restart` reloads PHP-FPM and Apache. Nothing else in the release has a setting: with `mod_php`, use static error pages and avoid `virtual()` and SSI, or move to PHP-FPM; for `gb18030` connections use `utf8mb4`, or set `PDO::ATTR_EMULATE_PREPARES` to `false`; keep a C or UTF-8 locale. `migrate-ppa` runs Ondřej Surý's published migration (nothing is removed or downgraded), and `update` upgrades the installed PHP packages and shows the versions again.
+
+### Quick start
+
+1. Download the script. The repository is mirrored on GitHub and Codeberg; pick a base URL.
+
+   ```bash
+   # BASE from GitHub:   https://raw.githubusercontent.com/PrivacySafe/security-patches/refs/heads/main
+   # BASE from Codeberg: https://codeberg.org/PrivacySafe/security-patches/raw/branch/main
+   # curl -fLO "$BASE/runtimes/php/php-dec2026-check.sh"
+   curl -fLO https://raw.githubusercontent.com/PrivacySafe/security-patches/refs/heads/main/runtimes/php/php-dec2026-check.sh
+   ```
+
+2. Read it before running it, then make it executable.
+
+   ```bash
+   less php-dec2026-check.sh
+   chmod +x php-dec2026-check.sh
+   ```
+
+3. Check this host (as root, so it can read everything it needs).
+
+   ```bash
+   sudo ./php-dec2026-check.sh check
+   ```
+
+### Commands
+
+| Command | What it does |
+|---|---|
+| `check` | Read-only: every PHP, mod_php, ErrorDocument, SSI, JIT, gb18030, status.html, the PPA |
+| `hunt` | Read-only: abandoned temp files, worker crashes in the logs |
+| `mitigate [--dry-run] [--jit] [--mail] [--restart]` | **Changes the host (root).** Turn JIT off; with --mail fix mail()'s extra parameters |
+| `rollback [--dry-run] [--restart]` | **Changes the host (root).** Undoes what mitigate did, from its backups and manifest |
+| `migrate-ppa [--dry-run]` | Ubuntu: move from the frozen PPA to packages.sury.org |
+| `update [--dry-run] [--restart]` | **Changes the host (root).** Upgrade the installed PHP packages |
+| `version` | Prints the script version |
+
+### How to read the result
+
+Exit codes: 0 nothing to do, 1 affected, exposed, or a finding, 2 could not check. No PHP found: not applicable, exit 0.
+
+Every command also takes `--output jsonl` for a machine-readable record of each finding and a final verdict, and `PSF_READ_ONLY=1` refuses every command that changes the host. Commands that change the host take `--dry-run` first: run it, read what it would do, then run the command.
+
+Sources: [PHP 8.4.29 release announcement](https://www.php.net/releases/8_4_29.php) and the [PHP 8 ChangeLog](https://www.php.net/ChangeLog-8.php) (Dec. 17, 2026); [tldrcve: PHP Dec release](https://tldrcve.com/php-2026-12-17/); [Ondřej Surý's PPA page](https://launchpad.net/~ondrej/+archive/ubuntu/php); [packages.sury.org/php](https://packages.sury.org/php/); Red Hat advisories RHSA-2026:118078 to RHSA-2026:119053; [CISA KEV catalog](https://www.cisa.gov/known-exploited-vulnerabilities-catalog).
+
 <!-- rhsa:begin (generated by packaging/rhsa/rhsa.py from Red Hat's advisory list: edit placement.json or the data, not this block) -->
 ## Red Hat advisories
 
-Red Hat's advisory list (security advisories released 2025-12-01 to 2026-12-12) names the CVEs below. A Red Hat build is judged by its RPM release, not by the upstream version number, because Red Hat backports fixes: the advisory names the release that fixes it. A CVE with no advisory in the list has none for that period, which is not the same as not affected. The current state is on [Red Hat's CVE database](https://access.redhat.com/security/security-updates/#/cve).
+Red Hat's advisory list (security advisories released 2025-12-01 to 2026-12-24) names the CVEs below. A Red Hat build is judged by its RPM release, not by the upstream version number, because Red Hat backports fixes: the advisory names the release that fixes it. A CVE with no advisory in the list has none for that period, which is not the same as not affected. The current state is on [Red Hat's CVE database](https://access.redhat.com/security/security-updates/#/cve).
 
 | Advisory | Released | Severity | Package and stream | CVEs on this page |
 |---|---|---|---|---|
@@ -366,12 +434,41 @@ Red Hat's advisory list (security advisories released 2025-12-01 to 2026-12-12) 
 | [RHSA-2026:102302](https://access.redhat.com/errata/RHSA-2026:102302) | 2026-11-24 | Critical | `php-8.3.37-1.el10_2` (RHEL 10.2) | CVE-2026-115560 |
 | [RHSA-2026:102934](https://access.redhat.com/errata/RHSA-2026:102934) | 2026-11-24 | Critical | `php-8.3.37-1.el10_0` (RHEL 10.0) | CVE-2026-115560 |
 | [RHSA-2026:103521](https://access.redhat.com/errata/RHSA-2026:103521) | 2026-11-25 | Critical | `devspaces/code-rhel9` (container image); `devspaces/code-sshd-rhel9` (container image); `devspaces/configbump-rhel9` (container image); and 13 more | CVE-2026-115560 |
+| [RHSA-2026:118078](https://access.redhat.com/errata/RHSA-2026:118078) | 2026-12-17 | Important | `php-8.2.37-1.module+el9.9.0+25611+26cf1462` (RHEL 9.9); `php-pecl-apcu-5.1.23-1.module+el9.7.0+24111+199d2cc4` (RHEL 9.7); `php-pecl-rrd-2.0.3-4.module+el9.7.0+24111+199d2cc4` (RHEL 9.7); and 2 more | CVE-2026-150691, CVE-2026-150739 |
+| [RHSA-2026:118120](https://access.redhat.com/errata/RHSA-2026:118120) | 2026-12-17 | Important | `php-8.4.29-1.module+el9.9.0+25607+dc3e2e08` (RHEL 9.9); `php-pecl-apcu-5.1.27-2.module+el9.9.0+24551+b05e3fee` (RHEL 9.9); `php-pecl-redis6-6.2.0-3.module+el9.9.0+24551+b05e3fee` (RHEL 9.9); and 3 more | CVE-2026-150691, CVE-2026-150739 |
+| [RHSA-2026:118121](https://access.redhat.com/errata/RHSA-2026:118121) | 2026-12-17 | Important | `php-8.3.38-1.module+el9.9.0+25608+c68051c4` (RHEL 9.9); `php-pecl-apcu-5.1.23-1.module+el9.8.0+24343+756b4fcd` (RHEL 9.8); `php-pecl-redis6-6.1.0-3.module+el9.8.0+24343+756b4fcd` (RHEL 9.8); and 3 more | CVE-2026-150691, CVE-2026-150739 |
+| [RHSA-2026:118122](https://access.redhat.com/errata/RHSA-2026:118122) | 2026-12-17 | Important | `libzip-1.7.3-1.module+el8.10.0+20770+a5eca186` (RHEL 8.10); `php-8.2.37-1.module+el8.10.0+25610+cc68b0a2` (RHEL 8.10); `php-pear-1.10.14-1.module+el8.10.0+20770+a5eca186` (RHEL 8.10); and 4 more | CVE-2026-150630, CVE-2026-150691, CVE-2026-150739, CVE-2026-151113 |
+| [RHSA-2026:118123](https://access.redhat.com/errata/RHSA-2026:118123) | 2026-12-17 | Important | `php-8.3.38-1.el10_3` (RHEL 10.3) | CVE-2026-150691, CVE-2026-150739 |
+| [RHSA-2026:118124](https://access.redhat.com/errata/RHSA-2026:118124) | 2026-12-17 | Important | `php-8.0.30-8.el9_9.3` (RHEL 9.9) | CVE-2026-150691 |
+| [RHSA-2026:118125](https://access.redhat.com/errata/RHSA-2026:118125) | 2026-12-17 | Important | `libzip-1.6.1-1.module+el8.10.0+22485+a3539972` (RHEL 8.10); `php-7.4.33-10.module+el8.10.0+25613+e54aa3a7` (RHEL 8.10); `php-pear-1.10.13-1.module+el8.10.0+22485+a3539972` (RHEL 8.10); and 4 more | CVE-2026-150630, CVE-2026-151113 |
+| [RHSA-2026:118126](https://access.redhat.com/errata/RHSA-2026:118126) | 2026-12-17 | Important | `php8.4-8.4.29-1.el10_3` (RHEL 10.3) | CVE-2026-150691, CVE-2026-150739 |
+| [RHSA-2026:118190](https://access.redhat.com/errata/RHSA-2026:118190) | 2026-12-17 | Important | `php-8.5.14-0.1.hum1` (Hummingbird) | CVE-2026-150185, CVE-2026-150630, CVE-2026-150691, CVE-2026-150739, CVE-2026-151113 |
+| [RHSA-2026:118672](https://access.redhat.com/errata/RHSA-2026:118672) | 2026-12-18 | Important | `php-5.4.16-48.el7_9.4` (RHEL 7.9) | CVE-2026-150630, CVE-2026-151113 |
+| [RHSA-2026:118750](https://access.redhat.com/errata/RHSA-2026:118750) | 2026-12-18 | Important | `php-8.3.38-1.module+el9.6.0+25618+4f5fa873` (RHEL 9.6); `php-pecl-apcu-5.1.23-1.module+el9.6.0+22647+1741ae35` (RHEL 9.6); `php-pecl-redis6-6.1.0-2.module+el9.6.0+22647+1741ae35` (RHEL 9.6); and 3 more | CVE-2026-150691, CVE-2026-150739 |
+| [RHSA-2026:118808](https://access.redhat.com/errata/RHSA-2026:118808) | 2026-12-18 | Important | `php-8.0.30-8.el9_8.3` (RHEL 9.8) | CVE-2026-150691 |
+| [RHSA-2026:118809](https://access.redhat.com/errata/RHSA-2026:118809) | 2026-12-18 | Important | `php-8.0.30-1.el9_2.4` (RHEL 9.2) | CVE-2026-150691 |
+| [RHSA-2026:118811](https://access.redhat.com/errata/RHSA-2026:118811) | 2026-12-18 | Important | `php-8.0.30-1.el9_4.4` (RHEL 9.4) | CVE-2026-150691 |
+| [RHSA-2026:118840](https://access.redhat.com/errata/RHSA-2026:118840) | 2026-12-18 | Important | `php-8.0.30-3.el9_6.4` (RHEL 9.6) | CVE-2026-150691 |
+| [RHSA-2026:118854](https://access.redhat.com/errata/RHSA-2026:118854) | 2026-12-18 | Important | `libzip-1.6.1-1.module+el8.3.0+6678+b09f589e` (RHEL 8.3); `php-7.4.19-4.module+el8.6.0+25625+13fde7f3.5` (RHEL 8.6); `php-pear-1.10.13-1.module+el8.6.0+16577+0788886f` (RHEL 8.6); and 4 more | CVE-2026-150630, CVE-2026-151113 |
+| [RHSA-2026:118855](https://access.redhat.com/errata/RHSA-2026:118855) | 2026-12-18 | Important | `libzip-1.6.1-1.module+el8.3.0+6678+b09f589e` (RHEL 8.3); `php-7.4.6-5.module+el8.4.0+25626+a9030e1a.5` (RHEL 8.4); `php-pear-1.10.13-1.module+el8.4.0+16578+ed65e99e` (RHEL 8.4); and 4 more | CVE-2026-150630, CVE-2026-151113 |
+| [RHSA-2026:118858](https://access.redhat.com/errata/RHSA-2026:118858) | 2026-12-18 | Important | `php8.4-8.4.29-1.el10_2` (RHEL 10.2) | CVE-2026-150691, CVE-2026-150739 |
+| [RHSA-2026:118859](https://access.redhat.com/errata/RHSA-2026:118859) | 2026-12-18 | Important | `php-8.3.38-1.el10_2` (RHEL 10.2) | CVE-2026-150691, CVE-2026-150739 |
+| [RHSA-2026:119021](https://access.redhat.com/errata/RHSA-2026:119021) | 2026-12-19 | Important | `php-8.3.38-1.el10_0` (RHEL 10.0) | CVE-2026-150691, CVE-2026-150739 |
+| [RHSA-2026:119027](https://access.redhat.com/errata/RHSA-2026:119027) | 2026-12-19 | Important | `php-8.2.37-1.module+el9.6.0+25620+868e30e9` (RHEL 9.6); `php-pecl-apcu-5.1.23-1.module+el9.4.0+20748+b46899d2` (RHEL 9.4); `php-pecl-rrd-2.0.3-4.module+el9.4.0+20748+b46899d2` (RHEL 9.4); and 2 more | CVE-2026-150691, CVE-2026-150739 |
+| [RHSA-2026:119028](https://access.redhat.com/errata/RHSA-2026:119028) | 2026-12-19 | Important | `php-8.2.37-1.module+el9.8.0+25619+f451ed84` (RHEL 9.8); `php-pecl-apcu-5.1.23-1.module+el9.7.0+24111+199d2cc4` (RHEL 9.7); `php-pecl-rrd-2.0.3-4.module+el9.7.0+24111+199d2cc4` (RHEL 9.7); and 2 more | CVE-2026-150691, CVE-2026-150739 |
+| [RHSA-2026:119046](https://access.redhat.com/errata/RHSA-2026:119046) | 2026-12-19 | Important | `php-8.2.37-1.module+el9.4.0+25621+386b6956` (RHEL 9.4); `php-pecl-apcu-5.1.23-1.module+el9.4.0+20748+b46899d2` (RHEL 9.4); `php-pecl-rrd-2.0.3-4.module+el9.4.0+20748+b46899d2` (RHEL 9.4); and 2 more | CVE-2026-150691, CVE-2026-150739 |
+| [RHSA-2026:119052](https://access.redhat.com/errata/RHSA-2026:119052) | 2026-12-19 | Important | `php-8.3.38-1.module+el9.8.0+25632+f1502e87.1` (RHEL 9.8); `php-pecl-apcu-5.1.23-1.module+el9.8.0+24343+756b4fcd` (RHEL 9.8); `php-pecl-redis6-6.1.0-3.module+el9.8.0+24343+756b4fcd` (RHEL 9.8); and 3 more | CVE-2026-150691, CVE-2026-150739 |
+| [RHSA-2026:119053](https://access.redhat.com/errata/RHSA-2026:119053) | 2026-12-19 | Important | `libzip-1.6.1-1.module+el8.3.0+6678+b09f589e` (RHEL 8.3); `php-7.4.33-1.module+el8.8.0+25624+95022e18.4` (RHEL 8.8); `php-pear-1.10.13-1.module+el8.7.0+15127+a450a8db` (RHEL 8.7); and 4 more | CVE-2026-150630, CVE-2026-151113 |
 
 - [CVE-2026-109618](https://access.redhat.com/security/cve/CVE-2026-109618): 21 advisories, 2026-10-21 to 2026-11-11; 20 important, 1 critical; by stream, RHEL 8 5, RHEL 9 10, RHEL 10 4, Hummingbird 1, container image 1; most often `php` (13), `libzip` (5), `php8.4` (2), `devspaces/code-rhel9` (1). All of them: [Red Hat's CVE page](https://access.redhat.com/security/cve/CVE-2026-109618).
 - [CVE-2026-109619](https://access.redhat.com/security/cve/CVE-2026-109619): 22 advisories, 2026-10-21 to 2026-11-11; 21 important, 1 critical; by stream, RHEL 7 1, RHEL 8 5, RHEL 9 10, RHEL 10 4, Hummingbird 1, container image 1; most often `php` (14), `libzip` (5), `php8.4` (2), `devspaces/code-rhel9` (1). All of them: [Red Hat's CVE page](https://access.redhat.com/security/cve/CVE-2026-109619).
 - [CVE-2026-126714](https://access.redhat.com/security/cve/CVE-2026-126714): 26 advisories, 2026-11-20 to 2026-11-25; 26 critical; by stream, RHEL 7 1, RHEL 8 5, RHEL 9 13, RHEL 10 5, Hummingbird 1, container image 1; most often `php` (18), `libzip` (5), `php8.4` (2), `devspaces/code-rhel9` (1). All of them: [Red Hat's CVE page](https://access.redhat.com/security/cve/CVE-2026-126714).
 - [CVE-2026-129289](https://access.redhat.com/security/cve/CVE-2026-129289): 26 advisories, 2026-11-20 to 2026-11-25; 26 critical; by stream, RHEL 7 1, RHEL 8 5, RHEL 9 13, RHEL 10 5, Hummingbird 1, container image 1; most often `php` (18), `libzip` (5), `php8.4` (2), `devspaces/code-rhel9` (1). All of them: [Red Hat's CVE page](https://access.redhat.com/security/cve/CVE-2026-129289).
 - [CVE-2026-129291](https://access.redhat.com/security/cve/CVE-2026-129291): 25 advisories, 2026-11-20 to 2026-11-25; 25 critical; by stream, RHEL 7 1, RHEL 8 5, RHEL 9 13, RHEL 10 5, Hummingbird 1; most often `php` (18), `libzip` (5), `php8.4` (2). All of them: [Red Hat's CVE page](https://access.redhat.com/security/cve/CVE-2026-129291).
+- [CVE-2024-8928](https://access.redhat.com/security/cve/CVE-2024-8928): 21 advisories, 2026-12-17 to 2026-12-19; 21 important; by stream, RHEL 8 2, RHEL 9 13, RHEL 10 5, Hummingbird 1; most often `php` (17), `libzip` (2), `php8.4` (2). All of them: [Red Hat's CVE page](https://access.redhat.com/security/cve/CVE-2024-8928).
+- [CVE-2026-128988](https://access.redhat.com/security/cve/CVE-2026-128988): 25 advisories, 2026-12-17 to 2026-12-19; 25 important; by stream, RHEL 7 1, RHEL 8 5, RHEL 9 13, RHEL 10 5, Hummingbird 1; most often `php` (18), `libzip` (5), `php8.4` (2). All of them: [Red Hat's CVE page](https://access.redhat.com/security/cve/CVE-2026-128988).
+- [CVE-2026-150387](https://access.redhat.com/security/cve/CVE-2026-150387): 21 advisories, 2026-12-17 to 2026-12-19; 21 important; by stream, RHEL 8 2, RHEL 9 13, RHEL 10 5, Hummingbird 1; most often `php` (17), `libzip` (2), `php8.4` (2). All of them: [Red Hat's CVE page](https://access.redhat.com/security/cve/CVE-2026-150387).
+- [CVE-2026-151070](https://access.redhat.com/security/cve/CVE-2026-151070): 24 advisories, 2026-12-17 to 2026-12-19; 24 important; by stream, RHEL 8 5, RHEL 9 13, RHEL 10 5, Hummingbird 1; most often `php` (17), `libzip` (5), `php8.4` (2). All of them: [Red Hat's CVE page](https://access.redhat.com/security/cve/CVE-2026-151070).
 
 <!-- rhsa:end -->
 

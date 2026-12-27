@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: CC0-1.0
 # =============================================================================
-# curl HTTP/2 upload use-after-free, October 2026: read-only checker  (v1)
-# CVE-2026-92392
+# curl HTTP/2 upload use-after-free, October 2026, and wolfSSL builds that
+# accept a server with no certificate: read-only checker  (v1)
+# CVE-2026-92392, CVE-2026-115528
 #
 # If this software is helpful, consider a donation to our 501c3 nonprofit:
 # https://privacysafe.foundation
@@ -22,6 +23,14 @@
 # Fixed upstream in 8.23.0, with branch backports 8.14.3, 8.16.2, and 8.20.2.
 # Distributions backport the fix into their own builds under older numbers
 # (Debian 13 trixie: 8.14.1-2+deb13u7, DSA-6558-1; Debian 12 is not affected).
+#
+# CVE-2026-115528 (Medium, CWE-295): a curl built against wolfSSL completes a
+# TLS 1.2 handshake with a server that presents no certificate at all, an
+# anonymous Diffie-Hellman suite, without --insecure. Other TLS backends are not
+# affected. Affected 7.21.5 through 8.23.0; fixed in 8.24.0 (Dec. 9, 2026). The
+# OSV record also names 8.14.4, 8.16.3, and 8.20.3, which were never released.
+# check finds every curl and libcurl built with wolfSSL, on the host and in
+# running containers. Until the update, requiring TLS 1.3 (--tlsv1.3) avoids it.
 #
 # This is read-only: it finds what needs updating and compares each with the
 # fixes. It changes nothing. The fix is to update curl/libcurl and restart the
@@ -84,8 +93,8 @@ SCAN_CONTAINERS="${SCAN_CONTAINERS:-1}"
 HUNT_SINCE="${HUNT_SINCE:-2026-10-01}"
 HUNT_LOGS="${HUNT_LOGS:-}"
 SCRIPT_NAME="curl-oct2026-check.sh"
-SCRIPT_VERSION="1.1.3"
-SCRIPT_DATE="2026-12-12"
+SCRIPT_VERSION="1.2.0"
+SCRIPT_DATE="2026-12-20"
 SELF="$0"
 UPSTREAM="https://curl.se/docs/CVE-2026-92392.html"
 
@@ -421,6 +430,25 @@ lib_has_http2() {
     return 1
 }
 
+# CVE-2026-115528: a curl built against wolfSSL completes a TLS 1.2 handshake
+# with a server that presents no certificate (an anonymous Diffie-Hellman
+# suite), without --insecure. Other TLS backends are not affected.
+# Affected 7.21.5 through 8.23.0; fixed in 8.24.0 (Dec. 9, 2026).
+WS_CVE="CVE-2026-115528"; WS_FIXED="8.24.0"; WS_HIT=0
+lib_has_wolfssl() {
+    local p="$1"
+    { have ldd && ldd "$p" 2>/dev/null | grep 'libwolfssl' >/dev/null; } && return 0
+    grep -ac 'wolfSSL_CTX_new' "$p" >/dev/null 2>&1 && return 0
+    return 1
+}
+ws_state() {   # <version> -> 0 fixed, 1 affected, 2 unknown
+    local v="${1%-DEV}"
+    [[ "$v" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || return 2
+    ver_ge "$v" "$WS_FIXED" && return 0
+    ver_ge "$v" "7.21.5" || return 0
+    return 1
+}
+
 # ---------- containers -------------------------------------------------------
 container_libcurl() {   # "runtime|ref|version"
     [[ "$SCAN_CONTAINERS" == 1 ]] || return 0
@@ -429,8 +457,9 @@ container_libcurl() {   # "runtime|ref|version"
         have "$rt" || continue
         "$rt" ps --format '{{.ID}} {{.Names}}' 2>/dev/null | while read -r id name; do
             [[ -n "$id" ]] || continue
-            v="$("$rt" exec "$id" sh -c 'for p in /usr/lib/*/libcurl.so* /usr/lib/libcurl.so* /usr/local/lib/libcurl.so* /lib/*/libcurl.so*; do [ -e "$p" ] && { v=$(grep -aoE "libcurl/[0-9]+\.[0-9]+\.[0-9]+" "$p" 2>/dev/null | head -1); [ -n "$v" ] && { echo "${v#libcurl/}"; break; }; }; done' 2>/dev/null | head -1 || true)"
-            [[ -n "$v" && "$v" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] && echo "${rt}|${name:-$id}|${v}"
+            v="$("$rt" exec "$id" sh -c 'for p in /usr/lib/*/libcurl.so* /usr/lib/libcurl.so* /usr/local/lib/libcurl.so* /lib/*/libcurl.so*; do [ -e "$p" ] && { v=$(grep -aoE "libcurl/[0-9]+\.[0-9]+\.[0-9]+" "$p" 2>/dev/null | head -1); [ -n "$v" ] && { w=$(grep -ac "wolfSSL_CTX_new" "$p" 2>/dev/null); echo "${v#libcurl/} ${w:-0}"; break; }; }; done' 2>/dev/null | head -1 || true)"
+            ws=0; [[ "${v#* }" =~ ^[1-9] ]] && ws=1; v="${v%% *}"
+            [[ -n "$v" && "$v" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] && echo "${rt}|${name:-$id}|${v}|${ws}"
         done
     done
 }
@@ -474,6 +503,31 @@ cmd_check() {
             *) caution "${p}  $(state_word 2)  (${how}); ${h2note}"; unknownz=1 ;;
         esac
     done < <(find_libcurl)
+    step "wolfSSL builds (${WS_CVE}, fixed in ${WS_FIXED})"
+    local wsany=0 wv wst
+    while read -r b; do
+        [[ -n "$b" ]] || continue
+        out="$(run_found "$b" --version 2>/dev/null || true)"
+        grep -q 'wolfSSL/' <<<"$out" || continue
+        wsany=1; wv="$(grep -oE 'libcurl/[0-9]+\.[0-9]+\.[0-9]+' <<<"$out" | head -1 | cut -d/ -f2)"
+        wst=0; ws_state "$wv" || wst=$?; case $wst in
+            0) ok "${b}: libcurl ${wv} with wolfSSL, ${WS_FIXED} or later" ;;
+            1) PSF_KIND=affected bad "${b}: libcurl ${wv} with wolfSSL: ${WS_CVE}, a server with no certificate is accepted over TLS 1.2. Update to ${WS_FIXED}; until then require TLS 1.3 (--tlsv1.3, or CURLOPT_SSLVERSION = CURL_SSLVERSION_TLSv1_3)"; exposed=1; WS_HIT=1 ;;
+            *) caution "${b}: wolfSSL build whose version could not be read"; unknownz=1 ;;
+        esac
+    done < <(curl_binaries)
+    while read -r p; do
+        [[ -n "$p" ]] || continue
+        lib_has_wolfssl "$p" || continue
+        wsany=1; wv="$(lib_embedded_version "$p")"
+        wst=0; ws_state "$wv" || wst=$?; case $wst in
+            0) ok "${p}: libcurl ${wv} with wolfSSL, ${WS_FIXED} or later" ;;
+            1) PSF_KIND=affected bad "${p}: libcurl ${wv} built with wolfSSL: ${WS_CVE}. Update to ${WS_FIXED} and restart what uses it"; exposed=1; WS_HIT=1 ;;
+            *) caution "${p}: libcurl with wolfSSL whose version could not be read: judge it by the package changelog"; unknownz=1 ;;
+        esac
+    done < <(find_libcurl)
+    [[ $wsany -eq 1 ]] || ok "no curl or libcurl here uses wolfSSL: ${WS_CVE} does not apply (OpenSSL, GnuTLS, and the other backends are not affected)"
+
     if [[ $any2 -eq 0 ]]; then inf "no libcurl shared object found on the host"
     else inf "libcurl is linked by many programs (git, package managers, language runtimes); update it and restart what uses it"; fi
 
@@ -481,10 +535,13 @@ cmd_check() {
     if [[ "$SCAN_CONTAINERS" != 1 ]]; then inf "container scan disabled (SCAN_CONTAINERS=0)"
     elif ! have docker && ! have podman; then inf "no docker or podman CLI"
     else
-        local rt ref cv any_c=0
-        while IFS='|' read -r rt ref cv; do
+        local rt ref cv cws any_c=0
+        while IFS='|' read -r rt ref cv cws; do
             [[ -n "$ref" ]] || continue
             any_c=1
+            if [[ "$cws" == 1 ]] && { ws_state "$cv"; [[ $? -eq 1 ]]; }; then
+                bad "${rt} ${ref}  libcurl ${cv} built with wolfSSL: ${WS_CVE} (accepts a TLS 1.2 server with no certificate); rebuild the image with ${WS_FIXED} or later"; exposed=1; WS_HIT=1
+            fi
             IFS='|' read -r st how <<<"$(curl_upstream_state "$cv")"
             case $st in
                 0) ok "${rt} ${ref}  libcurl ${cv}  $(state_word 0)  (${how})" ;;
@@ -498,6 +555,7 @@ cmd_check() {
     step "Verdict"
     [[ $exposed -eq 1 ]] && rc=1
     [[ $rc -eq 0 && $unknownz -eq 1 ]] && rc=2
+    [[ "${WS_HIT:-0}" -eq 1 ]] && warn "A wolfSSL build accepts a TLS 1.2 server with no certificate (${WS_CVE}): update it to ${WS_FIXED} (the 8.14.4, 8.16.3, and 8.20.3 named in the OSV record were never released). Until then, require TLS 1.3"
     case $rc in
         0) info "No vulnerable curl/libcurl found where this could read one" ;;
         1) warn "A vulnerable curl/libcurl is present. Update to 8.23.0 (or the 8.14.3 / 8.16.2 / 8.20.2 branch build, or your distribution's fixed build), rebuild anything that bundles it, and restart the programs that use it. Until then, avoid HTTP/2 for uploads (curl --http1.1, or CURLOPT_HTTP_VERSION = CURL_HTTP_VERSION_1_1). Advisory: ${UPSTREAM}" ;;

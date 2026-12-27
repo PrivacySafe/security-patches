@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: CC0-1.0
 # psf-run: check
 # =============================================================================
-# Linux kernel Netfilter IPv6 fragment firewall bypass: check  (v1)
+# Linux kernel Netfilter IPv6 fragment firewall bypass: check and mitigate  (v1)
 # CVE-2026-139281
 # Published Nov. 30, 2026. When Netfilter connection tracking reassembles
 # IPv6 fragments, the offset of the Next Header field before the Fragment
@@ -39,6 +39,8 @@
 #
 # Usage:
 #   linux-kernel-conntrack-ipv6-check.sh check     # read-only: kernel, IPv6, IPv6 conntrack
+#   linux-kernel-conntrack-ipv6-check.sh mitigate [--dry-run] [--force]   # Red Hat's mitigation: turn IPv6 off
+#   linux-kernel-conntrack-ipv6-check.sh rollback [--dry-run]             # turn it back on
 #   linux-kernel-conntrack-ipv6-check.sh version
 #   linux-kernel-conntrack-ipv6-check.sh --help
 #
@@ -49,9 +51,21 @@
 # is needed, filtering IPv6 at a separate firewall in front of the host keeps
 # the host's own conntrack verdict out of the path.
 #
+# mitigate applies Red Hat's mitigation: it writes
+# /etc/sysctl.d/90-psf-conntrack-ipv6.conf with net.ipv6.conf.all.disable_ipv6=1
+# and net.ipv6.conf.default.disable_ipv6=1, applies it now, and keeps the
+# values it replaced in STATE_DIR. Every IPv6 address goes away, global and
+# link-local. It refuses, unless --force, when this session came in over IPv6
+# (you would lose it), when the host has a global IPv6 address or an IPv6
+# default route (something uses IPv6), or when the kernel is fixed. rollback
+# removes the file and puts the old values back; addresses that came from
+# router advertisements or DHCPv6 return on their own, static ones may need the
+# network service restarted.
+#
 # Environment (mainly for tests): KERNEL_RELEASE, KERNEL_CHANGELOG, PROC_MODULES
 # (/proc/modules), PROC_IF_INET6 (/proc/net/if_inet6), IPV6_DISABLE_FILE
-# (/proc/sys/net/ipv6/conf/all/disable_ipv6).
+# (/proc/sys/net/ipv6/conf/all/disable_ipv6), SYSCTL_CONF (the file mitigate
+# writes), STATE_DIR, PSF_LOCK_WAIT.
 #
 # Sources: CVE record (kernel CNA); Red Hat CVE page and Bugzilla 2587230;
 # Red Hat's advisories for each stream; the upstream stable commits.
@@ -61,10 +75,12 @@
 # Help and documentation: https://privacysafe.app/docs/security-patches/system/linux-kernel/
 # =============================================================================
 set -uo pipefail
+SYSCTL_CONF="${SYSCTL_CONF:-/etc/sysctl.d/90-psf-conntrack-ipv6.conf}"
+STATE_DIR="${STATE_DIR:-/var/lib/psf-security-patches/linux-kernel-conntrack-ipv6}"
 SELF="$0"
 SCRIPT_NAME="linux-kernel-conntrack-ipv6-check.sh"
-SCRIPT_VERSION="1.1.0"
-SCRIPT_DATE="2026-12-14"
+SCRIPT_VERSION="1.2.0"
+SCRIPT_DATE="2026-12-20"
 CVE="CVE-2026-139281"
 KERNEL_RELEASE="${KERNEL_RELEASE:-$(uname -r 2>/dev/null)}"
 PROC_MODULES="${PROC_MODULES:-/proc/modules}"
@@ -264,6 +280,12 @@ print_help() { awk 'f && /^# =+$/ {exit} f {sub(/^# ?/,""); print} /^# =+$/ {f=1
 ver_lt()  { [[ "$1" != "$2" ]] && [[ "$(printf '%s\n%s\n' "$1" "$2" | sort -V | head -n1)" == "$1" ]]; }
 # a log file or a gzipped one, read without running anything found on the host
 read_log() { case "$1" in *.gz) gzip -dc -- "$1" 2>/dev/null ;; *) cat -- "$1" 2>/dev/null ;; esac; }
+is_root() { [[ "${EUID:-$(id -u)}" -eq 0 ]]; }
+SELF_CMD="$(printf '%q ' "$0" "$@")"; SELF_CMD="${SELF_CMD% }"
+need_root() {
+    is_root && return 0
+    if have sudo; then die "${1}: run it as root, for example: sudo ${SELF_CMD}"; else die "${1}: run it as root"; fi
+}
 
 # root never runs a program it found unless root owns it and every folder above it
 root_safe() {
@@ -355,13 +377,67 @@ cmd_check() {
     if ipv6_conntrack; then caution "IPv6 connection tracking is active (nf_defrag_ipv6 is loaded): stateful IPv6 firewall rules depend on it"; exposed=$((exposed+1)); else ok "IPv6 connection tracking is not active (nf_defrag_ipv6 is not loaded)"; fi
     echo; echo "===== Verdict ====="
     if [[ $issues -eq 1 && $exposed -eq 2 ]]; then
-        bad "$CVE: exposed. Remote IPv6 traffic may get past this host's stateful IPv6 firewall rules. Update the kernel and reboot; until then disable IPv6 if the host does not need it, or filter IPv6 in front of the host"
+        bad "$CVE: exposed. Remote IPv6 traffic may get past this host's stateful IPv6 firewall rules. Update the kernel and reboot; until then disable IPv6 if the host does not need it ($SCRIPT_NAME mitigate --dry-run), or filter IPv6 in front of the host"
         return 1
     elif [[ $issues -eq 1 ]]; then
         caution "$CVE: this kernel needs the update, though this host does not filter IPv6 with connection tracking now. Update at the next reboot window"
         return 1
     fi
     ok "$CVE: nothing to do"; return 0
+}
+
+
+# ---------- mitigate and rollback ----------
+SYSCTL_MARK="# psf-security-patches: linux-kernel-conntrack-ipv6-check.sh mitigate (CVE-2026-139281). Remove with: rollback"
+global_v6() { [[ -r "$PROC_IF_INET6" ]] && awk '$1 != "00000000000000000000000000000001" && $1 !~ /^fe[89ab]/ {f=1} END {exit !f}' "$PROC_IF_INET6"; }
+v6_default_route() { [[ -r /proc/net/ipv6_route ]] && awk '$1 == "00000000000000000000000000000000" && $2 == "00" && $10 !~ /^lo$/ {f=1} END {exit !f}' /proc/net/ipv6_route; }
+session_v6() { local c="${SSH_CONNECTION:-}"; [[ "$c" == *:* ]]; }
+cmd_mitigate() {
+    local dry=0 force=0 ks k v
+    while [[ $# -gt 0 ]]; do case "$1" in --dry-run) dry=1 ;; --force) force=1 ;; *) die "Unknown mitigate option: $1 (--dry-run --force)" ;; esac; shift; done
+    [[ $dry -eq 1 ]] || need_root "mitigate changes the host"
+    step "Turn IPv6 off (Red Hat's mitigation)"
+    kernel_state; ks=$?
+    if [[ $ks -eq 0 && $force -eq 0 ]]; then ok "this kernel carries the fix: nothing to do (--force applies it anyway)"; return 0; fi
+    if [[ -f "$SYSCTL_CONF" ]] && grep -qxF "$SYSCTL_MARK" "$SYSCTL_CONF"; then ok "$SYSCTL_CONF is already in place"; return 0; fi
+    [[ -e "$SYSCTL_CONF" ]] && die "$SYSCTL_CONF exists and was not written by this tool: look at it first"
+    if session_v6; then
+        if [[ $force -eq 0 ]]; then die "this SSH session came in over IPv6 ($SSH_CONNECTION): turning IPv6 off would cut it. Connect over IPv4, or filter IPv6 in front of the host instead (--force overrides)"; fi
+        caution "--force: this SSH session over IPv6 will be cut"
+    fi
+    if global_v6 || v6_default_route; then
+        if [[ $force -eq 0 ]]; then die "this host has a global IPv6 address or an IPv6 default route, so something here uses IPv6: turning it off cuts that off. Filter IPv6 in front of the host instead, or use --force"; fi
+        caution "--force: the host's IPv6 addresses and routes go away now"
+    fi
+    if [[ $dry -eq 1 ]]; then
+        echo "  would write $SYSCTL_CONF:"; printf '      %s\n' "$SYSCTL_MARK" "net.ipv6.conf.all.disable_ipv6 = 1" "net.ipv6.conf.default.disable_ipv6 = 1"
+        echo "  would run: sysctl -p $SYSCTL_CONF"; echo; echo "===== Verdict ====="; echo "[i] Dry run: nothing was changed."; return 0
+    fi
+    mkdir -p "$STATE_DIR" && chmod 700 "$STATE_DIR" || die "cannot create $STATE_DIR"
+    : >"$STATE_DIR/before.conf"
+    for k in all default; do
+        v="$(sysctl -n "net.ipv6.conf.$k.disable_ipv6" 2>/dev/null)"; [[ -n "$v" ]] && echo "net.ipv6.conf.$k.disable_ipv6 = $v" >>"$STATE_DIR/before.conf"
+    done
+    printf '%s\n%s\n%s\n' "$SYSCTL_MARK" "net.ipv6.conf.all.disable_ipv6 = 1" "net.ipv6.conf.default.disable_ipv6 = 1" >"$SYSCTL_CONF" || die "cannot write $SYSCTL_CONF"
+    chmod 644 "$SYSCTL_CONF"
+    if sysctl -p "$SYSCTL_CONF" >/dev/null 2>&1; then ok "wrote $SYSCTL_CONF and applied it (old values kept in $STATE_DIR/before.conf)"
+    else bad "sysctl could not apply $SYSCTL_CONF: removing it"; rm -f "$SYSCTL_CONF"; return 1; fi
+    echo; echo "===== Verdict ====="
+    if [[ "$(cat "$IPV6_DISABLE_FILE" 2>/dev/null)" == 1 ]]; then ok "IPv6 is off, and stays off after a reboot. Update the kernel and reboot, then run: $SCRIPT_NAME rollback"; return 0; fi
+    bad "the kernel still reports IPv6 on ($IPV6_DISABLE_FILE): look at it"; return 1
+}
+cmd_rollback() {
+    local dry=0
+    while [[ $# -gt 0 ]]; do case "$1" in --dry-run) dry=1 ;; *) die "Unknown rollback option: $1 (--dry-run)" ;; esac; shift; done
+    step "Turn IPv6 back on"
+    if ! { [[ -f "$SYSCTL_CONF" ]] && grep -qxF "$SYSCTL_MARK" "$SYSCTL_CONF"; }; then ok "no file from this tool ($SYSCTL_CONF): nothing to do"; return 0; fi
+    [[ $dry -eq 1 ]] || need_root "rollback changes the host"
+    if [[ $dry -eq 1 ]]; then echo "  would remove $SYSCTL_CONF and apply $( [[ -s "$STATE_DIR/before.conf" ]] && echo "$STATE_DIR/before.conf" || echo "disable_ipv6 = 0")"; return 0; fi
+    rm -f "$SYSCTL_CONF" && ok "removed $SYSCTL_CONF"
+    if [[ -s "$STATE_DIR/before.conf" ]]; then sysctl -p "$STATE_DIR/before.conf" >/dev/null 2>&1 && ok "put back: $(tr '\n' ';' < "$STATE_DIR/before.conf")"
+    else sysctl -w net.ipv6.conf.all.disable_ipv6=0 net.ipv6.conf.default.disable_ipv6=0 >/dev/null 2>&1 && ok "set disable_ipv6 = 0"; fi
+    inf "addresses from router advertisements or DHCPv6 come back on their own; restart the network service for static ones"
+    return 0
 }
 
 main() {
@@ -372,8 +448,32 @@ main() {
     echo "Linux kernel Netfilter IPv6 fragment firewall bypass ($CVE)"
     case "$CMD" in
         check) cmd_check "$@" ;;
-        *) die "Unknown command: ${CMD} (check|version)" ;;
+        mitigate) cmd_mitigate "$@" ;;
+        rollback) cmd_rollback "$@" ;;
+        *) die "Unknown command: ${CMD} (check|mitigate|rollback|version)" ;;
     esac
 }
+lock_for_change() {
+    [[ -z "${PSF_LOCK_HELD:-}" ]] || return 0
+    local lk_cmds=" $1 " lk_arg lk_hit=0 lk_dir lk_rc; shift
+    for lk_arg in "$@"; do
+        case "$lk_arg" in --dry-run|-h|--help|help|-V|--version|version) return 0 ;; esac
+        [[ "$lk_cmds" == *" $lk_arg "* ]] && lk_hit=1
+    done
+    [[ $lk_hit -eq 1 ]] || return 0
+    psf_refuse_change "lock_for_change"
+    command -v flock >/dev/null 2>&1 || return 0
+    lk_dir="${STATE_DIR:-/var/lib/psf-security-patches/${SCRIPT_NAME%.sh}}"
+    { mkdir -p "$lk_dir" && [[ -w "$lk_dir" ]]; } 2>/dev/null || return 0
+    if [[ "${_PSF_FMT:-}" == jsonl ]]; then
+        { exec {lk_rc}>>"$lk_dir/.lock" && flock -w "${PSF_LOCK_WAIT:-30}" "$lk_rc"; } 2>/dev/null || die "another run of ${SCRIPT_NAME} that changes this host is still in progress (lock: $lk_dir/.lock)"
+        PSF_LOCK_HELD=1; return 0
+    fi
+    lk_rc=0; PSF_LOCK_HELD=1 flock -o -E 99 -w "${PSF_LOCK_WAIT:-30}" "$lk_dir/.lock" "${BASH:-bash}" "$0" "$@" || lk_rc=$?
+    [[ $lk_rc -eq 99 ]] && die "another run of ${SCRIPT_NAME} that changes this host is still in progress after ${PSF_LOCK_WAIT:-30} seconds (lock: $lk_dir/.lock)"
+    exit "$lk_rc"
+}
+lock_for_change "mitigate rollback" "$@"
+
 main "$@"; exit
 # Assisted-by: Claude Opus 5.5

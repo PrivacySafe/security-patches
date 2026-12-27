@@ -4,6 +4,7 @@
 # Apache Tomcat October 2026: request/response mix-up checker  (v1)
 # CVE-2026-103119 (AJP response mix-up, 11.0.x)
 # CVE-2026-101356 (HTTP/2 request and response mix-up, 9.0 / 10.1 / 11.0)
+# CVE-2023-45648 (trailer header request smuggling, on CISA KEV since Dec. 16, 2026)
 #
 # If this software is helpful, consider a donation to our 501c3 nonprofit:
 # https://privacysafe.foundation
@@ -21,6 +22,12 @@
 #                    between users.
 #                    Affected: 11.0.22 - 11.0.26, 10.1.55 - 10.1.60,
 #                    9.0.118 - 9.0.122.  Fixed: 11.0.27, 10.1.61, 9.0.123.
+#   CVE-2023-45648   Trailer headers were not parsed correctly, so behind a
+#                    reverse proxy one request can carry a second, smuggled one.
+#                    Exploited; CISA added it to the KEV catalog on Dec. 16, 2026.
+#                    Fixed: 11.0.0-M12, 10.1.14, 9.0.81, 8.5.94. check reports any
+#                    install below those, and every end-of-life line (8.5, 10.0,
+#                    8.0, 7.0), whatever its server.xml says.
 #
 # "check" is read-only; "mitigate" and "rollback" are the only commands that change
 # anything. "check" finds Tomcat installs, reads the exact version
@@ -77,8 +84,8 @@
 set -uo pipefail
 
 SCRIPT_NAME="tomcat-oct2026-check.sh"
-SCRIPT_VERSION="1.1.2"
-SCRIPT_DATE="2026-12-12"
+SCRIPT_VERSION="1.2.1"
+SCRIPT_DATE="2026-12-25"
 SELF="$0"
 STATE_DIR="${STATE_DIR:-/var/lib/psf-security-patches/tomcat}"
 
@@ -356,6 +363,24 @@ h2_affected() {
     esac
 }
 
+# CVE-2023-45648 (trailer header parsing, request smuggling behind a proxy; on
+# CISA KEV since Dec. 16, 2026): 11.0.0-M1 to M11, 10.1.0-M1 to 10.1.13, 9.0.0-M1
+# to 9.0.80, 8.5.0 to 8.5.93. Older lines (8.0, 7.0 and before) never got a fix
+# and are treated as affected.
+smuggle_affected() {
+    local raw="$1" v m; v="$(norm_ver "$raw")"
+    if [[ "$raw" =~ ^11\.0\.0-M([0-9]+) ]]; then m="${BASH_REMATCH[1]}"; [[ "$m" -lt 12 ]]; return; fi
+    case "$v" in
+        11.*|1[2-9].*) return 1 ;;
+        10.1.*) ver_lt "$v" "10.1.14" ;;
+        10.0.*) return 0 ;;
+        9.0.*)  ver_lt "$v" "9.0.81" ;;
+        8.5.*)  ver_lt "$v" "8.5.94" ;;
+        [1-8].*) return 0 ;;
+        *)      return 1 ;;
+    esac
+}
+
 # ---------- helpers ----------------------------------------------------------
 strip_xml_comments() {
     if have perl; then perl -0pe 's/<!--.*?-->//gs' "$1"
@@ -453,11 +478,42 @@ analyze_conf() {   # server.xml -> sets AJP_FOUND, AJP_DETAIL, H2_FOUND
 #   L <path> <text>   write one short sanitized line of text
 #   B <path> <base64> write a decoded blob (size-capped): captured command output, or a configuration
 #                     file with its secrets already redacted INSIDE the container
-# Paths the container reports are validated before use, a symlink is never kept (docker cp copies the
-# link itself, and the check would then read whatever it points to on the host), and the number of
+# Paths the container reports are validated before use, each file is read with "exec cat" into a regular
+# file (never "docker cp", which would bring links and whole directories along), and the number of
 # copied files is capped. It runs once, in the main shell (a subshell's exit would delete the copies).
 STAGE=""
 declare -a STAGED_DIRS=()
+# ---------- safe staging of files from containers -------------------------------
+# A container is not trusted: what it reports, and what its files are, can be hostile. Files are therefore
+# copied with "exec cat" into regular files this script creates (never with "docker cp", which copies a
+# directory recursively and keeps the links inside it), and every write is refused unless each existing
+# part of the destination below the staging directory is a real directory and the destination is not a link.
+psf_stage_ok() {   # <staging root> <destination> -> 0 if the destination can be written without leaving the root
+    local root="$1" d="$2" cur
+    [[ -n "$root" && "$d" == "$root"/* && "$d" != *"/../"* && "$d" != *"/.." ]] || return 1
+    [[ -L "$d" || ( -e "$d" && ! -f "$d" ) ]] && return 1
+    cur="${d%/*}"
+    while :; do
+        [[ -L "$cur" ]] && return 1
+        [[ -e "$cur" && ! -d "$cur" ]] && return 1
+        [[ "$cur" == "$root" || "$cur" != "$root"/* ]] && break
+        cur="${cur%/*}"
+    done
+    [[ -L "$root" ]] && return 1
+    return 0
+}
+psf_stage_mk() {   # <staging root> <destination> -> make the destination's directories, inside the root only
+    psf_stage_ok "$1" "$2" || return 1
+    mkdir -p -- "${2%/*}" 2>/dev/null || return 1
+    psf_stage_ok "$1" "$2"
+}
+psf_ctr_cat() {   # <runtime> <container> <path in the container> <staging root> <destination> [max bytes]
+    local rt="$1" id="$2" src="$3" root="$4" dst="$5" max="${6:-2097152}" st
+    psf_stage_mk "$root" "$dst" || return 1
+    "$rt" exec "$id" cat -- "$src" 2>/dev/null | head -c "$max" > "$dst" 2>/dev/null
+    st="${PIPESTATUS[0]}"
+    [[ "$st" -eq 0 && -f "$dst" && ! -L "$dst" ]] || { rm -f -- "$dst"; return 1; }
+}
 stage_probe() {   # <probe script, run with sh -s inside each running container>
     local probe="$1" rt id name out kind p rest s nf
     [[ "${SCAN_CONTAINERS:-1}" == 1 ]] || return 0
@@ -476,15 +532,13 @@ stage_probe() {   # <probe script, run with sh -s inside each running container>
                 fi
                 case "$kind" in
                     F) nf=$((nf + 1)); [[ $nf -le 400 ]] || continue
-                       mkdir -p "$s$(dirname "$p")"
-                       "$rt" cp "${id}:${p}" "$s$p" >/dev/null 2>&1 || rm -f "$s$p"
-                       [[ -L "$s$p" ]] && rm -f "$s$p" ;;
-                    D) mkdir -p "$s$p" ;;
-                    E) mkdir -p "$s$(dirname "$p")"; : > "$s$p" ;;
+                       psf_ctr_cat "$rt" "$id" "$p" "$s" "$s$p" || true ;;
+                    D) psf_stage_mk "$s" "$s$p/.d" && mkdir -p -- "$s$p" ;;
+                    E) psf_stage_mk "$s" "$s$p" && : > "$s$p" ;;
                     L) [[ "$rest" =~ ^[A-Za-z0-9_=.,:/@-]{0,120}$ ]] || continue
-                       mkdir -p "$s$(dirname "$p")"; printf '%s\n' "$rest" > "$s$p" ;;
+                       psf_stage_mk "$s" "$s$p" || continue; printf '%s\n' "$rest" > "$s$p" ;;
                     B) [[ ${#rest} -le 200000 && "$rest" != *[!A-Za-z0-9+/=]* ]] || continue
-                       mkdir -p "$s$(dirname "$p")"
+                       psf_stage_mk "$s" "$s$p" || continue
                        printf '%s' "$rest" | base64 -d > "$s$p" 2>/dev/null || rm -f "$s$p" ;;
                 esac
             done <<<"$out"
@@ -552,6 +606,11 @@ cmd_check_host() {
         ajp_v=0; h2_v=0
         ajp_affected "$ver" && ajp_v=1
         h2_affected "$ver" && h2_v=1
+        if smuggle_affected "$ver"; then
+            PSF_KIND=exploited bad "CVE-2023-45648 (exploited, on CISA KEV since Dec. 16, 2026): ${ver} parses trailer headers wrongly, so behind a reverse proxy one request can smuggle another past the proxy's rules. Fixed in 8.5.94, 9.0.81, 10.1.14, and 11.0.0-M12; upgrade to a supported line (9.0.123, 10.1.61, or 11.0.27)"
+            case "$(norm_ver "$ver")" in 8.5.*|10.0.*|[1-8].*) caution "${ver%%.*}.x is end of life: it gets no more fixes, including the October 2026 ones" ;; esac
+            SMUGGLE=1; rc=1
+        fi
         if [[ $ajp_v -eq 0 && $h2_v -eq 0 ]]; then
             ok "version ${ver} is outside the affected ranges of CVE-2026-103119 and CVE-2026-101356"
             continue
@@ -603,6 +662,9 @@ cmd_check_host() {
         info "No exposed Tomcat found (${found} install(s) checked)"
     else
         warn "Exposed or unverifiable Tomcat found. Upgrade to 11.0.27, 10.1.61 or 9.0.123 and restart."
+        if [[ "${SMUGGLE:-0}" -eq 1 ]]; then
+            inf "CVE-2023-45648 has no setting that turns it off: upgrade. Until then, have the proxy in front refuse chunked request bodies it does not need, and compare the proxy's access log with Tomcat's localhost_access_log: a request Tomcat logged that the proxy never saw is the sign of a smuggled one."
+        fi
         inf "PrivacySafe recommendation: for AJP, disable the AJP connector, and proxy over HTTP instead."
         inf "PrivacySafe recommendation: for HTTP/2, remove the UpgradeProtocol element, and let the front proxy speak HTTP/1.1 to Tomcat."
         inf "Advisories: https://www.openwall.com/lists/oss-security/2026/10/20/28 and .../27"

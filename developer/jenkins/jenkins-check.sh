@@ -63,8 +63,8 @@
 set -uo pipefail
 
 SCRIPT_NAME="jenkins-check.sh"
-SCRIPT_VERSION="1.1.3"
-SCRIPT_DATE="2026-12-12"
+SCRIPT_VERSION="1.1.4"
+SCRIPT_DATE="2026-12-25"
 SELF="$0"
 
 # ---------- common helpers (the same block is used in every check script) ----
@@ -321,6 +321,37 @@ jver_status() {
 JK_STAGE=""
 declare -a JK_STAGED=()
 declare -A JK_LABEL=()
+# ---------- safe staging of files from containers -------------------------------
+# A container is not trusted: what it reports, and what its files are, can be hostile. Files are therefore
+# copied with "exec cat" into regular files this script creates (never with "docker cp", which copies a
+# directory recursively and keeps the links inside it), and every write is refused unless each existing
+# part of the destination below the staging directory is a real directory and the destination is not a link.
+psf_stage_ok() {   # <staging root> <destination> -> 0 if the destination can be written without leaving the root
+    local root="$1" d="$2" cur
+    [[ -n "$root" && "$d" == "$root"/* && "$d" != *"/../"* && "$d" != *"/.." ]] || return 1
+    [[ -L "$d" || ( -e "$d" && ! -f "$d" ) ]] && return 1
+    cur="${d%/*}"
+    while :; do
+        [[ -L "$cur" ]] && return 1
+        [[ -e "$cur" && ! -d "$cur" ]] && return 1
+        [[ "$cur" == "$root" || "$cur" != "$root"/* ]] && break
+        cur="${cur%/*}"
+    done
+    [[ -L "$root" ]] && return 1
+    return 0
+}
+psf_stage_mk() {   # <staging root> <destination> -> make the destination's directories, inside the root only
+    psf_stage_ok "$1" "$2" || return 1
+    mkdir -p -- "${2%/*}" 2>/dev/null || return 1
+    psf_stage_ok "$1" "$2"
+}
+psf_ctr_cat() {   # <runtime> <container> <path in the container> <staging root> <destination> [max bytes]
+    local rt="$1" id="$2" src="$3" root="$4" dst="$5" max="${6:-2097152}" st
+    psf_stage_mk "$root" "$dst" || return 1
+    "$rt" exec "$id" cat -- "$src" 2>/dev/null | head -c "$max" > "$dst" 2>/dev/null
+    st="${PIPESTATUS[0]}"
+    [[ "$st" -eq 0 && -f "$dst" && ! -L "$dst" ]] || { rm -f -- "$dst"; return 1; }
+}
 stage_containers() {
     local rt id name h list entry n x s
     [[ "${SCAN_CONTAINERS:-1}" == 1 ]] || return 0
@@ -341,11 +372,11 @@ stage_containers() {
                 n="${entry%%|*}"
                 if grep -Fx -- "$n" <<<"$list" >/dev/null; then
                     mkdir -p "$s/plugins/$n/META-INF"
-                    "$rt" exec "$id" cat "${h}/plugins/${n}/META-INF/MANIFEST.MF" > "$s/plugins/$n/META-INF/MANIFEST.MF" 2>/dev/null || rm -f "$s/plugins/$n/META-INF/MANIFEST.MF"
+                    psf_ctr_cat "$rt" "$id" "${h}/plugins/${n}/META-INF/MANIFEST.MF" "$s" "$s/plugins/$n/META-INF/MANIFEST.MF" || true
                 fi
                 for x in jpi hpi; do
                     if grep -Fx -- "$n.$x" <<<"$list" >/dev/null; then
-                        "$rt" cp "${id}:${h}/plugins/${n}.${x}" "$s/plugins/${n}.${x}" >/dev/null 2>&1 || : > "$s/plugins/${n}.${x}"
+                        psf_ctr_cat "$rt" "$id" "${h}/plugins/${n}.${x}" "$s" "$s/plugins/${n}.${x}" 104857600 || { psf_stage_mk "$s" "$s/plugins/${n}.${x}" && : > "$s/plugins/${n}.${x}"; }
                     fi
                     if grep -Fx -- "$n.$x.disabled" <<<"$list" >/dev/null; then : > "$s/plugins/${n}.${x}.disabled"; fi
                 done

@@ -42,8 +42,15 @@
 # also advises allowing CAS only the outbound connections it needs, and removing
 # interpreters such as JShell and Python from where it runs.
 #
+# Containers: check also reads CAS in running docker and podman containers
+# (SCAN_CONTAINERS=1, the default; 0 skips them): the overlay's build files are
+# copied, and for a deployment only the names of its jars, listed inside the
+# container, are recreated here as empty files. hunt looks inside each CAS
+# container for CrowdStrike's files, keys, and markers with find and grep. A path
+# shown as .../docker_NAME/PATH is the PATH inside the container NAME.
+#
 # Environment: CAS_ROOTS (where to look for overlays and deployments),
-# LOG_DIRS (logs hunt reads), HUNT_SINCE (default 2026-09-01).
+# LOG_DIRS (logs hunt reads), HUNT_SINCE (default 2026-09-01), SCAN_CONTAINERS.
 #
 # Sources: Apereo CAS disclosures of Sept. 8 and Dec. 4, 2026 and its
 # maintenance policy; CrowdStrike, "CrowdStrike Observed LLM-Assisted Campaign
@@ -56,8 +63,8 @@
 set -uo pipefail
 SELF="$0"
 SCRIPT_NAME="apereo-cas-check.sh"
-SCRIPT_VERSION="1.0.2"
-SCRIPT_DATE="2026-12-12"
+SCRIPT_VERSION="1.1.1"
+SCRIPT_DATE="2026-12-25"
 CAS_ROOTS="${CAS_ROOTS:-/opt /srv /etc/cas /usr/local /var/lib /usr/share /home /root}"
 LOG_DIRS="${LOG_DIRS:-/var/log /etc/cas/logs /opt/cas/logs /opt/tomcat/logs}"
 HUNT_SINCE="${HUNT_SINCE:-2026-09-01}"
@@ -267,6 +274,131 @@ modules_in() {   # <list of jar or dependency names on stdin>
     grep -qE 'cas-server-support-oidc' <<<"$l" && m+=(oidc)
     local IFS=,; echo "${m[*]:-}"
 }
+# ---------- running containers -----------------------------------------------
+# An install inside a container is not on the host. For each running docker or podman container, find
+# the files this check reads by name and path pattern, copy ONLY those files into a private temporary
+# directory (mode 0700, removed on exit) under the same path, and let the normal checks judge the copy.
+# Paths the container reports are checked before they are used, files are read with "exec cat" into regular
+# files (at most 2 MB), and nothing runs in a container beyond "find" and "cat". A path shown as
+# .../docker_NAME/PATH is the PATH inside the container NAME. SCAN_CONTAINERS=0 skips this.
+CTR_STAGE=""; CTR_DIRS=()
+# ---------- safe staging of files from containers -------------------------------
+# A container is not trusted: what it reports, and what its files are, can be hostile. Files are therefore
+# copied with "exec cat" into regular files this script creates (never with "docker cp", which copies a
+# directory recursively and keeps the links inside it), and every write is refused unless each existing
+# part of the destination below the staging directory is a real directory and the destination is not a link.
+psf_stage_ok() {   # <staging root> <destination> -> 0 if the destination can be written without leaving the root
+    local root="$1" d="$2" cur
+    [[ -n "$root" && "$d" == "$root"/* && "$d" != *"/../"* && "$d" != *"/.." ]] || return 1
+    [[ -L "$d" || ( -e "$d" && ! -f "$d" ) ]] && return 1
+    cur="${d%/*}"
+    while :; do
+        [[ -L "$cur" ]] && return 1
+        [[ -e "$cur" && ! -d "$cur" ]] && return 1
+        [[ "$cur" == "$root" || "$cur" != "$root"/* ]] && break
+        cur="${cur%/*}"
+    done
+    [[ -L "$root" ]] && return 1
+    return 0
+}
+psf_stage_mk() {   # <staging root> <destination> -> make the destination's directories, inside the root only
+    psf_stage_ok "$1" "$2" || return 1
+    mkdir -p -- "${2%/*}" 2>/dev/null || return 1
+    psf_stage_ok "$1" "$2"
+}
+psf_ctr_cat() {   # <runtime> <container> <path in the container> <staging root> <destination> [max bytes]
+    local rt="$1" id="$2" src="$3" root="$4" dst="$5" max="${6:-2097152}" st
+    psf_stage_mk "$root" "$dst" || return 1
+    "$rt" exec "$id" cat -- "$src" 2>/dev/null | head -c "$max" > "$dst" 2>/dev/null
+    st="${PIPESTATUS[0]}"
+    [[ "$st" -eq 0 && -f "$dst" && ! -L "$dst" ]] || { rm -f -- "$dst"; return 1; }
+}
+ctr_stage() {   # <-name pattern> <-path pattern> [search roots inside the container]  -> adds staged top directories to CTR_DIRS (call it in the main shell, not in $(...))
+    local name="$1" path="$2" roots="${3:-/var/www /srv /opt /home /usr/share /usr/local /app}" rt id cname list f s top
+    [[ "${SCAN_CONTAINERS:-1}" == 1 ]] || return 0
+    for rt in docker podman; do
+        command -v "$rt" >/dev/null 2>&1 || continue
+        while read -r id cname; do
+            [[ -n "$id" ]] || continue
+            list="$("$rt" exec "$id" sh -c "find $roots -xdev -maxdepth 9 -type f -name '$name' -path '$path' -size -2048k 2>/dev/null | head -n 50" 2>/dev/null)" || continue
+            [[ -n "$list" ]] || continue
+            if [[ -z "$CTR_STAGE" ]]; then
+                CTR_STAGE="$(mktemp -d)" || return 0
+                chmod 700 "$CTR_STAGE"
+                trap 'rm -rf "${CTR_STAGE:-/nonexistent}"' EXIT
+            fi
+            cname="${cname:-$id}"; cname="${cname//[^A-Za-z0-9_.-]/_}"
+            top="$CTR_STAGE/${rt}_${cname}"
+            while IFS= read -r f; do
+                [[ "$f" =~ ^/[A-Za-z0-9._/@+-]+$ && "$f" != *..* ]] || continue
+                s="$top$f"; psf_ctr_cat "$rt" "$id" "$f" "$top" "$s" || continue
+            done <<<"$list"
+            [[ -d "$top" && " ${CTR_DIRS[*]} " != *" $top "* ]] && CTR_DIRS+=("$top")
+        done < <("$rt" ps --format '{{.ID}} {{.Names}}' 2>/dev/null)
+    done
+}
+disp() { local p="$1"; [[ -n "$CTR_STAGE" && "$p" == "$CTR_STAGE"/* ]] && p="${p#"$CTR_STAGE"/}"; echo "$p"; }
+# CAS inside running containers. Overlays: gradle.properties and the build files are copied. Deployments:
+# only the NAMES of the jars are needed, so each exploded WEB-INF/lib and each cas*.war is listed inside the
+# container (unzip -Z1 or jar tf, where the image has one) and recreated here as empty files with those
+# names. A war that cannot be listed inside is copied out if it is under 600 MB, listed, and deleted.
+cas_stage_containers() {
+    local rt id cname list f top lib names tmpw
+    [[ "${SCAN_CONTAINERS:-1}" == 1 ]] || return 0
+    ctr_stage 'gradle.properties' '*' "/opt /srv /etc/cas /usr/local /var/lib /usr/share /home /root /docker /app"
+    ctr_stage '*.gradle' '*' "/opt /srv /etc/cas /usr/local /var/lib /usr/share /home /root /docker /app"
+    for rt in docker podman; do
+        command -v "$rt" >/dev/null 2>&1 || continue
+        while read -r id cname; do
+            [[ -n "$id" ]] || continue
+            cname="${cname:-$id}"; cname="${cname//[^A-Za-z0-9_.-]/_}"
+            list="$("$rt" exec "$id" sh -c "find / -xdev -maxdepth 8 \\( -iname 'cas*.war' -type f -o -name 'cas-server-core-[0-9]*.jar' -path '*/WEB-INF/lib/*' \\) 2>/dev/null | head -n 20" 2>/dev/null)" || continue
+            [[ -n "$list" ]] || continue
+            if [[ -z "$CTR_STAGE" ]]; then CTR_STAGE="$(mktemp -d)" || return 0; chmod 700 "$CTR_STAGE"; trap 'rm -rf "${CTR_STAGE:-/nonexistent}"' EXIT; fi
+            top="$CTR_STAGE/${rt}_${cname}"
+            while IFS= read -r f; do
+                [[ "$f" =~ ^/[A-Za-z0-9._/@+-]+$ && "$f" != *..* ]] || continue
+                if [[ "$f" == *.jar ]]; then
+                    lib="$(dirname "$f")"
+                    names="$("$rt" exec "$id" sh -c "ls '$lib'" 2>/dev/null)"
+                else
+                    lib="${f}.contents/WEB-INF/lib"
+                    names="$("$rt" exec "$id" sh -c "unzip -Z1 '$f' 2>/dev/null || jar tf '$f' 2>/dev/null" 2>/dev/null)"
+                    if [[ -z "$names" ]]; then
+                        tmpw="$CTR_STAGE/.war.$$"
+                        if [[ "$("$rt" exec "$id" sh -c "wc -c < '$f'" 2>/dev/null)" -lt 629145600 ]] 2>/dev/null && psf_ctr_cat "$rt" "$id" "$f" "$CTR_STAGE" "$tmpw" 629145600; then
+                            names="$(zipinfo -1 "$tmpw" 2>/dev/null || unzip -Z1 "$tmpw" 2>/dev/null)"
+                        fi
+                        rm -f "$tmpw"
+                    fi
+                    names="$(grep -oE '[^/]+\.jar$' <<<"$names")"
+                fi
+                [[ -n "$names" ]] || continue
+                mkdir -p "$top$lib"
+                while IFS= read -r n; do [[ "$n" =~ ^[A-Za-z0-9._+-]+\.jar$ ]] && : >"$top$lib/$n"; done <<<"$names"
+            done <<<"$list"
+            [[ -d "$top" && " ${CTR_DIRS[*]} " != *" $top "* ]] && CTR_DIRS+=("$top")
+        done < <("$rt" ps --format '{{.ID}} {{.Names}}' 2>/dev/null)
+    done
+    [[ ${#CTR_DIRS[@]} -gt 0 ]] && CAS_ROOTS="$CAS_ROOTS ${CTR_DIRS[*]}"
+    return 0
+}
+# hunt inside running containers: CrowdStrike's files, keys, and markers, read with find and grep only
+cas_hunt_containers() {
+    local rt id cname out
+    [[ "${SCAN_CONTAINERS:-1}" == 1 ]] || return 0
+    for rt in docker podman; do
+        command -v "$rt" >/dev/null 2>&1 || continue
+        while read -r id cname; do
+            [[ -n "$id" ]] || continue
+            "$rt" exec "$id" sh -c "find / -xdev -maxdepth 8 \\( -iname 'cas*.war' -o -name 'cas-server-core-*.jar' \\) 2>/dev/null | head -n1" 2>/dev/null | grep -q . || continue
+            CH_ANY=1
+            out="$("$rt" exec "$id" sh -c "ls -d /tmp/poc /tmp/poc.log /tmp/.x2 2>/dev/null; grep -lsE 'root@blackfyre|$KEY1|${KEY2//+/\\+}' /root/.ssh/authorized_keys* /home/*/.ssh/authorized_keys* 2>/dev/null; grep -rlsaE '$STRINGS_RE' /tmp /var/tmp /root /home 2>/dev/null | head -n 10" 2>/dev/null)"
+            if [[ -n "$out" ]]; then PSF_KIND=compromise bad "container ${cname:-$id} ($rt): $(tr '\n' ' ' <<<"$out")"; CH_FOUND=1
+            else ok "container ${cname:-$id} ($rt): none of CrowdStrike's files, keys, or markers in /tmp, /var/tmp, /root, or /home"; fi
+        done < <("$rt" ps --format '{{.ID}} {{.Names}}' 2>/dev/null)
+    done
+}
 # CAS's Java processes (only java, so a shell whose command line names CAS does not count)
 cas_pids() {
     local p a
@@ -304,12 +436,13 @@ find_cas() {
 cmd_check() {
     [[ $# -eq 0 ]] || die "check takes no options"
     local rc=0 n=0 v kind where mods base
+    cas_stage_containers
     step "CAS overlays and deployments"
     while IFS=$'\t' read -r v kind where mods; do
         [[ -n "$v" ]] || continue; n=$((n+1))
-        if [[ "$v" == "?" ]]; then caution "$where: a CAS web application whose version could not be read (no cas-server-core jar listed); check it by hand"; rc=1; continue; fi
+        if [[ "$v" == "?" ]]; then caution "$(disp "$where"): a CAS web application whose version could not be read (no cas-server-core jar listed); check it by hand"; rc=1; continue; fi
         base="${v%%[-+]*}"
-        local what="CAS $v ($kind: $where)" prov=""
+        local what prov=""; what="CAS $v ($kind: $(disp "$where"))"
         [[ -n "$mods" ]] && prov=" acting as ${mods//,/, } provider"
         case "$base" in
             7.3.*)
@@ -380,6 +513,10 @@ cmd_hunt() {
             if [[ "$c" =~ (^|/)(sh|bash|dash|zsh|python[0-9.]*|perl|jshell|nc|ncat|socat|curl|wget|ssh|openssl)([[:space:]]|$) ]]; then PSF_KIND=indicator bad "CAS process $p has a child: $c (CrowdStrike: watch for unusual child processes of CAS's Java process)"; found=1; fi
         done < <(ps --ppid "$p" -o args= 2>/dev/null)
     done
+    step "Containers"
+    CH_ANY=0; CH_FOUND=0; cas_hunt_containers
+    [[ $CH_ANY -eq 1 ]] && any=1; [[ $CH_FOUND -eq 1 ]] && found=1
+    [[ $CH_ANY -eq 1 ]] || inf "no running container with CAS in it"
     step "Logs and shell histories since $HUNT_SINCE"
     local n=0
     for d in $LOG_DIRS; do

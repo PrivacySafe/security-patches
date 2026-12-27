@@ -44,7 +44,11 @@
 #                    traversal error; from process creation events (4688, or Sysmon),
 #                    vbc.exe and shells started by w3wp.exe, and command lines with NEMESIIS,
 #                    machineKey searches, AutoGenKeys queries or certutil downloads; and
-#                    connections to Rapid7's Cobalt Strike server. Read only.
+#                    connections to Rapid7's Cobalt Strike server; the CLR loaders reported
+#                    later (domaincheck.dll, E_property.dll, E_stager.dll, IIS.Framework.exe,
+#                    by name, by domaincheck.dll's hash, loaded in w3wp.exe, or running), pages
+#                    that load an assembly from the request body, the NEM_URL variable, and
+#                    85.155.15.77 and 54.205.245.175 in the logs and connections. Read only.
 #                    Exit 0 = nothing found, 1 = something to look at, 2 = no log could be read.
 #   mitigate         until the update is installed: add request filtering rules to IIS
 #                    (applicationHost.config, server-wide) that refuse URL paths containing a
@@ -101,8 +105,8 @@ Set-StrictMode -Version 2.0
 $ErrorActionPreference = 'Continue'
 
 $ScriptName = 'nemesiis-check.ps1'
-$ScriptVersion = '1.1.1'
-$ScriptDate = '2026-12-12'
+$ScriptVersion = '1.2.0'
+$ScriptDate = '2026-12-20'
 $Cve = 'CVE-2026-142748'
 $Ref = 'https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-142748'
 
@@ -403,8 +407,15 @@ function Get-W3cField($parts, $ix, [string]$name) {
 
 # Rapid7's indicators (Dec. 8 and 9, 2026), as tl;drCVE reports them
 $C2Address = '38.33.137.165'
+# Later indicators (CLR loaders, Dec. 2026): two more addresses, the loader DLLs and their markers
+$C2More = @('85.155.15.77', '54.205.245.175')
+$C2All = @($C2Address) + $C2More
+$LoaderNames = @('domaincheck.dll', 'E_property.dll', 'E_stager.dll', 'IIS.Framework.exe')
+$LoaderSha = 'c93e219ae1dc2fa4'   # first 16 hex digits of domaincheck.dll's SHA-256 (9,728 bytes)
+$LoaderText = New-Rx '(?:Reflection\.)?Assembly\.Load\s*\(\s*Request\.BinaryRead|NEMESIIS-CLR-OK|ADCOMPUTE\|domain=|NEM_URL|nem\.started'
 $CmdMarkers = @(
     [pscustomobject]@{ What = 'the string NEMESIIS in a command line'; Rx = (New-Rx 'NEMESIIS') },
+    [pscustomobject]@{ What = 'a NemesIIS loader by name (domaincheck.dll, E_property.dll, E_stager.dll, IIS.Framework.exe) or its NEM_URL variable'; Rx = (New-Rx 'domaincheck\.dll|E_property\.dll|E_stager\.dll|IIS\.Framework\.exe|NEM_URL') },
     [pscustomobject]@{ What = 'a search of files for machineKey'; Rx = (New-Rx '(?:findstr|select-string|sls|grep)\b.*machinekey') },
     [pscustomobject]@{ What = 'a query of the AutoGenKeys registry key, where ASP.NET keeps the machine key it made itself'; Rx = (New-Rx 'AutoGenKeys') },
     [pscustomobject]@{ What = 'a download with certutil'; Rx = (New-Rx 'certutil(?:\.exe)?\b.*(?:-urlcache|-split|-f\b|https?://)') }
@@ -434,7 +445,8 @@ function Invoke-Hunt {
             while ($null -ne ($line = $reader.ReadLine())) {
                 if ($line.StartsWith('#Fields:')) { $ix = Get-W3cIndex $line; continue }
                 if ($line.StartsWith('#')) { continue }
-                if ($line.Contains($C2Address)) { $c2++; Hit 'high' "$($f.Name): Rapid7's Cobalt Strike server ${C2Address}: $line" }
+                foreach ($a in $C2All) { if ($line.Contains($a)) { $c2++; Hit 'high' "$($f.Name): NemesIIS infrastructure ${a}: $line" } }
+                if ($line -match '\bX-U\b|nem\.started|NEMESIIS-CLR-OK') { Hit 'high' "$($f.Name): a NemesIIS loader marker (the X-U header, nem.started, or NEMESIIS-CLR-OK) in a logged field: $line" }
                 $parts = $line -split ' '
                 $path = (Get-W3cField $parts $ix 'cs-uri-stem') + '?' + (Get-W3cField $parts $ix 'cs-uri-query')
                 if ($ix.Count -eq 0) { $path = $line }
@@ -487,6 +499,36 @@ function Invoke-Hunt {
     foreach ($f in $o) { Hit 'high' "$($f.FullName) ($($f.LastWriteTime.ToString('yyyy-MM-dd HH:mm')), $($f.Length) bytes): the name Rapid7 saw attackers write command output to" }
     if ($o.Count -eq 0) { Inf "no $tmp\o_??????.txt" }
 
+    Step 'NemesIIS CLR loaders'
+    # domaincheck.dll (9,728 bytes) is sent in a request body and loaded with
+    # Reflection.Assembly.Load(Request.BinaryRead(9728)); it answers ADCOMPUTE|domain=...
+    # E_property.dll prints NEMESIIS-CLR-OK; E_stager.dll reads the X-U header and the NEM_URL
+    # variable and marks its AppDomain with nem.started; IIS.Framework.exe is about 2.02 MB.
+    $lroots = @($script:Sites | ForEach-Object { $_.Path } | Where-Object { $_ -and (Test-Path -LiteralPath $_ -PathType Container) } | Sort-Object -Unique)
+    $lroots += @((Join-Path $WinDir 'Temp'), $env:ProgramData, (Join-Path $WinDir 'Microsoft.NET'), 'C:\Users\Public') | Where-Object { $_ -and (Test-Path -LiteralPath $_ -PathType Container) }
+    $nl = 0; $np = 0
+    foreach ($r in $lroots) {
+        foreach ($f in @(Get-ChildItem -LiteralPath $r -Recurse -File -ErrorAction SilentlyContinue)) {
+            if ($LoaderNames -contains $f.Name) { $nl++; Hit 'high' "$($f.FullName) ($($f.Length) bytes, $($f.LastWriteTime.ToString('yyyy-MM-dd HH:mm'))): a NemesIIS loader by name" ; continue }
+            if ($f.Length -eq 9728 -and $f.Extension -match '^\.(dll|bin|tmp|dat)$') {
+                try { $h = (Get-FileHash -LiteralPath $f.FullName -Algorithm SHA256 -ErrorAction Stop).Hash.ToLowerInvariant(); if ($h.StartsWith($LoaderSha)) { $nl++; Hit 'high' "$($f.FullName): SHA-256 $h is domaincheck.dll" } } catch { }
+            }
+            if ($f.Extension -match '^\.(aspx|ashx|asmx|asax|config|cs|vb)$' -and $f.Length -lt 2MB -and $r -notlike '*Microsoft.NET*') {
+                $t = $null; try { $t = [IO.File]::ReadAllText($f.FullName) } catch { }
+                if ($t -and $LoaderText.IsMatch($t)) { $np++; Hit 'high' "$($f.FullName) ($($f.LastWriteTime.ToString('yyyy-MM-dd HH:mm'))): code that loads an assembly from the request body, or a NemesIIS loader marker" }
+            }
+        }
+    }
+    Inf "$($lroots.Count) folder(s) searched (the sites, Windows\Temp, ProgramData, the .NET folder, Users\Public): $nl loader file(s), $np page(s) with loader code"
+    foreach ($scope in @('Machine', 'User', 'Process')) { $v = [Environment]::GetEnvironmentVariable('NEM_URL', $scope); if ($v) { Hit 'high' "the NEM_URL environment variable is set ($scope): $v, the address E_stager.dll fetches from" } }
+    $pools = @(Get-Process -Name w3wp -ErrorAction SilentlyContinue)
+    foreach ($w in $pools) {
+        try { $mods = @($w.Modules | Where-Object { $LoaderNames -contains $_.ModuleName }); foreach ($m in $mods) { Hit 'high' "w3wp.exe (process $($w.Id)) has $($m.ModuleName) loaded from $($m.FileName)" } } catch { }
+    }
+    $ife = @(Get-Process -Name 'IIS.Framework' -ErrorAction SilentlyContinue)
+    foreach ($p in $ife) { Hit 'high' "IIS.Framework.exe is running (process $($p.Id), $($p.Path))" }
+    Inf 'An assembly loaded from a request body never touches the disk: a clean result here does not clear a server that matched in the logs or the process events.'
+
     Step 'Event logs'
     try {
         $ev = @(Get-WinEvent -FilterHashtable @{ LogName = 'Application'; StartTime = $since; ProviderName = 'ASP.NET 4.0.30319.0', 'ASP.NET 2.0.50727.0' } -ErrorAction Stop | Where-Object { $_.Message -imatch 'Cannot use a leading \.\. to exit above the top directory|HttpCompileException|error BC\d+' })
@@ -521,12 +563,12 @@ function Invoke-Hunt {
 
     Step 'Connections'
     try {
-        $live = @(Get-NetTCPConnection -RemoteAddress $C2Address -ErrorAction Stop)
-        foreach ($l in $live) { Hit 'high' "a connection to Rapid7's Cobalt Strike server $C2Address now, from process $($l.OwningProcess) ($((Get-Process -Id $l.OwningProcess -ErrorAction SilentlyContinue).ProcessName))" }
-    } catch { Inf "no connection to $C2Address now" }
+        $live = @(Get-NetTCPConnection -RemoteAddress $C2All -ErrorAction Stop)
+        foreach ($l in $live) { Hit 'high' "a connection to NemesIIS infrastructure $($l.RemoteAddress) now, from process $($l.OwningProcess) ($((Get-Process -Id $l.OwningProcess -ErrorAction SilentlyContinue).ProcessName))" }
+    } catch { Inf "no connection to $($C2All -join ', ') now" }
     $fw = Join-Path $WinDir 'System32\LogFiles\Firewall\pfirewall.log'
     if (Test-Path -LiteralPath $fw -PathType Leaf) {
-        try { $n = @(Select-String -LiteralPath $fw -SimpleMatch $C2Address -ErrorAction Stop).Count; if ($n -gt 0) { Hit 'high' "$fw names $C2Address $n time(s)" } else { Inf "the Windows Firewall log does not name $C2Address" } } catch { Unread "cannot read $fw" }
+        try { $n = @(Select-String -LiteralPath $fw -SimpleMatch $C2All -ErrorAction Stop).Count; if ($n -gt 0) { Hit 'high' "$fw names NemesIIS infrastructure ($($C2All -join ', ')) $n time(s)" } else { Inf "the Windows Firewall log does not name $($C2All -join ', ')" } } catch { Unread "cannot read $fw" }
     }
 
     Step 'Verdict'

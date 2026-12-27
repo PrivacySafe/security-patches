@@ -70,8 +70,8 @@
 set -uo pipefail
 
 SCRIPT_NAME="wordpress-upgrade-check.sh"
-SCRIPT_VERSION="1.1.2"
-SCRIPT_DATE="2026-12-12"
+SCRIPT_VERSION="1.1.3"
+SCRIPT_DATE="2026-12-25"
 SELF="$0"
 
 # ---------- common helpers (the same block is used in every check script) ----
@@ -354,10 +354,41 @@ blocked_by_rule() {   # <install root>
 # their marker file, copy ONLY the files this check reads into a temporary directory (one per
 # install, named after the container and the path inside it, mode 0700, removed on exit), and let
 # the normal checks judge it like a host install. Paths the container reports are checked before
-# they are used. The check never runs anything in a container beyond "find" and a file copy.
+# they are used. The check never runs anything in a container beyond "find" and "cat".
 # It runs once, in the main shell (a subshell's exit would delete the copies early).
 STAGE=""
 declare -a STAGED_DIRS=()
+# ---------- safe staging of files from containers -------------------------------
+# A container is not trusted: what it reports, and what its files are, can be hostile. Files are therefore
+# copied with "exec cat" into regular files this script creates (never with "docker cp", which copies a
+# directory recursively and keeps the links inside it), and every write is refused unless each existing
+# part of the destination below the staging directory is a real directory and the destination is not a link.
+psf_stage_ok() {   # <staging root> <destination> -> 0 if the destination can be written without leaving the root
+    local root="$1" d="$2" cur
+    [[ -n "$root" && "$d" == "$root"/* && "$d" != *"/../"* && "$d" != *"/.." ]] || return 1
+    [[ -L "$d" || ( -e "$d" && ! -f "$d" ) ]] && return 1
+    cur="${d%/*}"
+    while :; do
+        [[ -L "$cur" ]] && return 1
+        [[ -e "$cur" && ! -d "$cur" ]] && return 1
+        [[ "$cur" == "$root" || "$cur" != "$root"/* ]] && break
+        cur="${cur%/*}"
+    done
+    [[ -L "$root" ]] && return 1
+    return 0
+}
+psf_stage_mk() {   # <staging root> <destination> -> make the destination's directories, inside the root only
+    psf_stage_ok "$1" "$2" || return 1
+    mkdir -p -- "${2%/*}" 2>/dev/null || return 1
+    psf_stage_ok "$1" "$2"
+}
+psf_ctr_cat() {   # <runtime> <container> <path in the container> <staging root> <destination> [max bytes]
+    local rt="$1" id="$2" src="$3" root="$4" dst="$5" max="${6:-2097152}" st
+    psf_stage_mk "$root" "$dst" || return 1
+    "$rt" exec "$id" cat -- "$src" 2>/dev/null | head -c "$max" > "$dst" 2>/dev/null
+    st="${PIPESTATUS[0]}"
+    [[ "$st" -eq 0 && -f "$dst" && ! -L "$dst" ]] || { rm -f -- "$dst"; return 1; }
+}
 stage_containers() {   # <marker file, relative to the install root> <other relative files the check reads>...
     local marker="$1" rt id name roots r f s; shift
     [[ "${SCAN_CONTAINERS:-1}" == 1 ]] || return 0
@@ -375,9 +406,7 @@ stage_containers() {   # <marker file, relative to the install root> <other rela
                 fi
                 s="$STAGE/${rt}_${name:-$id}_${r//\//_}"; mkdir -p "$s"
                 for f in "$marker" "$@"; do
-                    mkdir -p "$s/$(dirname "$f")"
-                    "$rt" cp "${id}:${r}/${f}" "$s/$f" >/dev/null 2>&1 || rm -f "$s/$f"
-                    [[ -L "$s/$f" ]] && rm -f "$s/$f"
+                    psf_ctr_cat "$rt" "$id" "${r}/${f}" "$s" "$s/$f" || true
                 done
                 STAGED_DIRS+=("$s")
             done <<<"$roots"

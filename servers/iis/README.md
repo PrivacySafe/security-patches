@@ -115,6 +115,20 @@ The rules are an interim measure written for this collection. Microsoft publishe
 - `targetFramework` is not changed. watchTowr says legacy path handling is "currently believed to be a requirement for exploitation", and Akamai's interim advice is to make applications target .NET Framework 4.6.2 or later where they are compatible, which turns it off. Changing `targetFramework` changes other runtime behavior, so test it first; `check` shows which applications still have legacy path handling on.
 - A WAF only covers traffic that goes through it: Akamai's rule 3000993, Cloudflare's rule, or Microsoft's Azure WAF custom rules.
 
+## The CLR loaders
+
+Later reports describe the tools attackers loaded into `w3wp.exe` after a successful request, and `hunt` looks for all of them (since version 1.2.0):
+
+| Indicator | What it is |
+|---|---|
+| `domaincheck.dll` (9,728 bytes, SHA-256 starting `c93e219ae1dc2fa4`) | Sent in a request body and loaded with `Reflection.Assembly.Load(Request.BinaryRead(9728))`; it answers `ADCOMPUTE\|domain=...` with the server's domain |
+| `E_property.dll` | Prints `NEMESIIS-CLR-OK` to show the loader works |
+| `E_stager.dll` | Reads the `X-U` request header and the `NEM_URL` environment variable, and marks its AppDomain with `nem.started` |
+| `IIS.Framework.exe` (about 2.02 MB) | A program dropped on the server |
+| 85[.]155[.]15[.]77 and 54[.]205[.]245[.]175 | Attacker addresses, with Rapid7's 38[.]33[.]137[.]165 |
+
+`hunt` searches the sites' folders, `Windows\Temp`, `ProgramData`, the .NET folder, and `Users\Public` for the files by name and by hash, and for pages that load an assembly from the request body; checks whether a `w3wp.exe` has one of the DLLs loaded or `IIS.Framework.exe` runs; checks for `NEM_URL`; and looks for the addresses in the IIS logs, the Windows Firewall log, and live connections. An assembly loaded from a request body never touches the disk, so a clean file search does not clear a server that matched in the logs or the process events.
+
 ## If `hunt` finds signs of a break-in
 
 - Keep the evidence first: the IIS logs, `Temporary ASP.NET Files`, the Application, Security, and Sysmon logs. Then take the server off the network and treat it as compromised. Installing the update does not remove an attacker who is already in.
@@ -149,7 +163,7 @@ A crafted HTTP/2 or HTTP/3 request with byte ranges makes HTTP.sys, the Windows 
 | Severity | 7.5, Important (Microsoft, "Exploitation Less Likely"); the researchers' route to code execution needs a machine key written in `web.config` |
 | Affected | Windows Server 2019, 2022 and 2025; Windows 10 1809, 21H2, and 22H2; Windows 11 24H2, 25H2, 26H1, and 26H2. Windows Server 2016 is not listed. Only when HTTP.sys answers over HTTP/2 or HTTP/3: HTTP/2 is the default for HTTPS sites on IIS 10; HTTP/3 is off on Windows Server 2022 unless it was turned on, and the researchers say to assume it is on in newer versions |
 | Fixed | Microsoft's Windows security updates of Dec. 8, 2026. Fixed builds include Windows Server 2019 10.0.17763.9623, Windows Server 2022 10.0.20348.6016, and Windows Server 2025 10.0.26100.34029 |
-| Exploited | Not known on Dec. 9, 2026. The exploit was shown, not published; the researchers say they will publish it later, with no date. Not on CISA's KEV list |
+| Exploited | Yes. Not known on Dec. 9, 2026, when the exploit was shown but not published; CISA added it to its Known Exploited Vulnerabilities list on Dec. 16, 2026, with a deadline of Dec. 19 |
 
 To read `web.config`, the file needs an 8.3 short name and ASP.NET must not handle every request (`runAllManagedModulesForAllRequests` not true). To run code, `web.config` must also hold an explicit `<machineKey>`.
 

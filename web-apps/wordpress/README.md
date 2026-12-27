@@ -1,4 +1,4 @@
-# WordPress: XSS2Shell core check and October 2026 plugin checks
+# WordPress: XSS2Shell core check, October 2026 plugin checks, Meta Box privilege escalation, and WooCommerce Multiple Email Recipients account takeover
 
 Part of the [PrivacySafe Security Patches](../../README.md) collection.
 
@@ -403,6 +403,132 @@ Run `hunt`. Then treat any strong lead as a possible compromise: update core. In
 - [CVE-2026-60137 at CVE.org](https://www.cve.org/CVERecord?id=CVE-2026-60137) and [GHSA-fpp7-x2x2-2mjf](https://github.com/WordPress/wordpress-develop/security/advisories/GHSA-fpp7-x2x2-2mjf)
 - [Searchlight Cyber: wp2shell pre-authentication RCE in WordPress core](https://slcyber.io/research-center/wp2shell-pre-authentication-rce-in-wordpress-core)
 - [Rapid7 ETR: CVE-2026-63030 wp2shell](https://www.rapid7.com/blog/post/etr-cve-2026-63030-wp2shell-a-critical-remote-code-execution-vulnerability-in-wordpress-core/)
+
+<a name="wordpress-metabox-check"></a>
+
+## Meta Box privilege escalation to administrator (CVE-2026-13355)
+
+**Script:** [`web-apps/wordpress/wordpress-metabox-check.sh`](wordpress-metabox-check.sh)
+
+A chained flaw in two Meta Box extensions lets a visitor with no account become an administrator, and it is being exploited. MB Frontend Submission takes the post to edit from the GET parameter `rwmb_frontend_field_object_id` with no authorization check, and its form processing lacks the edit check its form rendering has, so an attacker can overwrite the content of any page with a shortcode. MB User Profile then trusts the `role` and `auto_login` attributes of an injected `[mb_user_profile_register]` shortcode: the attacker registers as an administrator and is logged in at once. Wordfence rates it 9.8.
+
+| Plugin (folder) | Affected | Fixed |
+|---|---|---|
+| Meta Box AIO (`meta-box-aio`) | 3.11.0 and earlier | 3.12.0 |
+| MB Frontend Submission (`mb-frontend-submission`) | 4.6.0 and earlier | 4.6.1 |
+| MB User Profile (`mb-user-profile`) | 2.5.16 and earlier | 2.6.0 |
+
+`check` reads the three plugins' versions in every WordPress it finds, on the host and in running containers. `hunt` counts requests with `rwmb_frontend_field_object_id` in the access logs by address and, with the database settings in `wp-config.php`, lists posts holding an `[mb_user_profile_register` shortcode with a `role` attribute and administrators registered in the last 120 days. `mitigate` writes an Apache or nginx rule that answers 403 to any request naming the parameter, the first link of the chain (`configtest` or `nginx -t` must accept it, or it is removed at once); front-end edit links that use it stop working until the update. `--deactivate` also deactivates each affected plugin with WP-CLI, as the site's owner. `rollback` undoes both. An update does not remove an administrator an attacker already created: remove it, restore the changed page from its revision, and look for plugins, themes, and PHP files it added.
+
+### Quick start
+
+1. Download the script. The repository is mirrored on GitHub and Codeberg; pick a base URL.
+
+   ```bash
+   # BASE from GitHub:   https://raw.githubusercontent.com/PrivacySafe/security-patches/refs/heads/main
+   # BASE from Codeberg: https://codeberg.org/PrivacySafe/security-patches/raw/branch/main
+   # curl -fLO "$BASE/web-apps/wordpress/wordpress-metabox-check.sh"
+   curl -fLO https://raw.githubusercontent.com/PrivacySafe/security-patches/refs/heads/main/web-apps/wordpress/wordpress-metabox-check.sh
+   ```
+
+2. Read it before running it, then make it executable.
+
+   ```bash
+   less wordpress-metabox-check.sh
+   chmod +x wordpress-metabox-check.sh
+   ```
+
+3. Check this host (as root, so it can read everything it needs).
+
+   ```bash
+   sudo ./wordpress-metabox-check.sh check
+   ```
+
+### Commands
+
+| Command | What it does |
+|---|---|
+| `check [DIR ...]` | Read-only: the three plugins in every WordPress found, on the host and in containers |
+| `hunt [DIR ...]` | Read-only: the GET parameter in access logs, injected shortcodes, new administrators |
+| `mitigate [--web auto\|apache\|nginx] [--deactivate] [--dry-run] [--reload] [DIR ...]` | **Changes the host (root).** Refuse requests that carry rwmb_frontend_field_object_id; --deactivate also turns the plugins off with WP-CLI |
+| `rollback [--dry-run] [--reload]` | **Changes the host (root).** Undoes what mitigate did, from its backups and manifest |
+| `version` | Prints the script version |
+
+### How to read the result
+
+Exit codes: check: 0 nothing to do, 1 affected, 2 could not check. hunt: 0 nothing found, 1 something to look at, 2 could not check. No WordPress with these plugins: not applicable, exit 0.
+
+Every command also takes `--output jsonl` for a machine-readable record of each finding and a final verdict, and `PSF_READ_ONLY=1` refuses every command that changes the host. Commands that change the host take `--dry-run` first: run it, read what it would do, then run the command.
+
+### Sources
+
+- Wordfence, vulnerability record for CVE-2026-13355 (published Sept. 22, 2026; last modified Dec. 17, 2026)
+- [CVE-2026-13355](https://www.cve.org/CVERecord?id=CVE-2026-13355)
+- SecurityOnline, CVE Watchtower entry for CVE-2026-13355 (exploitation status: active)
+
+<a name="wordpress-woo-email-recipients-check"></a>
+
+## WooCommerce Multiple Email Recipients account takeover (CVE-2026-144413)
+
+**Script:** [`web-apps/wordpress/wordpress-woo-email-recipients-check.sh`](wordpress-woo-email-recipients-check.sh)
+
+Barn2's WooCommerce Multiple Email Recipients plugin allows extra recipients on password reset emails by default. For an account with no extra recipient details saved, a stranger can get a copy of the reset link and use it to set a new password, for customer and administrator accounts alike, with no login and nothing for the owner to click. Wordfence dates disclosure to Dec. 22, 2026 and credits YC_Infosec; the CVE record appeared on Dec. 23. No public exploit or attacks were found as of Dec. 23, and the flaw was not on CISA's KEV list. WooCommerce alone is not affected.
+
+| Plugin | Affected | Fixed |
+|---|---|---|
+| WooCommerce Multiple Email Recipients (Barn2) | 1.2.16 and earlier (Wordfence, Patchstack; WPScan says anything below 1.3.0) | 1.3.0 (Patchstack, WPScan) |
+
+`check` finds the plugin by its Plugin Name header, whatever its folder is called, in every WordPress it finds, on the host and in running containers, and compares its version with 1.3.0. `hunt` counts POST requests to WooCommerce's lost-password endpoint and to `wp-login.php?action=lostpassword` in the access logs, by address, and with the database settings in `wp-config.php` lists administrators registered in the last 30 days (`HUNT_DAYS`), administrators with a recent unused reset request, and the addresses of active administrator sessions. A used reset link leaves no trace in the database and the copy went by email, so the mail provider's delivery logs are the record that shows extra recipients.
+
+`mitigate` deactivates the plugin with WP-CLI as the site's owner, network-wide where it is network active, as the advisories advise when the update cannot be installed; `rollback` reactivates it. `--block-resets` is for a site that cannot lose the plugin: an Apache or nginx rule answers 403 to POST requests to the lost-password endpoint and to `wp-login.php?action=lostpassword`, so nobody can request a reset until rollback (an administrator can still set passwords in Users). A renamed lost-password endpoint is not covered. `configtest` or `nginx -t` must accept the rule, or it is removed at once. If someone got in, save the logs, replace the secret keys in `wp-config.php` (this ends every session), and have users reset their passwords after the plugin is fixed or off.
+
+### Quick start
+
+1. Download the script. The repository is mirrored on GitHub and Codeberg; pick a base URL.
+
+   ```bash
+   # BASE from GitHub:   https://raw.githubusercontent.com/PrivacySafe/security-patches/refs/heads/main
+   # BASE from Codeberg: https://codeberg.org/PrivacySafe/security-patches/raw/branch/main
+   # curl -fLO "$BASE/web-apps/wordpress/wordpress-woo-email-recipients-check.sh"
+   curl -fLO https://raw.githubusercontent.com/PrivacySafe/security-patches/refs/heads/main/web-apps/wordpress/wordpress-woo-email-recipients-check.sh
+   ```
+
+2. Read it before running it, then make it executable.
+
+   ```bash
+   less wordpress-woo-email-recipients-check.sh
+   chmod +x wordpress-woo-email-recipients-check.sh
+   ```
+
+3. Check this host (as root, so it can read everything it needs).
+
+   ```bash
+   sudo ./wordpress-woo-email-recipients-check.sh check
+   ```
+
+### Commands
+
+| Command | What it does |
+|---|---|
+| `check [DIR ...]` | Read-only: the plugin and its version in every WordPress found, on the host and in containers |
+| `hunt [DIR ...]` | Read-only: reset requests in access logs; pending resets, new administrators, and administrator sessions in the database |
+| `mitigate [--block-resets] [--web auto\|apache\|nginx] [--dry-run] [--reload] [DIR ...]` | **Changes the host (root).** Deactivate the plugin with WP-CLI (recorded); --block-resets also refuses password reset requests at the web server |
+| `rollback [--dry-run] [--reload]` | **Changes the host (root).** Undoes what mitigate did, from its backups and manifest |
+| `version` | Prints the script version |
+
+### How to read the result
+
+Exit codes: check: 0 nothing to do, 1 affected, 2 could not check. hunt: 0 nothing found, 1 something to look at, 2 could not check. No WordPress with this plugin: not applicable, exit 0.
+
+Every command also takes `--output jsonl` for a machine-readable record of each finding and a final verdict, and `PSF_READ_ONLY=1` refuses every command that changes the host. Commands that change the host take `--dry-run` first: run it, read what it would do, then run the command.
+
+### Sources
+
+- [CVE-2026-144413](https://www.cve.org/CVERecord?id=CVE-2026-144413) (Wordfence): affected versions, reset conditions, and disclosure
+- Patchstack, [WooCommerce Multiple Email Recipients 1.2.16 privilege escalation](https://patchstack.com/database/wordpress/plugin/woocommerce-multiple-email-recipients/vulnerability/wordpress-woocommerce-multiple-email-recipients-plugin-1-2-16-unauthenticated-privilege-escalation-to-administrator-vulnerability)
+- WPScan, [entry 613fc79b](https://wpscan.com/vulnerability/613fc79b-d7b0-4066-ae62-45d976297fc7/) (fix reported, unverified)
+- WordPress, [FAQ: my site was hacked](https://wordpress.org/documentation/article/faq-my-site-was-hacked/) and [multisite administration](https://developer.wordpress.org/advanced-administration/multisite/administration/)
+- WooCommerce, [email FAQ](https://woocommerce.com/document/email-faq/): email logs and mail provider records
 
 ---
 

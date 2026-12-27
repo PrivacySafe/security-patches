@@ -14,8 +14,9 @@
 # cached, such as a site's web.config. No login is needed. The researchers who found it read
 # web.config through its 8.3 short name (WEB~1.CON), took the machine key from it, and ran a
 # command on the server with a forged ViewState. A request with a small range crashes the
-# server instead (bug check 0x3B). HTTP/1.1 is not affected. Their exploit was shown, not
-# published; no attacks were known on Dec. 9, 2026.
+# server instead (bug check 0x3B). HTTP/1.1 is not affected. No attacks were known on
+# Dec. 9, 2026; CISA added it to its Known Exploited Vulnerabilities catalog on Dec. 16,
+# 2026, with a federal deadline of Dec. 19, so it is now exploited.
 #
 # Usage (PowerShell; Windows PowerShell 5.1 or PowerShell 7):
 #   powershell -ExecutionPolicy Bypass -File .\iis2bleed-check.ps1 [command] [options]
@@ -82,8 +83,8 @@ Set-StrictMode -Version 2.0
 $ErrorActionPreference = 'Continue'
 
 $ScriptName = 'iis2bleed-check.ps1'
-$ScriptVersion = '1.0.2'
-$ScriptDate = '2026-12-12'
+$ScriptVersion = '1.0.3'
+$ScriptDate = '2026-12-20'
 $Cve = 'CVE-2026-145705'
 $Ref = 'https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-145705'
 
@@ -257,7 +258,7 @@ function Invoke-Check {
 
     Step 'Verdict'
     if ($script:NExposed -gt 0) {
-        Warn "EXPOSED: install the Dec. 8, 2026 Windows update and restart ($Ref). Until then: 'mitigate -DryRun', then 'mitigate', and restart."
+        Warn "EXPOSED: install the Dec. 8, 2026 Windows update and restart ($Ref). It is exploited: CISA added it to its KEV catalog on Dec. 16, 2026 (deadline Dec. 19). Until then: 'mitigate -DryRun', then 'mitigate', and restart."
         Warn 'If web.config could be read before, change its secrets (connection strings, the machine key) once the leak is closed. Then run hunt.'
         exit 1
     }

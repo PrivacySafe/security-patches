@@ -1,12 +1,12 @@
 # Release packaging
 
-Releases are published as three files, all named `psf-security-patches` and versioned by release date, `YY.MM.DD-X.Y.Z`, for example `26.12.13-1.0.34`:
+Releases are published as three files, all named `psf-security-patches` and versioned by release date, `YY.MM.DD-X.Y.Z`, for example `26.12.26-1.0.45`:
 
 | File | Name | Version fields |
 |---|---|---|
-| Source tarball | `psf-security-patches-26.12.13-1.0.34.tar.gz` | whole version in the name |
-| Debian package | `psf-security-patches_26.12.13-1.0.34_all.deb` | upstream `26.12.13`, revision `1.0.34` |
-| RPM package | `psf-security-patches-26.12.13-1.0.34.noarch.rpm` | Version `26.12.13`, Release `1.0.34` |
+| Source tarball | `psf-security-patches-26.12.26-1.0.45.tar.gz` | whole version in the name |
+| Debian package | `psf-security-patches_26.12.26-1.0.45_all.deb` | upstream `26.12.26`, revision `1.0.45` |
+| RPM package | `psf-security-patches-26.12.26-1.0.45.noarch.rpm` | Version `26.12.26`, Release `1.0.45` |
 
 The date is the release date in UTC. The second part is the revision: it is `1.0.0` for a first release of that date and goes up if the same date needs a rebuild.
 
@@ -24,12 +24,13 @@ There are no maintainer scripts, so nothing runs at install or removal time. The
 
 - Every README ends with the same footer: the important notice, how to support PrivacySafe Foundation, how to contribute, more from PrivacySafe, and the license. `python3 packaging/readme-footer.py --write` puts it in every README (only the links to the repository root change, with the folder depth), and `--check` lists any README that differs. Run `--write` after you add a README.
 - `python3 packaging/check-style.py` checks the house style and grammar of the documentation and of the text the tools print: no en or em dashes, no words repeated by mistake, U.S. English spellings, compound modifiers hyphenated (a well-known flaw, the flaw is well-documented; long-term, real-world, end-to-end, and others), FLOSS rather than open source, public protocols rather than open or transparent ones, GNU/Linux rather than bare Linux distributions, "harvest now, decrypt later" always in quotation marks, and AP dates and abbreviations (Sept. 16, 2026; Dec. 2; March through July spelled out; U.S.). The release build runs it. House style is AP with the serial comma (A, B, and C) in every document, page, and message, with three house exceptions: no comma after the year in a date ("launches Dec. 18, 2026 at"), FLOSS and GNU/Linux as above, and references in the post-quantum guide in APA 7. The checker cannot tell a list from a clause, so the serial comma is checked by reading. A line can opt out of one rule with `style: allow RULE` when it quotes another source. The author's protected wording is listed in `packaging/protected-text.txt` (a path, a tab, then the exact text): no rule applies inside it, and the checker fails if any entry has changed or gone missing. <!-- style: allow compound gnu -->
+- `python3 packaging/inventory.py --write` is the single source of the collection's numbers: it counts the scripts (bash and PowerShell), the CVEs the tool READMEs name (outside the generated Red Hat blocks, the same set as the site's CVE index), the table rows that name no CVE, and the agentic attack frameworks, rewrites the statistics line in `README.md`, and writes `COVERAGE.json`, a machine-readable index of every script: folder, language, version, date, the commands its dispatcher accepts and which of them change the system, the CVEs its header names, and its README section. Test status is not in it; each README section says what its tool was tested against. The release build runs `--check` and stops if either file is out of date.
 - The documentation site ([privacysafe.app/docs/security-patches](https://privacysafe.app/docs/security-patches/)) is built from these READMEs outside this repository, in the PrivacySafe documentation project. A README change reaches the site when that project rebuilds it.
 
 ## Building
 
 ```bash
-packaging/build-release.sh --date 26.12.13 --rev 1.0.34
+packaging/build-release.sh --date 26.12.26 --rev 1.0.45
 ```
 
 Output goes to `dist/`, with a `SHA256SUMS-<version>.txt` file. The build needs `tar`, `gzip`, `dpkg-deb` for the `.deb`, and `rpmbuild` for the `.rpm`. It also generates the manual pages and the offline documentation, which needs Python 3 with `markdown-it-py` and `linkify-it-py` (Debian: `python3-markdown-it python3-linkify-it`) and `makeinfo` (`texinfo`). They are built into a temporary folder, checked, and put into the packages; nothing generated is written into the repository. Output is reproducible: the same tree, date and revision give byte-identical files.
@@ -37,8 +38,8 @@ Output goes to `dist/`, with a `SHA256SUMS-<version>.txt` file. The build needs 
 ## Verifying and signing
 
 ```bash
-sha256sum -c SHA256SUMS-26.12.13-1.0.34.txt
-gpg --armor --detach-sign psf-security-patches-26.12.13-1.0.34.tar.gz   # maintainers
+sha256sum -c SHA256SUMS-26.12.26-1.0.45.txt
+gpg --armor --detach-sign psf-security-patches-26.12.26-1.0.45.tar.gz   # maintainers
 ```
 
 Maintainers should sign each file and the checksums file, and publish the `.asc` files with the release.

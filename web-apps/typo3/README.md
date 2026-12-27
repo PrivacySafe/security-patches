@@ -28,6 +28,48 @@ Until you can update: give every FileUpload and ImageUpload field explicit allow
 
 The same releases fix eight other flaws, among them CVE-2026-119623 ([TYPO3-CORE-SA-2026-027](https://news.typo3.com/security/advisory/typo3-core-sa-2026-027)), a Critical flaw that could let the TYPO3 installer be re-enabled. TYPO3 does not call it exploited. TYPO3's core packages share one version, so the version `check` reads covers it too.
 
+`mitigate` sends a restrictive Content-Security-Policy on every path under `/fileadmin/` from Apache or nginx, for sites where TYPO3's own `fileadmin/.htaccess` does not apply (nginx) or is gone: `default-src 'self'; script-src 'none'; style-src 'self' 'unsafe-inline'; object-src 'none'; sandbox`, this project's policy modeled on TYPO3's. A browser then runs no script from an uploaded HTML or SVG file. On Apache it needs `mod_headers` (`a2enmod headers`); on nginx the location also keeps refusing dotfiles and PHP under `/fileadmin/`, and its `add_header` replaces the server's own `add_header` lines (HSTS, for one) for those responses, so repeat them in the snippet if you rely on them. Every change is checked by the server, undone at once if rejected, and reversed by `rollback`. `check` and `hunt` also read sites inside running docker and podman containers, without copying settings files.
+
+### Quick start
+
+1. Download the script. The repository is mirrored on GitHub and Codeberg; pick a base URL.
+
+   ```bash
+   # BASE from GitHub:   https://raw.githubusercontent.com/PrivacySafe/security-patches/refs/heads/main
+   # BASE from Codeberg: https://codeberg.org/PrivacySafe/security-patches/raw/branch/main
+   # curl -fLO "$BASE/web-apps/typo3/typo3-form-upload-check.sh"
+   curl -fLO https://raw.githubusercontent.com/PrivacySafe/security-patches/refs/heads/main/web-apps/typo3/typo3-form-upload-check.sh
+   ```
+
+2. Read it before running it, then make it executable.
+
+   ```bash
+   less typo3-form-upload-check.sh
+   chmod +x typo3-form-upload-check.sh
+   ```
+
+3. Check this host.
+
+   ```bash
+   ./typo3-form-upload-check.sh check
+   ```
+
+### Commands
+
+| Command | What it does |
+|---|---|
+| `check` | Read-only: version, upload fields, CSP on fileadmin |
+| `hunt` | Read-only: HTML and SVG files in the upload folder |
+| `mitigate [--web auto\|apache\|nginx] [--dry-run] [--reload] [--force]` | **Changes the host (root).** Send a restrictive CSP on fileadmin from Apache or nginx |
+| `rollback [--dry-run] [--reload]` | **Changes the host (root).** Undoes what mitigate did, from its backups and manifest |
+| `version` | Prints the script version |
+
+### How to read the result
+
+Exit codes: check: 0 nothing to do, 1 affected or exposed, 2 could not check. hunt: 0 nothing found, 1 something to look at, 2 could not check. No TYPO3 with the Form Framework found: not applicable, exit 0.
+
+Every command also takes `--output jsonl` for a machine-readable record of each finding and a final verdict, and `PSF_READ_ONLY=1` refuses every command that changes the host. Commands that change the host take `--dry-run` first: run it, read what it would do, then run the command.
+
 Sources: [TYPO3-CORE-SA-2026-029](https://news.typo3.com/security/advisory/typo3-core-sa-2026-029); [TYPO3-CORE-SA-2026-032](https://news.typo3.com/security/advisory/typo3-core-sa-2026-032); [CVE record](https://www.cve.org/CVERecord?id=CVE-2026-125160); [TYPO3 security releases](https://news.typo3.com/article/typo3-14312-13440-12452-11557-and-10463-security-releases-published); [CISA KEV](https://www.cisa.gov/known-exploited-vulnerabilities-catalog?field_cve=CVE-2026-125160); [TYPO3 ELTS](https://typo3.com/elts).
 
 ---

@@ -94,6 +94,7 @@ command -v makeinfo >/dev/null 2>&1 || { echo "building the info manual needs ma
 python3 "$ROOT/packaging/gen-docs.py" --out "$DOCS/man" --date "20${YY}-${MM}-${DD}" --release "$FULL" >/dev/null
 if [ -z "${PSF_SKIP_MANUAL_CHECK:-}" ]; then
   python3 "$ROOT/packaging/check-style.py" >"$WORK/check-style.log" 2>&1 || { cat "$WORK/check-style.log" >&2; echo "the documentation failed packaging/check-style.py" >&2; exit 1; }
+  python3 "$ROOT/packaging/inventory.py" --check >"$WORK/inventory.log" 2>&1 || { cat "$WORK/inventory.log" >&2; echo "README.md or COVERAGE.json disagrees with the tree: run python3 packaging/inventory.py --write" >&2; exit 1; }
   "$ROOT/packaging/check-manuals.sh" "$DOCS/man" >"$WORK/check-manuals.log" 2>&1 || { cat "$WORK/check-manuals.log" >&2; echo "the manual pages failed packaging/check-manuals.sh (PSF_SKIP_MANUAL_CHECK=1 builds anyway)" >&2; exit 1; }
 fi
 

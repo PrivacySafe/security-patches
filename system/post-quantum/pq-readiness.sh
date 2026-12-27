@@ -43,7 +43,8 @@
 # against about 192-bit for P-384, so the tool warns on each and suggests P-384:
 # SecP384r1MLKEM1024 first in TLS (then X25519MLKEM768, the only hybrid
 # browsers support), mlkem1024nistp384-sha384 in SSH where OpenSSH has it,
-# ecp384-ke1_mlkem1024 in strongSwan, and P-384 certificates and host keys.
+# ecp384-ke1_mlkem1024 in strongSwan (a required post-quantum preshared key, or
+# PPK, where an older IPsec peer cannot use ML-KEM), and P-384 certificates and host keys.
 # P-384 comes before X25519 at every level, hybrid against hybrid and
 # classical against classical, including SSH's classical fallback.
 #
@@ -56,7 +57,7 @@
 # (whether Unbound, BIND and systemd-resolved trust KSK-2024, the root key
 # since Oct. 11, 2026; the algorithms of DNSSEC zone keys in BIND, Knot DNS
 # and PowerDNS; and the key exchange of DNS over TLS and HTTPS),
-# WireGuard, Tailscale, NetBird, OpenVPN and IPsec, Tor, and GnuPG (the version, and the OpenPGP
+# WireGuard, Tailscale, NetBird, OpenVPN and IPsec, Tor, and GnuPG (the version, and the GPG
 # keys of the account that runs the check, judged one capability at a time: classical strength,
 # post-quantum encryption, post-quantum signing, and compatibility; RSA-4096 meets our classical
 # recommendation for GPG, and no RSA or elliptic-curve key is quantum-resistant). It also
@@ -78,19 +79,26 @@
 # user. On a Mac, or for one desktop user, use ssh-pq-kex-check.sh.
 #
 # The tool reads configuration files directly. It runs openssl, ssh, sshd,
-# ssh-keygen, tor, gpg, swanctl, and tailscale only to print versions and
+# ssh-keygen, tor, gpg, swanctl, tailscale, and certbot only to print versions and
 # settings, and as root only if root owns them and every folder above them.
 # gpg only lists this account's keys (--no-autostart: no agent is started);
 # nothing is generated, exported, changed, or uploaded.
 #
 # Usage:
-#   pq-readiness.sh check            # read-only: findings, why they matter, the commands to run
+#   pq-readiness.sh check [--tls HOST:PORT] [--age FILE]
+#                                    # read-only: findings, why they matter, the commands to run
 #   pq-readiness.sh plan             # read-only: only the commands
 #   pq-readiness.sh guidance         # the guidance in force, our approach to it, and sources
 #   pq-readiness.sh apply ssh        # put post-quantum SSH key exchange first (root; --dry-run to preview)
 #   pq-readiness.sh rollback         # undo apply ssh (root; --dry-run to preview)
 #   pq-readiness.sh version
 #   pq-readiness.sh --help
+#
+# check reads configuration, which does not prove what a server negotiates.
+# --tls connects once to each address you name and reports the TLS 1.3 group
+# that was used (OpenSSL 3.5 or later on this host). --age runs age-inspect on
+# each age file you name and reports its recipient types, without decrypting
+# it. Both can be given more than once; neither runs unless you ask.
 #
 # Exit codes: 0 no configuration changes recommended, 1 configuration changes
 # recommended, 2 could not check or a change failed. A transitional
@@ -111,12 +119,14 @@
 #
 # Environment: PSF_ETC (default /etc), OPENSSL_BIN, SSH_BIN, SSHD_BIN,
 # SSH_KEYGEN_BIN, TOR_BIN, GPG_BIN, SWANCTL_BIN, TAILSCALE_BIN, NETBIRD_BIN,
-# ROSENPASS_BIN, CRYPTO_POLICY_DIR, STATE_DIR, SSHD_RELOAD (the command that
+# ROSENPASS_BIN, GPGSM_BIN, AGE_INSPECT_BIN, OBSCURA_VERSION, CERTBOT_BIN (default: the first of /usr/bin, /snap/bin,
+# /usr/local/bin and /opt/certbot/bin that has certbot), CRYPTO_POLICY_DIR, STATE_DIR, SSHD_RELOAD (the command that
 # reloads sshd), DNS_VAR_DIRS (where BIND keeps keys and its managed-keys
 # database), TRUST_ANCHOR_DIRS (systemd-resolved's trust anchor folders); for tests OPENSSL_VERSION_LINE, OPENSSL_KEMS, CLIENT_KEX,
 # SERVER_KEX, CLIENT_CONF, SERVER_CONF, SSH_VERSION, SSH_KEX_LIST,
 # TOR_VERSION_LINE, TOR_LIBS, GPG_VERSION, GPG_SECRET_KEYLIST and GPG_KEYLIST
-# (gpg --with-colons listings), SWAN_VERSION, TAILSCALE_VERSION, NETBIRD_PRESENT.
+# (gpg --with-colons listings), SWAN_VERSION, TAILSCALE_VERSION, NETBIRD_PRESENT,
+# NETBIRD_VERSION and NETBIRD_STATUS (netbird status -d), CERTBOT_VERSION.
 # GNUPGHOME chooses the GnuPG keyring, as it does for gpg.
 #
 # Sources: NSA press release and advisory PP-26-4956 (Dec. 2, 2026); joint
@@ -128,7 +138,7 @@
 # Project's post-quantum TLS notice to relay operators; Chrome's Merkle Tree
 # Certificates plan (Feb. 27, 2026); Anthropic's lattice papers and the
 # Cryptography Incident Review Group's statement (Nov. 30, 2026); EFF on
-# Certbot and P-384 (Dec. 4, 2026); BSI TR-02102-1 (2026-01) and ANSSI's
+# Certbot and P-384 (Dec. 4, 2026); the Certbot 5.11.0 change log (Dec. 8, 2026); BSI TR-02102-1 (2026-01) and ANSSI's
 # position on hybrid post-quantum cryptography; Tailscale 1.106 and NetBird's
 # post-quantum notes (December 2026); OpenVPN's post-quantum guide; RFC 8996
 # and RFC 7465; IANA on the root KSK-2024 rollover; RFC 9904 and RFC 9905;
@@ -147,18 +157,22 @@
 set -uo pipefail
 SELF="$0"
 SCRIPT_NAME="pq-readiness.sh"
-SCRIPT_VERSION="1.10.26"
-SCRIPT_DATE="2026-12-13"
+SCRIPT_VERSION="1.14.0"
+SCRIPT_DATE="2026-12-26"
 ETC="${PSF_ETC:-/etc}"
 OPENSSL_BIN="${OPENSSL_BIN:-/usr/bin/openssl}"
 SSH_BIN="${SSH_BIN:-/usr/bin/ssh}"
 SSHD_BIN="${SSHD_BIN:-/usr/sbin/sshd}"
 TOR_BIN="${TOR_BIN:-/usr/bin/tor}"
 GPG_BIN="${GPG_BIN:-/usr/bin/gpg}"
+CERTBOT_BIN="${CERTBOT_BIN:-}"
 SWANCTL_BIN="${SWANCTL_BIN:-/usr/sbin/swanctl}"
 SSH_KEYGEN_BIN="${SSH_KEYGEN_BIN:-/usr/bin/ssh-keygen}"
 TAILSCALE_BIN="${TAILSCALE_BIN:-/usr/bin/tailscale}"
 NETBIRD_BIN="${NETBIRD_BIN:-/usr/bin/netbird}"
+GPGSM_BIN="${GPGSM_BIN:-/usr/bin/gpgsm}"
+AGE_INSPECT_BIN="${AGE_INSPECT_BIN:-/usr/bin/age-inspect}"
+TLS_TARGETS=(); AGE_FILES=()
 ROSENPASS_BIN="${ROSENPASS_BIN:-/usr/bin/rosenpass}"
 CRYPTO_POLICY_DIR="${CRYPTO_POLICY_DIR:-/usr/share/crypto-policies/policies/modules}"
 STATE_DIR="${STATE_DIR:-/var/lib/psf-security-patches/pq-readiness}"
@@ -443,7 +457,8 @@ openssl_info() {
 
 upgrade_hint() {
     case "$OS_ID:$OS_VER" in
-        ubuntu:22.04|ubuntu:24.04) echo "Ubuntu $OS_VER ships OpenSSL 3.0; Ubuntu 26.04 LTS ships 3.5 with X25519MLKEM768 on by default" ;;
+        ubuntu:24.04) echo "Ubuntu 24.04 ships OpenSSL 3.0; Canonical has announced a backport of 3.5 for it, without a date; Ubuntu 26.04 LTS ships 3.5 with X25519MLKEM768 on by default" ;;
+        ubuntu:22.04) echo "Ubuntu 22.04 ships OpenSSL 3.0; Ubuntu 26.04 LTS ships 3.5 with X25519MLKEM768 on by default" ;;
         ubuntu:2[0-5].*) echo "Ubuntu 26.04 LTS ships OpenSSL 3.5 with X25519MLKEM768 on by default" ;;
         debian:12) echo "Debian 12 ships OpenSSL 3.0; Debian 13 ships 3.5" ;;
         debian:1[01]) echo "Debian $OS_VER ships OpenSSL 1.1.1; Debian 13 ships 3.5" ;;
@@ -455,7 +470,7 @@ upgrade_hint() {
                 if (( maj <= 8 )); then echo "RHEL $OS_VER and its rebuilds have no ML-KEM in OpenSSL; RHEL 9.7 has it with the PQ subpolicy, and RHEL 10.1 and later have it on by default"
                 elif (( maj == 9 )); then echo "RHEL $OS_VER and its rebuilds have no ML-KEM in OpenSSL; RHEL 9.7 and later ship OpenSSL 3.5, with ML-KEM in the PQ subpolicy"
                 else echo "RHEL $OS_VER and its rebuilds have no ML-KEM in OpenSSL; RHEL 10.1 and later ship OpenSSL 3.5 with ML-KEM on by default"; fi
-            else echo "post-quantum TLS needs OpenSSL 3.5 or later"; fi ;;
+            else echo "post-quantum TLS needs a maintained OpenSSL release with post-quantum support (3.5 LTS, supported until April 8, 2030, or newer) or a distribution package that backports it"; fi ;;
     esac
 }
 
@@ -466,7 +481,7 @@ check_guidance_brief() {
     inf "NSA, Dec. 2, 2026 (PP-26-4956): inventory cryptography; TLS 1.3 with post-quantum settings; post-quantum CAs; re-sign code; update software; isolate what cannot be upgraded"
     inf "NIST IR 8547 (final, Oct. 27, 2026): RSA, ECDSA, EdDSA, and (EC)DH deprecated after 2030, disallowed after 2035, at every key size"
     inf "CNSA 2.0: required in new National Security Systems from Jan. 1, 2027 (ML-KEM-1024, ML-DSA-87, LMS, or XMSS for code signing). We differ on signing: LMS and XMSS break if a counter is ever reused (a restored backup or cloned signer can do it), so we prefer SLH-DSA, which the NSA left off its list"
-    inf "Chrome stops trusting certificate authorities on ECDSA P-256 in chains that end at a root in the Chrome Root Store on March 15, 2027 (full-page warning); locally trusted private CAs are exempt. Firefox prefers P-384 when a hybrid is not available"
+    inf "Chrome stops trusting certificate authorities on ECDSA P-256 in chains that end at a root in the Chrome Root Store on March 15, 2027 (full-page warning); locally trusted private CAs are exempt. Edge and Apple plan the same for that date, and Microsoft removes P-256 roots from Windows on Feb. 23, 2027. From Jan. 15, 2027 Apple bars CAs in its program from signing server certificates with P-256 keys. Firefox prefers P-384 when a hybrid is not available"
     inf "\"Harvest now, decrypt later\": key exchange is the part to fix now; certificates and signatures can only be forged once a quantum computer exists"
     inf "Hybrid first: a properly constructed hybrid of a post-quantum and a classical algorithm keeps the session keys confidential even if one component is compromised; Germany's BSI and France's ANSSI recommend hybrids, and OpenSSL, OpenSSH and the browsers use them by default"
     inf "256-bit curves (P-256, X25519, Ed25519) give about 128-bit classical strength, against about 192-bit for P-384: this tool favors P-384 over X25519 at every level (hybrid against hybrid, classical against classical) and warns on each 256-bit curve. The one exception: X25519MLKEM768 stays ahead of classical P-384, because for a browser the choice is that hybrid or no post-quantum protection at all"
@@ -498,7 +513,7 @@ check_openssl() {
                     if (( maj == 9 )); then todo "Update to RHEL 9.7 or later (OpenSSL 3.5): sudo dnf upgrade, then turn ML-KEM on: sudo update-crypto-policies --set DEFAULT:PQ"
                     elif (( maj >= 10 )); then todo "Update to RHEL 10.1 or later (OpenSSL 3.5, ML-KEM on by default): sudo dnf upgrade"
                     else todo "Upgrade to RHEL 10.1 or later (OpenSSL 3.5, ML-KEM on by default), or to RHEL 9.7 or later with the PQ subpolicy: see Red Hat's in-place upgrade documentation (Leapp)"; fi
-                else todo "Upgrade to a release with OpenSSL 3.5 or later (Ubuntu 26.04 LTS, Debian 13, Fedora 43, RHEL 9.7, or 10.1)"; fi ;;
+                else todo "Upgrade to a release with a maintained OpenSSL that has post-quantum support, 3.5 LTS or newer (Ubuntu 26.04 LTS, Debian 13, Fedora 43, RHEL 9.7, or 10.1)"; fi ;;
         esac
         inf "Until then, a TLS terminator in front (a load balancer, CDN or reverse proxy on OpenSSL 3.5 or later) can give the public side post-quantum key exchange"
     fi
@@ -731,9 +746,12 @@ collect_certs() {   # kind file: certificate paths the configuration names
 # Chrome stops trusting CA keys on ECDSA P-256 (secp256r1) from March 15, 2027, 00:00 UTC,
 # in chains that end at a root in the Chrome Root Store: a server certificate whose chain
 # runs through such a CA gets a full-page warning, whatever the server certificate's own key.
-# Chrome's Dec. 11, 2026 clarification exempts locally trusted private CAs. Mozilla is
-# weighing a similar step for Firefox.
+# Chrome's Dec. 11, 2026 clarification exempts locally trusted private CAs. Edge and Apple
+# plan the same for March 15, 2027; Microsoft removes P-256 roots from Windows on Feb. 23, 2027. Apple bars
+# CAs in its program from signing subscriber certificates with P-256 keys from Jan. 15, 2027.
+# Mozilla is weighing a similar step for Firefox.
 P256_CA_DEADLINE="2027-03-15"
+P256_CA_OTHERS="Edge and Apple plan the same for that date, and Microsoft removes P-256 roots from Windows on Feb. 23, 2027"
 # Does the first certificate in $1 lead to a root in this system's trust store, with the
 # certificates in every file given as intermediates? 0: yes (a public chain, as far as this
 # system's store matches the Chrome Root Store), 1: no (likely a private CA), 2: no store.
@@ -784,7 +802,7 @@ check_certificates() {
             *ML-DSA*|*ml-dsa*|*SLH-DSA*) pq=1 ;;
         esac
         [[ "$c" =~ /letsencrypt/live/([^/]+)/ ]] && le="${BASH_REMATCH[1]}" || le=""
-        if [[ -n "$le" ]]; then reissue="Move the Certbot certificate $le to P-384 (this also records P-384 in its renewal file; observe Let's Encrypt's certificate issuance rate limits): sudo certbot renew --cert-name $le --key-type ecdsa --elliptic-curve secp384r1 --force-renewal"
+        if [[ -n "$le" ]]; then reissue="Move the Certbot certificate $le to P-384 (this also records P-384 in its renewal file; observe Let's Encrypt's certificate issuance rate limits): $(certbot_fix "$le")"
         else reissue="Reissue $c with an ECDSA P-384 key at its next renewal"; fi
         case "$alg" in
             RSA*) [[ "${bits:-0}" -lt 3072 && -n "$le" ]] && LE_FLAGGED+=" $le "
@@ -821,12 +839,12 @@ check_chain() {   # file leaf-not-after leaf-text letsencrypt-name [chain-file-o
                 inf "$c: its chain runs through a CA on ECDSA P-256 ($subj) but does not lead to a root in this system's trust store, so it looks like a private CA. Chrome's planned distrust applies only to chains that end at a root in the Chrome Root Store, not to locally trusted private CAs; P-384 or RSA CA keys remain the stronger choice"
                 continue
             fi
-            [[ "$only" -eq 1 ]] && { caution "$c: the chain file holds a CA on ECDSA P-256 ($subj): if the chain ends at a root in the Chrome Root Store, Chrome stops trusting it on March 15, 2027 (locally trusted private CAs are exempt)"; need; todo "Replace the chain in $c with one from a CA whose keys are P-384 or RSA, before March 15, 2027"; continue; }
+            [[ "$only" -eq 1 ]] && { caution "$c: the chain file holds a CA on ECDSA P-256 ($subj): if the chain ends at a root in the Chrome Root Store, Chrome stops trusting it on March 15, 2027 (locally trusted private CAs are exempt). $P256_CA_OTHERS"; need; todo "Replace the chain in $c with one from a CA whose keys are P-384 or RSA, before March 15, 2027"; continue; }
             e="$(date -u -d "$end" +%s 2>/dev/null || echo 0)"; dl="$(date -u -d "$P256_CA_DEADLINE" +%s)"
             if [[ "$e" -gt "$dl" ]]; then
-                bad "$c: its chain runs through a CA on ECDSA P-256 ($subj). In chains that end at a root in the Chrome Root Store, Chrome stops trusting such CAs on March 15, 2027 and will block this certificate then, before it expires (${end}); locally trusted private CAs are exempt"; need hard
+                bad "$c: its chain runs through a CA on ECDSA P-256 ($subj). In chains that end at a root in the Chrome Root Store, Chrome stops trusting such CAs on March 15, 2027 and will block this certificate then, before it expires (${end}); locally trusted private CAs are exempt. $P256_CA_OTHERS"; need hard
             else
-                caution "$c: its chain runs through a CA on ECDSA P-256 ($subj). In chains that end at a root in the Chrome Root Store, Chrome stops trusting such CAs on March 15, 2027; this certificate expires first (${end:-?}), so the next one must come from a CA whose keys are P-384 or RSA"; need
+                caution "$c: its chain runs through a CA on ECDSA P-256 ($subj). In chains that end at a root in the Chrome Root Store, Chrome stops trusting such CAs on March 15, 2027; this certificate expires first (${end:-?}), so the next one must come from a CA whose keys are P-384 or RSA. $P256_CA_OTHERS"; need
             fi
             if [[ -n "$le" ]]; then todo "Renew the Certbot certificate $le so its chain no longer runs through a P-256 CA, before March 15, 2027 (Let's Encrypt's P-384 intermediates qualify)"
             else todo "Get $c reissued by a CA whose intermediate and root keys are P-384 or RSA, and install the new chain, before March 15, 2027"; fi
@@ -844,38 +862,96 @@ check_chain() {   # file leaf-not-after leaf-text letsencrypt-name [chain-file-o
 
 # Certbot keeps the key type, curve and RSA size of each certificate in its
 # renewal file, and renews with the same settings. A certificate pinned there
-# to P-256 or RSA stays that way at every renewal, even after Certbot moves its
-# default to P-384 (EFF, Dec. 4, 2026).
+# to P-256 or RSA stays that way at every renewal. Certbot 5.11.0 (Dec. 8, 2026)
+# made P-384 the default curve, but a certificate issued with --reuse-key keeps
+# its old key, and Certbot refuses to change a reused key's curve unless
+# --new-key is added; --reuse-key --new-key replaces the key once and keeps
+# reusing the new one (Certbot change log, 5.11.0; renewal.py). Distributions
+# may carry the new default as a patch to an older release, so the version
+# alone does not decide.
 LE_FLAGGED=" "
+CERTBOT_V=""
+certbot_reuses() {   # name: is reuse_key set in its renewal file?
+    local f="$ETC/letsencrypt/renewal/$1.conf"
+    [[ -r "$f" ]] && grep -qiE '^[[:space:]]*reuse_key[[:space:]]*=[[:space:]]*(true|yes|on|1)[[:space:]]*$' "$f"
+}
+certbot_fix() {      # name: the command that moves the certificate to a new P-384 key
+    if certbot_reuses "$1"; then
+        echo "sudo certbot renew --cert-name $1 --force-renewal --reuse-key --new-key --key-type ecdsa --elliptic-curve secp384r1"
+    else
+        echo "sudo certbot renew --cert-name $1 --key-type ecdsa --elliptic-curve secp384r1 --force-renewal"
+    fi
+}
+certbot_live_curve() {   # name: the curve of its current certificate, if readable
+    local c="$ETC/letsencrypt/live/$1/cert.pem"
+    [[ -r "$c" ]] && have openssl || return 0
+    openssl x509 -in "$c" -noout -text 2>/dev/null | sed -nE 's/^[[:space:]]*NIST CURVE: (P-[0-9]+).*/\1/p' | head -n1
+}
+certbot_version() {
+    local b
+    if [[ -n "${CERTBOT_VERSION:-}" ]]; then CERTBOT_V="$CERTBOT_VERSION"; return; fi
+    for b in "$CERTBOT_BIN" /usr/bin/certbot /snap/bin/certbot /usr/local/bin/certbot /opt/certbot/bin/certbot; do
+        [[ -n "$b" && -x "$b" ]] || continue
+        CERTBOT_V="$(run_safe "$b" --version | grep -oE '[0-9]+\.[0-9]+\.[0-9]+' | head -n1)"
+        [[ -n "$CERTBOT_V" ]] && return
+    done
+}
+certbot_default_p384() {   # 0 yes, 1 no, 2 unknown
+    [[ -n "$CERTBOT_V" ]] || return 2
+    ver_lt "$CERTBOT_V" 5.11.0 && return 1
+    return 0
+}
 check_certbot_renewal() {
-    local f name kt curve size what fix n=0
+    local f name kt curve size what fix n=0 reuse why
     for f in "$ETC"/letsencrypt/renewal/*.conf; do
         [[ -f "$f" ]] || continue
-        [[ $n -eq 0 ]] && step "Certbot renewal settings"
+        if [[ $n -eq 0 ]]; then
+            step "Certbot renewal settings"
+            certbot_version
+            if certbot_default_p384; then ok "Certbot $CERTBOT_V: P-384 is the default curve (5.11.0 and later)"
+            elif [[ -n "$CERTBOT_V" ]]; then
+                caution "Certbot $CERTBOT_V predates 5.11.0, which made P-384 the default curve; unless the distribution patched in the new default, certificates without a curve in their renewal file renew with P-256"; need
+                todo "Update Certbot to 5.11.0 or later, or set elliptic_curve = secp384r1 in each renewal file under $ETC/letsencrypt/renewal"
+            else inf "Certbot's version could not be read; 5.11.0 and later default to P-384"; fi
+        fi
         n=$((n + 1))
         if [[ ! -r "$f" ]]; then inf "$f: not readable (run as root)"; continue; fi
         name="$(basename "$f" .conf)"
         kt="$(sed -nE 's/^[[:space:]]*key_type[[:space:]]*=[[:space:]]*([A-Za-z0-9]+).*/\1/p' "$f" | tail -n1)"
         curve="$(sed -nE 's/^[[:space:]]*elliptic_curve[[:space:]]*=[[:space:]]*([A-Za-z0-9]+).*/\1/p' "$f" | tail -n1)"
         size="$(sed -nE 's/^[[:space:]]*rsa_key_size[[:space:]]*=[[:space:]]*([0-9]+).*/\1/p' "$f" | tail -n1)"
-        fix="sudo certbot renew --cert-name $name --key-type ecdsa --elliptic-curve secp384r1 --force-renewal"
+        reuse=""; certbot_reuses "$name" && reuse=1
+        fix="$(certbot_fix "$name")"
         what=""
         if [[ "$kt" == rsa || ( -z "$kt" && -n "$size" ) ]]; then
             [[ "${size:-2048}" -lt 3072 ]] && what="renews as RSA-${size:-2048}"
         elif [[ "$kt" == ecdsa ]]; then
             case "$curve" in
                 secp384r1|secp521r1) ok "$f: renews as ECDSA ${curve}"; continue ;;
-                "") inf "$f: renews with Certbot's default curve, P-256 until Certbot moves its default to P-384; keep Certbot updated, or set elliptic_curve = secp384r1 now"; continue ;;
+                "") if [[ -n "$reuse" ]]; then
+                        case "$(certbot_live_curve "$name")" in
+                            P-384|P-521) ok "$f: reuses its existing key (reuse_key), which is ECDSA $(certbot_live_curve "$name")"; continue ;;
+                            P-256) what="reuses its existing ECDSA P-256 key (reuse_key)" ;;
+                            *) what="reuses its existing key (reuse_key), whose curve is not recorded" ;;
+                        esac
+                    elif certbot_default_p384; then ok "$f: renews with Certbot's default curve, P-384"; continue
+                    else inf "$f: renews with Certbot's default curve: P-384 from Certbot 5.11.0, P-256 before it; or set elliptic_curve = secp384r1 now"; continue; fi ;;
                 *) what="is pinned to ECDSA $curve" ;;
             esac
         else
-            inf "$f: no key type recorded, so Certbot's default applies; keep Certbot updated"; continue
+            inf "$f: no key type recorded, so Certbot's default applies (P-384 from Certbot 5.11.0)"; continue
         fi
         [[ -n "$what" ]] || { inf "$f: renews as RSA-$size"; continue; }
-        if [[ "$LE_FLAGGED" == *" $name "* ]]; then
-            caution "$f $what: every renewal keeps it, even after Certbot moves its default to P-384; moving the certificate to P-384 (above) also changes this file"
+        if [[ -n "$reuse" && "$what" != reuses* ]]; then what="reuses its key (reuse_key) and $what"; fi
+        if [[ -n "$reuse" ]]; then
+            why=": Certbot 5.11.0 keeps a reused key, and refuses to change its key type or curve without --new-key"
         else
-            caution "$f $what: every renewal keeps it, even after Certbot moves its default to P-384"; need
+            why=": every renewal keeps it, even with Certbot 5.11.0's P-384 default"
+        fi
+        if [[ "$LE_FLAGGED" == *" $name "* ]]; then
+            caution "$f $what$why; moving the certificate to P-384 (above) also changes this file"
+        else
+            caution "$f $what$why"; need
             todo "Move the Certbot certificate $name to P-384 (this also updates $f; observe Let's Encrypt's certificate issuance rate limits): $fix"
         fi
     done
@@ -1101,7 +1177,7 @@ check_ssh() {
     elif [[ -x "$SSHD_BIN" ]] && ! is_root; then inf "sshd settings not read: run as root"; fi
     [[ $SSH_FIX -eq 1 ]] && todo "Put the strongest hybrid SSH key exchange first for sshd and every user: sudo ${SELF_CMD%% *} apply ssh   (preview: add --dry-run)"
     # the host keys sshd uses (sshd -T, as root), or else every key in $ETC/ssh
-    local keys=() p384="" weak=""
+    local keys=() p384="" weak="" pqhk=0
     if is_root && [[ -x "$SSHD_BIN" ]]; then
         while IFS= read -r k; do [[ -r "$k.pub" ]] && keys+=("$k.pub"); done < <(run_safe "$SSHD_BIN" -T | awk '$1 == "hostkey" {print $2}')
     fi
@@ -1119,11 +1195,19 @@ check_ssh() {
                 if [[ -z "$p384" ]]; then
                     todo "Add an ECDSA P-384 host key: sudo ssh-keygen -t ecdsa -b 384 -N '' -f $ETC/ssh/ssh_host_ecdsa384_key, add 'HostKey $ETC/ssh/ssh_host_ecdsa384_key' to sshd_config, and reload sshd (clients that already know another key type keep using it)"
                 fi ;;
+            ssh-mldsa87-p384|ssh-mldsa44-ed25519)
+                pqhk=1
+                inf "host key $k ($typ): a composite of ML-DSA and a classical signature. Only recent clients accept it (OpenSSH 10.6 for ssh-mldsa44-ed25519): keep the P-384 host key next to it" ;;
+            ssh-mldsa44-ed25519@openssh.com)
+                pqhk=1
+                caution "host key $k ($typ): made with the experimental support before OpenSSH 10.6, which no longer reads it"; need
+                todo "Remove $k and ${k%.pub}, or make the key again with OpenSSH 10.6 or later: sudo ssh-keygen -t mldsa44-ed25519 -N '' -f ${k%.pub}" ;;
         esac
     done
     [[ -n "$p384" && -n "$weak" ]] && todo "Once clients have learned the P-384 host key (OpenSSH 8.5 and later learn a server's other host keys on their own, with UpdateHostKeys), remove the HostKey lines for $weak from the sshd configuration and reload sshd; a client that knows only a removed key then asks to confirm the P-384 one"
     [[ -n "$p384" && -n "$weak" ]] && inf "the P-384 host key is offered next to the 256-bit ones, and OpenSSH clients prefer Ed25519 and P-256 to P-384 when a server offers them"
-    [[ -n "$hk" ]] && inf "host keys: $hk. No OpenSSH release has a post-quantum host key type yet; its post-quantum work covers key exchange"
+    if [[ -n "$hk" && $pqhk -eq 1 ]]; then inf "host keys: $hk. Post-quantum host keys are new: clients that do not accept them authenticate this server with a classical key"
+    elif [[ -n "$hk" ]]; then inf "host keys: $hk. None is post-quantum. OpenSSH 10.6 and later accept ssh-mldsa44-ed25519 host keys (ssh-keygen -t mldsa44-ed25519), next to a classical one"; fi
     check_ssh_oqs
     if is_root; then check_user_ssh_configs; else inf "other users' ~/.ssh/config not read: run as root"; fi
     check_ssh_weak
@@ -1164,9 +1248,9 @@ check_vpn() {
     fi
     if [[ -n "${NETBIRD_PRESENT:-}" ]] || root_safe "$NETBIRD_BIN"; then
         any=1; CHECKED=1
-        caution "NetBird: its WireGuard tunnels are X25519 only unless a preshared key is set. NetBird's Rosenpass support is deprecated from 0.82.0, and its built-in ML-KEM key exchange is still being added"; need
-        todo "NetBird: set the same preshared key on every peer (netbird up --preshared-key <key>) until NetBird's built-in ML-KEM key exchange ships"
+        check_netbird
     fi
+    check_obscura && any=1
     check_openvpn && any=1
     check_ipsec && any=1
     [[ $any -eq 1 ]] || inf "no WireGuard, Tailscale, NetBird, OpenVPN, or IPsec configuration found"
@@ -1176,6 +1260,47 @@ WEAK_CIPHER_RE='(^|[-_])(rc4|3des|des|des-cbc3|des-ede3|exp|export|null|enull|an
 weak_tokens() {   # list of algorithms, separators : , space; prints the weak ones that are not removed
     tr ':, ' '\n\n\n' <<<"$1" | grep -v '^$' | grep -vE '^[!-]' | sed 's/^+//' | grep -iE "$WEAK_CIPHER_RE" | tr '\n' ' ' | sed 's/ $//'
 }
+# NetBird 0.85.0 (Dec. 7, 2026) can derive the WireGuard preshared key from a hybrid X25519 and ML-KEM-1024
+# exchange. It is experimental and off by default: strict mode refuses peers without it, permissive mode
+# falls back to classical keys. NetBird documents the wording of "netbird status -d" for strict mode only.
+check_netbird() {
+    local nv="${NETBIRD_VERSION:-}" st="${NETBIRD_STATUS:-}" t=() mech
+    if [[ -z "${NETBIRD_PRESENT:-}" ]]; then
+        command -v timeout >/dev/null 2>&1 && t=(timeout 10)
+        [[ -n "$nv" ]] || nv="$(${t[@]+"${t[@]}"} "$NETBIRD_BIN" version 2>/dev/null | head -n1)"
+        [[ -n "$st" ]] || st="$(${t[@]+"${t[@]}"} "$NETBIRD_BIN" status -d 2>/dev/null)"
+    fi
+    nv="$(grep -oE '[0-9]+\.[0-9]+\.[0-9]+' <<<"$nv" | head -n1)"
+    if [[ -z "$nv" ]]; then
+        caution "NetBird: its version could not be read. Before 0.85.0 its WireGuard tunnels are X25519 only unless a preshared key is set"; need
+        todo "NetBird: update every peer to 0.85.0 or later and turn on its ML-KEM key exchange (netbird down, then netbird up --enable-pq-mlkem --pq-mlkem-strict), or set the same preshared key on every peer (netbird up --preshared-key <key>)"
+        return
+    fi
+    if ver_lt "$nv" 0.85.0; then
+        caution "NetBird $nv: its WireGuard tunnels are X25519 only unless a preshared key is set. NetBird 0.85.0 (Dec. 7, 2026) adds an experimental hybrid ML-KEM-1024 key exchange; its Rosenpass support is deprecated from 0.82.0"; need
+        todo "NetBird: update every peer to 0.85.0 or later and turn on its ML-KEM key exchange (netbird down, then netbird up --enable-pq-mlkem --pq-mlkem-strict); until then, set the same preshared key on every peer (netbird up --preshared-key <key>)"
+        return
+    fi
+    mech="$(sed -nE 's/^[[:space:]]*Quantum resistance mechanism:[[:space:]]*(.*)$/\1/p' <<<"$st" | head -n1)"
+    if grep -qiE '^[[:space:]]*Quantum resistance:[[:space:]]*true' <<<"$st"; then
+        if [[ "$mech" == *ML-KEM*strict* ]]; then
+            ok "NetBird $nv: hybrid X25519 and ML-KEM-1024 key exchange for the preshared key, in strict mode (experimental)"
+        elif [[ "$mech" == *ML-KEM* ]]; then
+            caution "NetBird $nv: its ML-KEM key exchange is on ($mech), not in strict mode: a tunnel to a peer without it falls back to classical keys"; need
+            todo "NetBird: once every peer has 0.85.0 or later with ML-KEM on, refuse the classical fallback: netbird down, then netbird up --enable-pq-mlkem --pq-mlkem-strict"
+        else
+            caution "NetBird $nv: quantum resistance is on through ${mech:-another mechanism}, and NetBird's Rosenpass support is deprecated from 0.82.0"; need
+            todo "NetBird: move to its ML-KEM key exchange on every peer: netbird down, then netbird up --enable-pq-mlkem --pq-mlkem-strict"
+        fi
+    elif [[ -n "$st" ]] && grep -qiE '^[[:space:]]*Quantum resistance:[[:space:]]*false' <<<"$st"; then
+        caution "NetBird $nv: its experimental hybrid ML-KEM-1024 key exchange is available but off, so its WireGuard tunnels are X25519 only unless a preshared key is set"; need
+        todo "NetBird: turn on its ML-KEM key exchange on every peer: netbird down, then netbird up --enable-pq-mlkem --pq-mlkem-strict (use --pq-mlkem-strict=false while some peers lack it)"
+    else
+        caution "NetBird $nv: 'netbird status -d' did not say whether its ML-KEM key exchange is on. It is experimental and off by default"; need
+        todo "NetBird: read 'Quantum resistance' in: netbird status -d. To turn it on: netbird down, then netbird up --enable-pq-mlkem --pq-mlkem-strict"
+    fi
+}
+
 check_openvpn() {
     local f v any=1 found=0 w
     for f in "$ETC"/openvpn/*.conf "$ETC"/openvpn/server/*.conf "$ETC"/openvpn/client/*.conf; do
@@ -1202,9 +1327,13 @@ check_openvpn() {
 }
 IPSEC_WEAK_RE='^(modp768|modp1024|modp1536|3des|des|md5|sha1|sha|aes128cbc|cast128|blowfish)$'
 check_ipsec() {
-    local f found=0 swan="" props=0 pqp=0 sv l w
+    local f found=0 swan="" props=0 pqp=0 conns=0 ppk=0 ppkreq=0 sv l w
     for f in "$ETC"/swanctl/swanctl.conf "$ETC"/swanctl/conf.d/*.conf "$ETC"/ipsec.conf "$ETC"/ipsec.d/*.conf; do
         [[ -r "$f" ]] || continue
+        # post-quantum preshared keys (RFC 8784): strongSwan's ppk_id and ppk_required, Libreswan's ppk=
+        conns=$((conns + $(grep -cE '^[[:space:]]*children[[:space:]]*[{]|^conn[[:space:]]+[^%[:space:]]' "$f")))
+        ppk=$((ppk + $(grep -cE '^[[:space:]]*(ppk_id[[:space:]]*=[[:space:]]*[^[:space:]#]|ppk[[:space:]]*=[[:space:]]*(yes|propose|insist))' "$f")))
+        ppkreq=$((ppkreq + $(grep -cE '^[[:space:]]*(ppk_required[[:space:]]*=[[:space:]]*(yes|true|1|enabled)|ppk[[:space:]]*=[[:space:]]*insist)([[:space:]#]|$)' "$f")))
         while IFS=: read -r n l; do
             found=1; CHECKED=1
             [[ "$f" == */swanctl/* ]] && swan=1
@@ -1216,11 +1345,16 @@ check_ipsec() {
     [[ $found -eq 1 ]] || return 1
     if [[ -n "$swan" ]]; then
         sv="${SWAN_VERSION:-$(run_safe "$SWANCTL_BIN" --version | grep -oE '[0-9]+\.[0-9]+\.[0-9]+' | head -n1)}"
-        if [[ -n "$sv" ]] && ver_lt "$sv" 6.0.0; then caution "strongSwan $sv has no ML-KEM: 6.0 and later add it as an extra key exchange (RFC 9370)"; need; todo "Update strongSwan to 6.0 or later"; fi
+        if [[ -n "$sv" ]] && ver_lt "$sv" 6.0.0; then caution "strongSwan $sv has no ML-KEM: 6.0 and later add it as an extra key exchange (RFC 9370)"; need; todo "Update strongSwan to 6.0 or later (from 5.7.0 it can use a PPK until then)"; fi
     fi
-    if [[ $pqp -eq 0 ]]; then
+    if [[ $pqp -eq 0 && $ppk -gt 0 && $ppkreq -ge $ppk && $ppkreq -ge $conns ]]; then
+        limit "IPsec: a post-quantum preshared key (PPK) instead of ML-KEM" "IPsec: no proposal adds ML-KEM, but $ppkreq connection(s) require a post-quantum preshared key (PPK), which keeps the VPN traffic protected if the classical key exchange is broken later. It is a fallback: with RFC 8784 the first handshake, which shows who connects, stays exposed, and a stolen PPK no longer protects recorded traffic. Use a random PPK of at least 256 bits, and add ML-KEM once both ends support it"
+    elif [[ $pqp -eq 0 && $ppk -gt 0 ]]; then
+        caution "no IPsec proposal adds ML-KEM, and a post-quantum preshared key (PPK) is configured but not required on every connection: a connection can still be made without it"; need
+        todo "Add ML-KEM to each IPsec proposal on both ends (ke1_mlkem1024, strongSwan 6.0 or later). Where a peer cannot do it, require the PPK on every connection once both ends have it: ppk_required = yes (strongSwan) or ppk=insist (Libreswan)"
+    elif [[ $pqp -eq 0 ]]; then
         caution "no IPsec proposal adds ML-KEM: IKE and Child SA keys are classical"; need
-        todo "Add an ML-KEM key exchange to each IPsec proposal, e.g. aes256gcm16-prfsha384-ecp384-ke1_mlkem1024 (P-384 with ML-KEM-1024; x25519-ke1_mlkem768 only where a peer cannot do it), on both ends, then reload (sudo swanctl --load-all)"
+        todo "Add an ML-KEM key exchange to each IPsec proposal, e.g. aes256gcm16-prfsha384-ecp384-ke1_mlkem1024 (P-384 with ML-KEM-1024; x25519-ke1_mlkem768 only where a peer cannot do it), on both ends, then reload (sudo swanctl --load-all). Only where an older IKEv2 peer cannot do ML-KEM, require a random 256-bit post-quantum preshared key instead (PPK, RFC 8784): ppk_id and ppk_required = yes in strongSwan 5.7.0 or later, ppk=insist in Libreswan. An ordinary IKEv2 PSK does not help"
     else ok "$pqp of $props IPsec proposal(s) add ML-KEM"; fi
     return 0
 }
@@ -1245,7 +1379,7 @@ check_tor() {
     limit "Tor: circuit handshake X25519, onion and relay keys Ed25519" "Tor: the circuit handshake (ntor v3) is X25519, and onion addresses and relay identities are Ed25519, all 256-bit curves with no post-quantum option in a Tor release yet (proposal 355 lists the designs). Only the TLS link between relays gets ML-KEM. Traffic recorded today could be decrypted once X25519 falls; keep Tor and OpenSSL current"
 }
 
-# GnuPG: the OpenPGP keys of the account that runs the check, read-only (gpg --with-colons). The policy:
+# GnuPG: the GPG keys of the account that runs the check, read-only (gpg --with-colons). The policy:
 # RSA-4096 and larger meet our classical recommendation for GPG (the FSF's Email Self-Defense guide
 # asks for 4096 bits); RSA-3072 is acceptable; RSA-2048 should move to stronger parameters; RSA below
 # 2048 bits and DSA are weak. No RSA or elliptic-curve key is quantum-resistant, so every classical key
@@ -1377,7 +1511,7 @@ gpg_judge_key() {   # key-id records: classical strength, post-quantum encryptio
         caution "key $id: no post-quantum encryption subkey, and this GnuPG ($GPG_V) cannot add one: GnuPG 2.5 or later can"
     fi
     # 3. post-quantum signing
-    if [[ -n "$pq_sig" ]]; then caution "key $id: post-quantum signing key $pq_sig: few OpenPGP programs can verify it yet"
+    if [[ -n "$pq_sig" ]]; then caution "key $id: post-quantum signing key $pq_sig: few GPG programs can verify it yet"
     else inf "key $id: signatures and certifications are classical (no released GnuPG makes post-quantum signatures)"; fi
     # 4. compatibility
     [[ $fmt8 -eq 1 ]] && inf "key $id: the Kyber subkey uses GnuPG's LibrePGP format: GnuPG 2.5 and later read it; programs that follow only RFC 9980, such as Sequoia, do not"
@@ -1420,7 +1554,7 @@ check_gpg() {
         elif [[ "${tot:-0}" -gt 0 && "$n" -eq 0 ]]; then inf "none of the $tot valid public keys in this keyring has a post-quantum encryption subkey: messages to them use classical encryption only"
         elif [[ "${tot:-0}" -gt 0 ]]; then inf "$n of $tot valid public keys in this keyring have a post-quantum encryption subkey; messages to the others use classical encryption only"; fi
     fi
-    [[ $GPG_OWN_KEYS -gt 0 ]] && limit "GnuPG: OpenPGP signatures classical" "GnuPG: signatures and certifications stay classical; RFC 9980 (June 2026) defines ML-DSA and SLH-DSA signatures, which released GnuPG does not make"
+    [[ $GPG_OWN_KEYS -gt 0 ]] && limit "GnuPG: signatures classical" "GnuPG: signatures and certifications stay classical; RFC 9980 (June 2026) defines ML-DSA and SLH-DSA signatures, which released GnuPG does not make"
     return 0
 }
 
@@ -1777,12 +1911,82 @@ check_notes() {
     inf "Classical keys: no RSA or elliptic-curve key is quantum-resistant at any size, and NIST deprecates them all after 2030. P-384 and RSA-3072 are acceptable during the transition for certificates and signatures, and as the classical half of a hybrid. 256-bit curves (P-256, X25519, Ed25519) and RSA-2048 are below that. Key exchange with P-384 alone is still open to \"harvest now, decrypt later\""
     inf "Browser calls and nearby sharing (WebRTC): the browser makes its own DTLS certificate, usually ECDSA P-256, and its own key exchange; no server setting changes them"
     inf "Tor: onion addresses are Ed25519 by protocol and the circuit handshake is X25519; that changes only with the Tor protocol"
-    inf "WireGuard: X25519 only, with no post-quantum key exchange; a PresharedKey (static, or refreshed by Rosenpass) is the protection, and tools built on WireGuard add their own (Tailscale 1.106 adds ML-KEM-768; NetBird's is in progress)"
+    inf "WireGuard: X25519 only, with no post-quantum key exchange; a PresharedKey (static, or refreshed by Rosenpass) is the protection, and tools built on WireGuard add their own (Tailscale 1.106 adds ML-KEM-768; NetBird 0.85.0 has an experimental ML-KEM-1024 option, off by default)"
     inf "Old and weak cryptography: TLS 1.0 and 1.1 (deprecated since 2021, RFC 8996), SSLv3, RC4, 3DES, DES, export and NULL suites, MD5 and SHA-1 MACs and signatures, Diffie-Hellman below 2048 bits, DSA keys: the tool warns on each where a configuration allows it"
     inf "HTTPS certificates: no post-quantum web certificates exist yet"
     inf "DNS: DNSSEC signs answers and does not encrypt them; post-quantum DNSSEC (ML-DSA-44, algorithm 18) is in testing and the root zone is signed with RSA. The names a host looks up are protected only by DNS over TLS or HTTPS, with a hybrid group"
-    inf "OpenSSL version: post-quantum TLS needs OpenSSL 3.5 or later. Ubuntu 24.04 ships 3.0, so servers on it negotiate classical groups only"
+    inf "OpenSSL version: post-quantum TLS needs a maintained release with post-quantum support: OpenSSL 3.5 LTS (until April 8, 2030), a newer supported one, or a distribution package that backports it. A distribution maintains its own package after the upstream branch ends. Ubuntu 24.04 ships 3.0, so servers on it negotiate classical groups only; Canonical has announced a 3.5 backport without a date"
     inf "Forgery risk: RSA-4096 is stronger but still not quantum-proof"
+}
+
+# The group a server really negotiates, for the addresses given with --tls: one TLS 1.3 connection each.
+check_tls_negotiated() {
+    [[ ${#TLS_TARGETS[@]} -gt 0 ]] || return 0
+    step "Negotiated TLS 1.3 group (--tls)"
+    if [[ $OSSL_PQ -ne 1 ]]; then inf "not checked: this host's OpenSSL offers no hybrid group, so it could only negotiate a classical one. Run this from a host with OpenSSL 3.5 or later"; return 0; fi
+    local a h o g t=() sni=()
+    command -v timeout >/dev/null 2>&1 && t=(timeout 10)
+    for a in "${TLS_TARGETS[@]}"; do
+        h="${a%:*}"; sni=()
+        [[ "$h" == \[* || "$h" =~ ^[0-9.]+$ ]] || sni=(-servername "$h")
+        o="$(${t[@]+"${t[@]}"} "$OPENSSL_BIN" s_client -connect "$a" ${sni[@]+"${sni[@]}"} -tls1_3 </dev/null 2>/dev/null)"
+        g="$(sed -nE 's/^(Negotiated TLS1\.3 group|Peer Temp Key|Server Temp Key): *([^,]+).*/\2/p' <<<"$o" | head -n1)"
+        if [[ -z "$g" || "$g" == *NULL* ]]; then caution "$a: no TLS 1.3 connection, or OpenSSL did not name the group"; need; continue; fi
+        CHECKED=1
+        case "$g" in
+            *MLKEM*) ok "$a negotiated $g with this host's OpenSSL. A client that offers other groups can get another one" ;;
+            *) caution "$a negotiated $g, a classical group, although this host's OpenSSL offers a hybrid one: traffic recorded now can be decrypted later"; need
+               todo "Give the TLS service at $a the groups SecP384r1MLKEM1024:X25519MLKEM768:secp384r1 (see the TLS services above, or the server's own documentation)" ;;
+        esac
+    done
+    return 0
+}
+
+# Obscura's package, by its version. Its settings are not read.
+check_obscura() {
+    local v="${OBSCURA_VERSION:-}"
+    [[ -n "$v" ]] || v="$(dpkg-query -W -f='${Version}' obscura 2>/dev/null)" || v=""
+    if [[ -z "$v" ]] && command -v rpm >/dev/null 2>&1; then v="$(rpm -q --qf '%{VERSION}' obscura 2>/dev/null)" || v=""; fi
+    v="$(grep -oE '[0-9]+(\.[0-9]+)+' <<<"$v" | head -n1)"
+    [[ -n "$v" ]] || return 1
+    CHECKED=1
+    if ver_lt "$v" 1.189; then
+        caution "Obscura $v: classical key exchange only. Version 1.189 (Dec. 17, 2026) adds a hybrid X25519 and ML-KEM-768 key exchange to its relay"; need
+        todo "Update Obscura to 1.189 or later"
+    else
+        ok "Obscura $v uses a hybrid X25519 and ML-KEM-768 key exchange to its relay"
+        limit "Obscura: post-quantum protection of the inner tunnel is experimental" "Obscura: the inner WireGuard tunnel to Mullvad is post-quantum only if you turn on its experimental setting, which this tool does not read"
+    fi
+    return 0
+}
+
+# S/MIME is a separate system from GPG keys, with its own certificates.
+check_gpgsm() {
+    root_safe "$GPGSM_BIN" || return 0
+    inf "S/MIME (gpgsm) is separate from GPG keys: its certificates are not read here, and a Kyber subkey on a GPG key does not protect S/MIME mail. Mail encrypted to an RSA or elliptic-curve certificate is classical"
+}
+
+# age files the administrator names with --age. age-inspect reads the header and does not decrypt.
+check_age_files() {
+    [[ ${#AGE_FILES[@]} -gt 0 ]] || return 0
+    step "age files (--age)"
+    local f o pq st
+    if ! root_safe "$AGE_INSPECT_BIN"; then inf "not checked: age-inspect was not found, or as root is not owned by root (set AGE_INSPECT_BIN)"; return 0; fi
+    for f in "${AGE_FILES[@]}"; do
+        o="$("$AGE_INSPECT_BIN" --json <"$f" 2>/dev/null | tr -d '\n')"
+        pq="$(sed -nE 's/.*"postquantum"[[:space:]]*:[[:space:]]*"(yes|no|unknown)".*/\1/p' <<<"$o")"
+        st="$(sed -nE 's/.*"stanza_types"[[:space:]]*:[[:space:]]*\[([^]]*)\].*/\1/p' <<<"$o" | tr -d '" ' | tr -cd 'A-Za-z0-9,._-')"
+        [[ -n "$pq" ]] && CHECKED=1
+        case "$pq:$st" in
+            *:*scrypt*) ok "$f: encrypted with a passphrase (scrypt), with no public-key step. Its strength is the passphrase's" ;;
+            yes:*) ok "$f: post-quantum recipients ($st)" ;;
+            no:*) caution "$f: classical recipients ($st): anyone who copies this file now could decrypt it once a quantum computer exists"; need
+                todo "Encrypt $f again to a hybrid recipient (age-keygen -pq), and delete the classical copies you no longer need" ;;
+            unknown:*) caution "$f: age-inspect does not know every recipient type (${st:-none named}), so post-quantum protection is not confirmed"; need ;;
+            *) caution "$f: age-inspect could not read it as an age file"; need ;;
+        esac
+    done
+    return 0
 }
 
 run_checks() {
@@ -1790,6 +1994,7 @@ run_checks() {
     check_guidance_brief
     check_openssl
     check_tls_services
+    check_tls_negotiated
     check_certificates
     check_certbot_renewal
     check_dns
@@ -1797,11 +2002,22 @@ run_checks() {
     check_vpn
     check_tor
     check_gpg
+    check_gpgsm
+    check_age_files
     check_notes
 }
 
 cmd_check() {
-    [[ $# -eq 0 ]] || die "check takes no options"
+    while [[ $# -gt 0 ]]; do
+        case "$1" in
+            --tls) shift; [[ "${1:-}" =~ ^(\[[0-9A-Fa-f:]+\]|[A-Za-z0-9][A-Za-z0-9.-]*):[0-9]{1,5}$ ]] || die "--tls takes HOST:PORT"
+                TLS_TARGETS+=("$1") ;;
+            --age) shift; [[ -f "${1:-}" ]] || die "--age takes a file: ${1:-none given}"
+                AGE_FILES+=("$1") ;;
+            *) die "Unknown check option: $1 (--tls HOST:PORT --age FILE)" ;;
+        esac
+        shift
+    done
     run_checks
     echo; echo "===== Assessment Summary ====="
     if [[ $CHECKED -eq 0 ]]; then echo "[?] Could not check: no OpenSSL, SSH, TLS, VPN, or Tor setting could be read."; return 2; fi
@@ -2004,11 +2220,14 @@ For owners, operators and vendors of National Security Systems; a good order of 
     https://www.bsi.bund.de/DE/Service-Navi/Presse/Alle-Meldungen-News/Meldungen/2026/Classic-McEliece_261001.html
     https://datatracker.ietf.org/meeting/122/materials/slides-122-cfrg-frodokem-01
 
-===== Chrome and Firefox: ECDSA P-256 in the web PKI (Dec. 3 and 11, 2026) =====
+===== Browsers and Apple: ECDSA P-256 in the web PKI (Dec. 3 to 11, 2026) =====
   From March 15, 2027, 00:00 UTC, Chrome intends to stop trusting certificate authority keys on ECDSA
   P-256 (secp256r1) in chains that end at a root in the Chrome Root Store: a site whose certificate
   chains to such a CA gets a full-page warning. Chrome's Dec. 11 clarification exempts locally
-  trusted private CAs. Only CA keys count, not the site's own key, and CAs on P-384 or RSA are
+  trusted private CAs. Microsoft Edge and Apple plan to stop trusting such CA keys on the same date,
+  and Microsoft removes P-256 roots from Windows on Feb. 23, 2027. Apple also bars CAs in its program from
+  signing subscriber certificates with P-256 keys from Jan. 15, 2027. These public trust rules do
+  not apply to locally trusted private CAs. Only CA keys count, not the site's own key, and CAs on P-384 or RSA are
   unaffected. A 90-day certificate
   issued from a P-256 CA on or after Dec. 15, 2026 stops working before it expires. 'check' reads
   the chains in your TLS configuration and flags any CA on P-256, and reports a chain that does not
@@ -2017,6 +2236,7 @@ For owners, operators and vendors of National Security Systems; a good order of 
   is not available, and is weighing interim steps away from P-256 in the web PKI.
   Sources: https://blog.google/security/keeping-https-connections-safe-in-chrome/
     https://blog.mozilla.org/en/mozilla/post-quantum-transition/
+    GUIDE.md has the sources for Edge, Apple, and Windows
 
 ===== NIST =====
   FIPS 203 ML-KEM, FIPS 204 ML-DSA, FIPS 205 SLH-DSA: final (August 2024).
@@ -2033,8 +2253,8 @@ For owners, operators and vendors of National Security Systems; a good order of 
   capable products. Updated as more products qualify.
   Executive Order 14412 (June 22, 2026) and OMB M-26-15: federal high-value and high-impact systems
   need post-quantum key establishment by Dec. 31, 2030 and post-quantum signatures by
-  Dec. 31, 2031; a FAR rule proposing that contractors meet NIST FIPS by Dec. 31, 2030 is due
-  Dec. 19, 2026; CISA's minimum elements for a cryptographic bill of materials are due
+  Dec. 31, 2031; it asked for a proposed FAR rule by Dec. 19, 2026 that contractors meet NIST FIPS
+  by Dec. 31, 2030; CISA's minimum elements for a cryptographic bill of materials are due
   March 19, 2027.
   NSPM-19 (Dec. 11, 2026) does not address cryptography but sets deadlines for federal civilian
   agencies that begin with the same inventory: internet-facing systems listed by Jan. 10, 2027,
@@ -2062,14 +2282,16 @@ For owners, operators and vendors of National Security Systems; a good order of 
   P-384 is favored over X25519 at every level. The one exception is a hybrid ahead of a classical
   algorithm: X25519MLKEM768 before classical P-384, since a browser offered P-384 instead would get
   no post-quantum protection at all.
-    IPsec:     ecp384-ke1_mlkem1024
+    IPsec:     ecp384-ke1_mlkem1024, or a required PPK (RFC 8784) where an older peer cannot use ML-KEM
     WireGuard: X25519 only, so a PresharedKey on every peer
     Keys:      ECDSA P-384 (or RSA-3072 and up) for certificates and host keys, ML-DSA-87 where accepted
 
 ===== Not post-quantum yet, and old cryptography to remove =====
   WireGuard: X25519 only. Its developer points to the 256-bit PresharedKey and is investigating a
   version 2. Rosenpass refreshes the PresharedKey with a post-quantum key exchange; Tailscale 1.106
-  (Dec. 3, 2026) adds a hybrid ML-KEM-768 handshake between 1.106 devices; NetBird is adding ML-KEM.
+  (Dec. 3, 2026) adds a hybrid ML-KEM-768 handshake between 1.106 devices; NetBird 0.85.0 (Dec. 7,
+  2026) has an experimental ML-KEM-1024 option, off by default: prefer its strict mode, because the
+  permissive one can fall back to classical keys.
   Tor: the circuit handshake (ntor v3) is X25519 and onion and relay keys are Ed25519; only the TLS
   link between relays gets ML-KEM (Tor 0.4.8.17 on OpenSSL 3.5).
   OpenVPN: post-quantum on its TLS control channel with OpenSSL 3.5 on both ends (tls-groups);
@@ -2082,8 +2304,9 @@ For owners, operators and vendors of National Security Systems; a good order of 
   Obscura for the best combination of practical privacy features. Obscura splits trust (it sees
   who you are, Mullvad as the exit sees the traffic, neither sees both); its client is FLOSS and
   was audited by Cure53 in 2025, and accounts need no email and can be paid for anonymously with
-  Monero. Gap: its WireGuard tunnel to Mullvad has no preshared key, so that tunnel is X25519
-  only. For traffic that must stay secret for years, use the Mullvad app directly, which derives
+  Monero. Version 1.189 (Dec. 17, 2026) adds a hybrid X25519 and ML-KEM-768 key exchange to its
+  relay, and an experimental setting that extends it to the inner WireGuard tunnel to Mullvad:
+  verify that it is on. For traffic that must stay secret for years, use the Mullvad app directly, which derives
   WireGuard's preshared key from ML-KEM-1024 and HQC-256 by default on all platforms (Mullvad's
   wgephemeralpeer, for static configurations, still defaults to Classic McEliece with
   ML-KEM-1024), or another VPN service such as IVPN, which describes Kyber-1024 with Classic
@@ -2096,26 +2319,33 @@ For owners, operators and vendors of National Security Systems; a good order of 
   widely recommended by guides focusing on practical privacy. It protects recorded messages with
   post-quantum key exchange; its authentication stays classical. Its service is centralized and
   only partly published, so only Signal can verify what its servers run.
+  Microsoft moved its target for hybrid cryptography in critical products to the end of 2027.
   Microsoft Teams: chats and shared files are encrypted in transit and at rest but not end to
   end; end-to-end encryption covers only calls and meetings configured for it, and Microsoft
   documents no post-quantum end-to-end encryption for Teams.
   Other messengers: iMessage uses post-quantum PQ3, but only between Apple devices, its code is
   closed, and iCloud Backup keeps a copy of its key that Apple can read unless Advanced Data
-  Protection is on; Meta has published no post-quantum key exchange for WhatsApp (only testing it)
-  or Facebook Messenger, nor has Google for Google Messages; Telegram's ordinary chats are not end-to-end
+  Protection is on; Meta began rolling out hybrid post-quantum end-to-end encryption for WhatsApp's
+  one-to-one messages on Dec. 21, 2026, with more planned for the first half of 2027, and has
+  announced none for Facebook Messenger, nor has Google for Google Messages; Telegram's ordinary chats are not end-to-end
   encrypted. No key exchange protects a compromised phone or hides who talks to whom.
-  PrivacySafe Suite: the apps at download.privacysafe.app are not yet post-quantum ready: messages
-  and files shared in Chat and Inbox rely on X25519. Treasure, Storage, and app data are
-  quantum-resistant: they are encrypted with XSalsa20-Poly1305 under keys chained from your
-  password through scrypt, with no public-key step. PrivacySafe Locker (privacysafe.locker,
-  releasing Dec. 18, 2026) encrypts each Locker with a random 256-bit AES-256-GCM key that
-  never passes through public-key cryptography, and its servers offer TLS 1.3 with
-  SecP384r1MLKEM1024 first, then X25519MLKEM768, then P-384.
-  GnuPG and OpenPGP: we follow the FSF's Email Self-Defense guide and recommend RSA-4096 keys for
+  PrivacySafe Suite: its applications (Lounge, People, Treasure, and Desk with Mailbox and Library)
+  use the 3NWeb protocols, whose messaging and identity still rely on classical X25519; the move to hybrid
+  post-quantum cryptography is ongoing. Lounge adds a second encryption layer to messages and shared
+  files, ML-KEM-1024 with P-384, once an invitation is accepted and the apps have exchanged keys.
+  Library's SSH connections require hybrid key exchange by default. Voice and video calls,
+  sign-in, and software signing remain classical.
+  Native 3NWeb storage, which holds Treasure's items, uses XSalsa20-Poly1305 with random 256-bit
+  keys, and the password becomes a key through scrypt, with no public-key step.
+  PrivacySafe Locker (privacysafe.locker, released Dec. 18, 2026) encrypts content on the user's
+  device with AES-256-GCM and random 256-bit secrets, so stored content does not depend on RSA or
+  elliptic curves for its confidentiality. Its servers require TLS 1.3 and offer SecP384r1MLKEM1024
+  first, then X25519MLKEM768, then P-384, which on its own does not stop "harvest now, decrypt later".
+  GnuPG: we follow the FSF's Email Self-Defense guide and recommend RSA-4096 keys for
   classical security and compatibility; RSA-3072 is acceptable, RSA-2048 should move to stronger
   parameters, and none of them is quantum-resistant. GnuPG 2.5 adds hybrid ML-KEM (Kyber)
   encryption subkeys, not post-quantum signatures. RFC 9980 (June 2026) defines ML-KEM
-  encryption and ML-DSA and SLH-DSA signatures for OpenPGP; GnuPG 2.5.25 (Dec. 9, 2026) adds
+  encryption and ML-DSA and SLH-DSA signatures for GPG keys; GnuPG 2.5.25 (Dec. 9, 2026) adds
   some RFC 9980 encryption support that its developers call not well-tested.
   Hardware security keys and boot firmware: phishing-resistant keys remain worth using while
   their algorithms are classical; Yubico's ML-KEM and ML-DSA YubiKey (Nov. 3, 2026) is a beta,
@@ -2145,6 +2375,7 @@ For owners, operators and vendors of National Security Systems; a good order of 
   Post-quantum: ML-DSA-44 has DNSSEC algorithm number 18, and 1.1.1.1 has validated it since
   Sept. 10, 2026; its use in DNSSEC is still an Internet-Draft. A signature is 2,420 bytes
   (P-256: 64), so answers fall back to TCP, and zones publish it alongside a classical algorithm.
+  MTL-ML-DSA-44, which signs many records with one Merkle tree, is an experimental draft.
   The root zone is RSA; ICANN proposed an algorithm rollover to ECDSA P-256, not post-quantum.
   Encrypted DNS: DNS over TLS or HTTPS is what hides queries, so it needs a hybrid group, as any
   other TLS service does.
@@ -2158,8 +2389,10 @@ For owners, operators and vendors of National Security Systems; a good order of 
   and a "Tripwire"; SHRINCS submitted as a draft BIP and Hashcover published as a smaller
   alternative (Dec. 10, 2026); BIP 361 (draft), which would freeze coins that are not migrated.
   Draft proposals with code are expected by the end of January 2027. Ethereum targets full
-  post-quantum protection around 2029; Solana targets March 31, 2027 for post-quantum recovery
-  keys. Monero published a post-quantum roadmap on Dec. 5, 2026. Avoid reusing addresses, keep
+  post-quantum protection around 2029; Solana targets February 2027 for native ML-DSA-44
+  signatures and post-quantum finality. Zcash's NU8 (active since Dec. 17, 2026) lets transparent
+  addresses opt into post-quantum signatures; its shielded transactions are not post-quantum yet.
+  Monero published a post-quantum roadmap on Dec. 5, 2026. Avoid reusing addresses, keep
   recovery phrases offline, and treat "quantum-safe" products as unproven. FDIC insurance and SIPC
   protection do not cover cryptocurrency holdings.
   Sources: https://github.com/bitcoin/bips/blob/master/bip-0360.mediawiki
@@ -2172,11 +2405,12 @@ For owners, operators and vendors of National Security Systems; a good order of 
     https://github.com/monero-project/research-lab/issues/167
 
 ===== What this means for a typical GNU/Linux server =====
-  Now: OpenSSL 3.5 or later (hybrid TLS by default), OpenSSH 9.0 or later with nothing dropping the
+  Now: a maintained OpenSSL with post-quantum support (3.5 LTS, until April 8, 2030, or newer, or
+  your distribution's backport; hybrid TLS by default), OpenSSH 9.0 or later with nothing dropping the
   post-quantum key exchange, no group or protocol setting that turns them off, WireGuard
   PresharedKeys, strongSwan proposals with ML-KEM. Run 'check' to see each on this host.
-  Certificates: P-384 now. EFF and Certbot recommend P-384 at minimum, and Certbot is moving its
-  default from P-256 to P-384; a certificate whose Certbot renewal file names P-256 or RSA keeps it.
+  Certificates: P-384 now. Certbot 5.11.0 (Dec. 8, 2026) made P-384 its default; a certificate whose
+  Certbot renewal file names P-256 or RSA, or that reuses a P-256 key (--reuse-key), keeps it.
   Later: post-quantum certificates for internal services (ML-DSA), then the web PKI when browsers
   support it; keep certificates short-lived and keys replaceable.
 

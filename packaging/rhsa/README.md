@@ -18,7 +18,7 @@ $ /opt/psf-security-patches/rhsa/rhsa.py verify --rpm
 $ /opt/psf-security-patches/rhsa/rhsa.py find CVE-2026-98432 --stream 9.6
 ```
 
-The index that comes with the package covers the CVEs the tools cover, for Red Hat's list of 2025-12-01 to 2026-12-12. For a later list, or for every CVE in it, download the list and check against it directly:
+The index that comes with the package covers the CVEs the tools cover, for Red Hat's list of 2025-12-01 to 2026-12-24. For a later list, or for every CVE in it, download the list and check against it directly:
 
 ```
 $ /opt/psf-security-patches/rhsa/rhsa.py fetch --after 2025-12-01 --out /var/tmp/rhsa.json
@@ -102,8 +102,8 @@ Streams and packages are read from package names, because Red Hat's list has no 
 ## The index in numbers
 
 ```
-list: 11978 advisories for 8194 CVEs, 2025-12-01 to 2026-12-12 (Red Hat security advisories (RHSA), redhat_rhsa_2025-12-01_to_2026-12-12.json)
-index: 930 advisories for 91 CVEs; severity {'important': 620, 'critical': 282, 'moderate': 28}
+list: 12849 advisories for 8609 CVEs, 2025-12-01 to 2026-12-24 (Red Hat security advisories (RHSA), redhat_rhsa_2025-12-01_to_2026-12-20.json, with the advisories of Dec. 21 to 24, 2026 added from a later list; the CVE count is that of the Dec. 20 list)
+index: 1106 advisories for 110 CVEs; severity {'important': 760, 'critical': 317, 'moderate': 29}
 ```
 
 ---

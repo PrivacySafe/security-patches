@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: CC0-1.0
 # psf-run: check
 # =============================================================================
-# NFS2ROOT: Linux kernel NFS server pre-auth remote root: check and hunt  (v1)
+# NFS2ROOT: Linux kernel NFS server pre-auth remote root: check, hunt, mitigate  (v1)
 # CVE-2026-99362
 # Published Nov. 20, 2026 with fixes; write-up by OpenSec on Nov. 25.
 # A heap overflow in the kernel NFS server (nfsd): an NFSv4.1 client shrinks its
@@ -35,6 +35,8 @@
 # Usage:
 #   linux-kernel-nfs2root-check.sh check     # read-only: kernel, nfsd, NFS versions, port 2049
 #   linux-kernel-nfs2root-check.sh hunt      # read-only: kernel log signs of attempts
+#   linux-kernel-nfs2root-check.sh mitigate [--dry-run] [--restart]   # turn off NFSv4.1 and 4.2 in nfs.conf
+#   linux-kernel-nfs2root-check.sh rollback [--dry-run] [--restart]   # turn them back on
 #   linux-kernel-nfs2root-check.sh version
 #   linux-kernel-nfs2root-check.sh --help
 #
@@ -47,9 +49,24 @@
 # features); or, if the machine does not share files, stop and disable
 # nfs-server. Each attempt leaves a kernel warning from nfsd4_check_resp_size.
 #
+# mitigate does the second of these: under [nfsd] in /etc/nfs.conf it sets
+# vers4.1=n and vers4.2=n between two marker comments, and comments out (with a
+# marker) any vers4.1 or vers4.2 line already there; with no [nfsd] section it
+# adds one inside the markers.
+# The file is copied to STATE_DIR first. NFSv3 and NFSv4.0 keep working;
+# clients that mount with vers=4.1 or 4.2 must move to 4.0 or 3, and pNFS stops.
+# The change takes effect when nfs-server restarts: --restart does it (NFSv4
+# clients lose their open state and locks and must recover them, so pick a
+# quiet moment) and then reads /proc/fs/nfsd/versions to confirm. rollback
+# removes the marked lines and restores the ones it commented out. On systems
+# without /etc/nfs.conf (older nfs-utils, which read /etc/sysconfig/nfs),
+# mitigate stops and names the setting to change instead (add
+# "-N 4.1 -N 4.2" to RPCNFSDARGS).
+#
 # Environment (mainly for tests): KERNEL_RELEASE, KERNEL_CHANGELOG, OS_RELEASE_FILE,
 # PROC_MODULES (/proc/modules), PROC_NFSD (/proc/fs/nfsd), PROC_NET_TCP
-# (/proc/net/tcp and tcp6), KERNEL_LOG_FILES, LIVEPATCH_DIR (/sys/kernel/livepatch).
+# (/proc/net/tcp and tcp6), KERNEL_LOG_FILES, LIVEPATCH_DIR (/sys/kernel/livepatch),
+# NFS_CONF (/etc/nfs.conf), STATE_DIR, PSF_LOCK_WAIT.
 #
 # Sources: OpenSec write-up (opensec.in/blog/nfs2root-cve-2026-99362); CVE record;
 # Red Hat CVE page, CVE data, and advisories (to Dec. 11, 2026); Debian
@@ -60,10 +77,12 @@
 # Help and documentation: https://privacysafe.app/docs/security-patches/system/linux-kernel/
 # =============================================================================
 set -uo pipefail
+NFS_CONF="${NFS_CONF:-/etc/nfs.conf}"
+STATE_DIR="${STATE_DIR:-/var/lib/psf-security-patches/linux-kernel-nfs2root}"
 SELF="$0"
 SCRIPT_NAME="linux-kernel-nfs2root-check.sh"
-SCRIPT_VERSION="1.1.1"
-SCRIPT_DATE="2026-12-12"
+SCRIPT_VERSION="1.2.0"
+SCRIPT_DATE="2026-12-20"
 CVE="CVE-2026-99362"
 KERNEL_RELEASE="${KERNEL_RELEASE:-$(uname -r 2>/dev/null)}"
 OS_RELEASE_FILE="${OS_RELEASE_FILE:-/etc/os-release}"
@@ -266,6 +285,12 @@ print_help() { awk 'f && /^# =+$/ {exit} f {sub(/^# ?/,""); print} /^# =+$/ {f=1
 ver_lt()  { [[ "$1" != "$2" ]] && [[ "$(printf '%s\n%s\n' "$1" "$2" | sort -V | head -n1)" == "$1" ]]; }
 # a log file or a gzipped one, read without running anything found on the host
 read_log() { case "$1" in *.gz) gzip -dc -- "$1" 2>/dev/null ;; *) cat -- "$1" 2>/dev/null ;; esac; }
+is_root() { [[ "${EUID:-$(id -u)}" -eq 0 ]]; }
+SELF_CMD="$(printf '%q ' "$0" "$@")"; SELF_CMD="${SELF_CMD% }"
+need_root() {
+    is_root && return 0
+    if have sudo; then die "${1}: run it as root, for example: sudo ${SELF_CMD}"; else die "${1}: run it as root"; fi
+}
 
 # the upstream release a kernel string carries: 6.12.117 from 6.12.117-1-amd64 or 6.12.0-211.78.1.el10_2
 upstream_of() { echo "$1" | sed -E 's/^([0-9]+\.[0-9]+(\.[0-9]+)?).*/\1/'; }
@@ -370,7 +395,7 @@ cmd_check() {
     if [[ -n "$l" ]]; then caution "port 2049 listens on an address other than loopback (allow only trusted hosts in the firewall)"; exposed=$((exposed+1)); else ok "nothing listens on port 2049 beyond loopback"; fi
     echo; echo "===== Verdict ====="
     if [[ $issues -eq 1 && $exposed -eq 3 ]]; then
-        bad "$CVE: exposed. Update the kernel and reboot; until then firewall TCP 2049 to trusted hosts, or turn off NFSv4.1 and 4.2"
+        bad "$CVE: exposed. Update the kernel and reboot; until then firewall TCP 2049 to trusted hosts, or turn off NFSv4.1 and 4.2 ($SCRIPT_NAME mitigate --dry-run, then mitigate --restart)"
         rc=1
     elif [[ $issues -eq 1 ]]; then
         caution "$CVE: this kernel needs the update, though this host does not serve NFSv4.1 or later to the network now. Update at the next reboot window"
@@ -396,6 +421,98 @@ cmd_hunt() {
     ok "no signs in the kernel logs read (the attack is valid NFS, so the network shows no signature)"; return 0
 }
 
+
+# ---------- mitigate and rollback ----------
+NFS_BEGIN="# >>> psf-nfs2root (linux-kernel-nfs2root-check.sh mitigate; rollback removes this block)"
+NFS_END="# <<< psf-nfs2root"
+NFS_CMT="#psf-nfs2root: "      # starts every line mitigate commented out
+read -r -d '' NFS_AWK <<'AWKEOF'
+# adds vers4.1=n and vers4.2=n, between marker comments, right under [nfsd]; comments out the
+# vers4.1 and vers4.2 lines already there
+function add() { print b; print "vers4.1=n"; print "vers4.2=n"; print e; done = 1 }
+/^[[:space:]]*\[/ { in_nfsd = ($0 ~ /^[[:space:]]*\[[[:space:]]*nfsd[[:space:]]*\]/); print; if (in_nfsd && !done) add(); next }
+in_nfsd && $0 ~ /^[[:space:]]*vers4\.[12][[:space:]]*=/ { print c $0; next }
+{ print }
+END { if (!done) { print b; print "[nfsd]"; print "vers4.1=n"; print "vers4.2=n"; print e } }
+AWKEOF
+nfs_marked() { grep -qxF "$NFS_BEGIN" "$NFS_CONF" 2>/dev/null; }
+nfs_unit() { local u; for u in nfs-server nfs-kernel-server; do systemctl list-unit-files "${u}.service" 2>/dev/null | grep -q "^${u}\.service" && { echo "$u"; return 0; }; done; return 1; }
+nfs_restart() {   # dry -> restarts the NFS server and shows what the kernel serves now
+    local u
+    have systemctl || { caution "no systemctl: restart the NFS server yourself"; return 1; }
+    u="$(nfs_unit)" || { caution "no nfs-server or nfs-kernel-server unit found: restart the NFS server yourself"; return 1; }
+    if [[ "$1" -eq 1 ]]; then echo "  would run: systemctl restart $u"; return 0; fi
+    systemctl restart "$u" || { bad "systemctl restart $u failed: look at journalctl -u $u"; return 1; }
+    ok "restarted $u"
+    [[ -r "$PROC_NFSD/versions" ]] && inf "the kernel now serves: $(tr '\n' ' ' < "$PROC_NFSD/versions")"
+    return 0
+}
+cmd_mitigate() {
+    local dry=0 restart=0 tmp stamp
+    while [[ $# -gt 0 ]]; do
+        case "$1" in --dry-run) dry=1 ;; --restart) restart=1 ;; *) die "Unknown mitigate option: $1 (--dry-run --restart)" ;; esac
+        shift
+    done
+    [[ $dry -eq 1 ]] || need_root "mitigate changes the host"
+    step "Turn off NFSv4.1 and 4.2 in $NFS_CONF"
+    if [[ ! -f "$NFS_CONF" ]]; then
+        if [[ -f /etc/sysconfig/nfs ]]; then
+            caution "no $NFS_CONF: this nfs-utils reads /etc/sysconfig/nfs. Add -N 4.1 -N 4.2 to RPCNFSDARGS there, then restart nfs-server"; return 1
+        fi
+        nfsd_loaded || { ok "no NFS server here: nothing to turn off"; return 0; }
+        inf "no $NFS_CONF yet: it will be created with an [nfsd] section"
+    fi
+    if nfs_marked; then ok "$NFS_CONF already has the setting from this tool"
+    else
+        tmp="$(mktemp)" || die "cannot make a temporary file"
+        { [[ -f "$NFS_CONF" ]] && cat -- "$NFS_CONF"; } | awk -v b="$NFS_BEGIN" -v e="$NFS_END" -v c="$NFS_CMT" "$NFS_AWK" >"$tmp"
+        if [[ $dry -eq 1 ]]; then
+            echo "  would change $NFS_CONF:"; diff -u "${NFS_CONF}" "$tmp" 2>/dev/null | sed -n '3,$p' | sed 's/^/      /'
+            [[ -f "$NFS_CONF" ]] || sed 's/^/      + /' "$tmp"
+            rm -f "$tmp"
+        else
+            mkdir -p "$STATE_DIR" && chmod 700 "$STATE_DIR" || die "cannot create $STATE_DIR"
+            stamp="$(date -u +%Y%m%dT%H%M%SZ)"
+            if [[ -f "$NFS_CONF" ]]; then cp -p -- "$NFS_CONF" "$STATE_DIR/nfs.conf.$stamp" || die "cannot copy $NFS_CONF"; else : >"$STATE_DIR/nfs.conf.created"; fi
+            cat "$tmp" >"$NFS_CONF" || die "cannot write $NFS_CONF"; rm -f "$tmp"
+            chmod 644 "$NFS_CONF"
+            ok "set vers4.1=n and vers4.2=n under [nfsd] (copy: $STATE_DIR)"
+        fi
+    fi
+    echo; echo "===== Verdict ====="
+    if [[ $restart -eq 1 ]]; then
+        nfs_restart "$dry" || return 1
+        [[ $dry -eq 1 ]] && { echo "[i] Dry run: nothing was changed."; return 0; }
+        if v41_enabled; then bad "the kernel still serves NFSv4.1 or 4.2 after the restart: look at $NFS_CONF (another [nfsd] section or a file in /etc/nfs.conf.d may win)"; return 1; fi
+        ok "NFSv4.1 and 4.2 are off. Undo with: $SCRIPT_NAME rollback --restart. Update the kernel and reboot: that is the fix"
+        return 0
+    fi
+    [[ $dry -eq 1 ]] && { echo "[i] Dry run: nothing was changed."; return 0; }
+    caution "not in effect until the NFS server restarts (NFSv4 clients then recover their state): run again with --restart, or restart nfs-server yourself"
+    return 1
+}
+cmd_rollback() {
+    local dry=0 restart=0 tmp
+    while [[ $# -gt 0 ]]; do
+        case "$1" in --dry-run) dry=1 ;; --restart) restart=1 ;; *) die "Unknown rollback option: $1 (--dry-run --restart)" ;; esac
+        shift
+    done
+    step "Turn NFSv4.1 and 4.2 back on"
+    nfs_marked || { ok "$NFS_CONF has nothing from this tool"; return 0; }
+    [[ $dry -eq 1 ]] || need_root "rollback changes the host"
+    tmp="$(mktemp)" || die "cannot make a temporary file"
+    awk -v b="$NFS_BEGIN" -v e="$NFS_END" '$0==b {s=1; next} s { if ($0==e) s=0; next } { print }' "$NFS_CONF" | sed "s/^${NFS_CMT}//" >"$tmp"
+    if [[ $dry -eq 1 ]]; then echo "  would change $NFS_CONF:"; diff -u "$NFS_CONF" "$tmp" | sed -n '3,$p' | sed 's/^/      /'; rm -f "$tmp"
+    else
+        mkdir -p "$STATE_DIR" && cp -p -- "$NFS_CONF" "$STATE_DIR/nfs.conf.before-rollback.$(date -u +%Y%m%dT%H%M%SZ)"
+        if [[ -f "$STATE_DIR/nfs.conf.created" ]] && ! grep -qvE '^[[:space:]]*$' "$tmp"; then rm -f -- "$NFS_CONF" "$STATE_DIR/nfs.conf.created"; ok "removed $NFS_CONF, which mitigate had created"
+        else cat "$tmp" >"$NFS_CONF"; ok "removed the marked lines and restored the commented ones in $NFS_CONF"; fi
+        rm -f "$tmp"
+    fi
+    if [[ $restart -eq 1 ]]; then nfs_restart "$dry"; else [[ $dry -eq 1 ]] || caution "restart the NFS server (or use --restart) for it to take effect"; fi
+    return 0
+}
+
 main() {
     local CMD="${1:-check}"; [[ $# -gt 0 ]] && shift
     case "$CMD" in -V|--version|version) echo "${SCRIPT_NAME} ${SCRIPT_VERSION} (${SCRIPT_DATE})"; exit 0 ;; esac
@@ -405,8 +522,32 @@ main() {
     case "$CMD" in
         check) cmd_check "$@" ;;
         hunt) cmd_hunt "$@" ;;
-        *) die "Unknown command: ${CMD} (check|hunt|version)" ;;
+        mitigate) cmd_mitigate "$@" ;;
+        rollback) cmd_rollback "$@" ;;
+        *) die "Unknown command: ${CMD} (check|hunt|mitigate|rollback|version)" ;;
     esac
 }
+lock_for_change() {
+    [[ -z "${PSF_LOCK_HELD:-}" ]] || return 0
+    local lk_cmds=" $1 " lk_arg lk_hit=0 lk_dir lk_rc; shift
+    for lk_arg in "$@"; do
+        case "$lk_arg" in --dry-run|-h|--help|help|-V|--version|version) return 0 ;; esac
+        [[ "$lk_cmds" == *" $lk_arg "* ]] && lk_hit=1
+    done
+    [[ $lk_hit -eq 1 ]] || return 0
+    psf_refuse_change "lock_for_change"
+    command -v flock >/dev/null 2>&1 || return 0
+    lk_dir="${STATE_DIR:-/var/lib/psf-security-patches/${SCRIPT_NAME%.sh}}"
+    { mkdir -p "$lk_dir" && [[ -w "$lk_dir" ]]; } 2>/dev/null || return 0
+    if [[ "${_PSF_FMT:-}" == jsonl ]]; then
+        { exec {lk_rc}>>"$lk_dir/.lock" && flock -w "${PSF_LOCK_WAIT:-30}" "$lk_rc"; } 2>/dev/null || die "another run of ${SCRIPT_NAME} that changes this host is still in progress (lock: $lk_dir/.lock)"
+        PSF_LOCK_HELD=1; return 0
+    fi
+    lk_rc=0; PSF_LOCK_HELD=1 flock -o -E 99 -w "${PSF_LOCK_WAIT:-30}" "$lk_dir/.lock" "${BASH:-bash}" "$0" "$@" || lk_rc=$?
+    [[ $lk_rc -eq 99 ]] && die "another run of ${SCRIPT_NAME} that changes this host is still in progress after ${PSF_LOCK_WAIT:-30} seconds (lock: $lk_dir/.lock)"
+    exit "$lk_rc"
+}
+lock_for_change "mitigate rollback" "$@"
+
 main "$@"; exit
 # Assisted-by: Claude Opus 5.5

@@ -1,4 +1,4 @@
-# Node.js: Brotli decoder guard (CVE-2026-111497)
+# Node.js: JSON.parse memory corruption (CVE-2026-143945) and Brotli decoder guard (CVE-2026-111497)
 
 Part of the [PrivacySafe Security Patches](../../README.md) collection.
 
@@ -172,6 +172,67 @@ A match tells you exactly where to look. Buggy native addons crash Node too, and
 | `GUARD_DST` | `/usr/local/lib/privacysafe/brotli-guard.cjs` | Where `guard` installs the guard |
 | `HUNT_SINCE` | `2026-10-14` | How far back `hunt` reads the journal |
 
+<a name="node-dec2026-check"></a>
+
+## Node.js JSON.parse memory corruption (CVE-2026-143945)
+
+**Script:** [`runtimes/node/node-dec2026-check.sh`](node-dec2026-check.sh), with [`json-guard.cjs`](json-guard.cjs)
+
+When `JSON.parse()` rejects certain deeply nested, malformed documents, the parser in V8 14.6, which Node.js 26 bundles, leaves memory corrupted. The call throws its `SyntaxError` as it should, and catching it does not help: the process goes on with corrupted memory. Anyone who can send JSON to a Node.js 26 application can crash it, and the Node.js security team reproduced code execution against an official 26.15.0 binary running a minimal HTTP application that echoed the parsed JSON back. That exploit needed the exact binary and a direct connection; with nginx in front it did not work, though the process could still be crashed. A crash demonstration is public. No attacks were reported, and it was not on CISA's KEV list as of Dec. 18, 2026.
+
+| | |
+|---|---|
+| Affected | Node.js 26.0.0 to 26.15.0, and 27 alpha builds up to 27.0.0-alpha.0.3.0 |
+| Not affected | Node.js 22 and 24, which ship an older V8 |
+| Fixed | 26.15.1 (Dec. 17, 2026) and 27.0.0-alpha.0.4.0. Upgrading is the only fix; restart every Node.js process and rebuild container images |
+| Red Hat | `nodejs26` 26.15.1 (RHSA-2026:118747) |
+
+`check` finds every Node runtime on the host (PATH, nvm, n, fnm, Volta, asdf, mise, `/opt`), every running Node process, and container images that declare `NODE_VERSION`, and judges each, accepting a distribution package whose changelog names the CVE. `scan` finds applications that parse JSON request bodies (Express, body-parser, Fastify, Koa, Hapi, NestJS, Next.js, Hono, tRPC), which is how the flaw is reached from the network, and `.nvmrc`, `.node-version`, `.tool-versions`, and Dockerfiles that name an affected Node 26. `hunt` reads the journal and logs since Dec. 1 for Node crashes, V8 fatal errors, and JSON parser frames.
+
+`guard --unit NAME` loads `json-guard.cjs` into a systemd unit through a drop-in that adds `--require` to `NODE_OPTIONS`, after a self-test on the unit's own runtime, and rolls back if the unit does not come up. The guard replaces `JSON.parse` with a function that walks the text once and refuses any document nested deeper than 256 arrays and objects (`JSON_GUARD_MAX_DEPTH`) before V8 sees it; everything else goes to the real parser unchanged. Express, body-parser, Fastify, and Koa call the global `JSON.parse`, so they are covered. It is a reduction, not a fix: the exact trigger was not published, and Node's own internals that saved `JSON.parse` at startup are not covered. Until you can upgrade, also put a reverse proxy in front of every Node.js 26 service and cap request body sizes there; some CDN firewalls added a managed rule for this CVE.
+
+### Quick start
+
+1. Download the script. The repository is mirrored on GitHub and Codeberg; pick a base URL.
+
+   ```bash
+   # BASE from GitHub:   https://raw.githubusercontent.com/PrivacySafe/security-patches/refs/heads/main
+   # BASE from Codeberg: https://codeberg.org/PrivacySafe/security-patches/raw/branch/main
+   # curl -fLO "$BASE/runtimes/node/node-dec2026-check.sh"
+   curl -fLO https://raw.githubusercontent.com/PrivacySafe/security-patches/refs/heads/main/runtimes/node/node-dec2026-check.sh
+   ```
+
+2. Read it before running it, then make it executable.
+
+   ```bash
+   less node-dec2026-check.sh
+   chmod +x node-dec2026-check.sh
+   ```
+
+3. Check this host (as root, so it can read everything it needs).
+
+   ```bash
+   sudo ./node-dec2026-check.sh check
+   ```
+
+### Commands
+
+| Command | What it does |
+|---|---|
+| `check` (default) | Read-only: every Node runtime, running process, and container image, and whether each is affected. Exit `0` nothing exposed, `1` an affected runtime in use, `2` something could not be read |
+| `scan` | Read-only: applications that parse JSON request bodies, and version files and Dockerfiles that pin an affected Node 26. Exit `0` none, `1` findings |
+| `guard --unit NAME` | **Changes the host (root, systemd).** Loads `json-guard.cjs` into the unit through a `NODE_OPTIONS` drop-in, restarts it, and rolls back if it does not come up. `--force` guards a runtime that is not affected, or one where the self-test failed |
+| `unguard --unit NAME` | **Changes the host (root, systemd).** Removes the drop-in and restarts the unit |
+| `status` | Guarded units, their runtime, and the documents the guard refused in the last 7 days |
+| `hunt` | Read-only: Node crashes, V8 fatal errors, and JSON parser frames in the journal and logs since `HUNT_SINCE` (default 2026-12-01) |
+| `version` | Prints the script version |
+
+### How to read the result
+
+Every command also takes `--output jsonl` for a machine-readable record of each finding and a final verdict, and `PSF_READ_ONLY=1` refuses every command that changes the host.
+
+Sources: [Node.js: 26.15.1 fixes a critical vulnerability in JSON.parse](https://nodejs.org/en/blog/vulnerability/december-2026-json-parse-vulnerability) (Dec. 17, 2026); [tldrcve: Node.js JSON](https://tldrcve.com/node-json-parse/); [CubePath CDN WAF rule](https://cubepath.com/changelog/cdn-waf-nodejs-cve-2026-143945) (Dec. 21); [RHSA-2026:118747](https://access.redhat.com/errata/RHSA-2026:118747).
+
 ## Before you run it
 
 - This is not a patch. Upgrade to Node.js 22.23.4, 24.22.1 or 26.12.1, restart, then run `unguard`. Node 25 and older will never be fixed; move to a supported line.
@@ -190,7 +251,7 @@ A match tells you exactly where to look. Buggy native addons crash Node too, and
 <!-- rhsa:begin (generated by packaging/rhsa/rhsa.py from Red Hat's advisory list: edit placement.json or the data, not this block) -->
 ## Red Hat advisories
 
-Red Hat's advisory list (security advisories released 2025-12-01 to 2026-12-12) names the CVEs below. A Red Hat build is judged by its RPM release, not by the upstream version number, because Red Hat backports fixes: the advisory names the release that fixes it. A CVE with no advisory in the list has none for that period, which is not the same as not affected. The current state is on [Red Hat's CVE database](https://access.redhat.com/security/security-updates/#/cve).
+Red Hat's advisory list (security advisories released 2025-12-01 to 2026-12-24) names the CVEs below. A Red Hat build is judged by its RPM release, not by the upstream version number, because Red Hat backports fixes: the advisory names the release that fixes it. A CVE with no advisory in the list has none for that period, which is not the same as not affected. The current state is on [Red Hat's CVE database](https://access.redhat.com/security/security-updates/#/cve).
 
 | Advisory | Released | Severity | Package and stream | CVEs on this page |
 |---|---|---|---|---|
@@ -209,8 +270,13 @@ Red Hat's advisory list (security advisories released 2025-12-01 to 2026-12-12) 
 | [RHSA-2026:102180](https://access.redhat.com/errata/RHSA-2026:102180) | 2026-11-23 | Important | `nodejs22-22.23.4-2.el10_0` (RHEL 10.0) | CVE-2026-105482, CVE-2026-106069 |
 | [RHSA-2026:106937](https://access.redhat.com/errata/RHSA-2026:106937) | 2026-12-02 | Important | `nodejs26-26.14.0-0.1.hum1` (Hummingbird) | CVE-2026-106069 |
 | [RHSA-2026:107175](https://access.redhat.com/errata/RHSA-2026:107175) | 2026-12-02 | Important | `nodejs24-24.23.0-0.2.hum1` (Hummingbird) | CVE-2026-105482, CVE-2026-106069 |
+| [RHSA-2026:115437](https://access.redhat.com/errata/RHSA-2026:115437) | 2026-12-15 | Important | `nodejs-22.23.5-1.module+el9.6.0+25530+47f8f20a` (RHEL 9.6); `nodejs-nodemon-3.1.14-3.module+el9.6.0+25530+47f8f20a` (RHEL 9.6); `nodejs-packaging-2021.06-4.module+el9.6.0+23473+45664c2d` (RHEL 9.6) | CVE-2026-105482, CVE-2026-106069 |
+| [RHSA-2026:118747](https://access.redhat.com/errata/RHSA-2026:118747) | 2026-12-18 | Important | `nodejs26-26.15.1-0.1.hum1` (Hummingbird) | CVE-2026-143945 |
+| [RHSA-2026:120563](https://access.redhat.com/errata/RHSA-2026:120563) | 2026-12-21 | Important | `nodejs26-26.15.1-1.el10_3` (RHEL 10.3) | CVE-2026-143945 |
+| [RHSA-2026:121964](https://access.redhat.com/errata/RHSA-2026:121964) | 2026-12-22 | Important | `nodejs-26.15.1-2.module+el8.10.0+25664+febabb00` (RHEL 8.10); `nodejs-nodemon-3.1.14-1.module+el8.10.0+25284+1af1431f` (RHEL 8.10); `nodejs-packaging-2021.06-6.module+el8.10.0+24938+e5420dc3` (RHEL 8.10) | CVE-2026-143945 |
+| [RHSA-2026:121963](https://access.redhat.com/errata/RHSA-2026:121963) | 2026-12-23 | Important | `nodejs-26.15.1-2.module+el9.9.0+25661+8685f9e9` (RHEL 9.9); `nodejs-nodemon-3.1.14-2.module+el9.9.0+25283+460aabd3` (RHEL 9.9); `nodejs-packaging-2021.06-6.module+el9.9.0+24923+ac50c00f` (RHEL 9.9) | CVE-2026-143945 |
 
-[CVE-2026-111497](https://access.redhat.com/security/cve/CVE-2026-111497): 108 advisories, listed in the [Red Hat advisories section of the Brotli README](../../system/brotli/README.md#red-hat-advisories).
+[CVE-2026-111497](https://access.redhat.com/security/cve/CVE-2026-111497): 109 advisories, listed in the [Red Hat advisories section of the Brotli README](../../system/brotli/README.md#red-hat-advisories).
 
 <!-- rhsa:end -->
 

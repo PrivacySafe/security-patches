@@ -10,6 +10,8 @@ Part of the [PrivacySafe Security Patches](../../README.md) collection.
 
 Agentic attack frameworks hand an intrusion to a team of AI agents: a planner decides what to try next, worker agents run nmap, curl, sqlmap, Metasploit and the rest, and every result feeds the next step. They were published for authorized testing. Since August 2026, state-aligned and criminal groups have used them against cloud accounts, identity providers, web applications, and internal networks. There is no CVE and nothing to patch: they use weaknesses that are already there, at machine speed.
 
+Taking a framework offline does not take it out of circulation. ARTEX's developer, known as Autumn-27, removed the original repository from GitHub in October 2026, after more than 12,000 copies and forks had been made; translations, rebranded builds, and a commercial version, ARTEX PRO, still circulate. CrowdStrike responded to 457 AI-assisted attacks in November 2026, up from five in July.
+
 <a name="artex"></a>
 
 | Framework | Overview | Seen in attacks |
@@ -89,7 +91,7 @@ The tool reads files under `SEARCH_ROOTS`, `WEB_ROOTS`, and home folders as root
 
 [`indicators.tsv`](indicators.tsv) has one indicator per line: framework, type, confidence, value, source, and date reported. Most rows come from ThreatDefence's [agentic-attack-detections](https://github.com/ThreatDefence/agentic-attack-detections) indicator list, which is under the MIT license; the file keeps that copyright and license notice in its header, as the license requires. The rest come from Wiz's table of addresses used with stolen credentials and from a public survey of exposed consoles. The script that reads it is CC0 and was written for this collection; none of that project's rules or code are used. To add an indicator, add a line in the same format.
 
-Sources: the FBI's [FLASH-20261113-001](https://www.ic3.gov/) on ARTEX; Google Threat Intelligence Group, *ARTEX and Friends: Enter Agentic Offensive Frameworks*, and the *GTIG AI Threat Tracker*; Wiz, *Agentic Attacks in the Wild*; ThreatDefence's [ARTEX advisory](https://threatdefence.com/article/artex-agentic-attack-framework-detection-hunting) and [indicator list](https://github.com/ThreatDefence/agentic-attack-detections); and the public surveys of exposed ARTEX, CAIRN and PentAGI consoles. Status current on Nov. 23, 2026.
+Sources: the FBI's [FLASH-20261113-001](https://www.ic3.gov/) on ARTEX; Google Threat Intelligence Group, *ARTEX and Friends: Enter Agentic Offensive Frameworks*, and the *GTIG AI Threat Tracker*; Wiz, *Agentic Attacks in the Wild*; ThreatDefence's [ARTEX advisory](https://threatdefence.com/article/artex-agentic-attack-framework-detection-hunting) and [indicator list](https://github.com/ThreatDefence/agentic-attack-detections); and the public surveys of exposed ARTEX, CAIRN and PentAGI consoles; Robert McMillan and Alexander Saeedy, *He Built an AI Tool to Fix Networks. Hackers Turned It Into a Weapon.*, The Wall Street Journal, Dec. 20, 2026; Field Effect, [ARTEX and AI-powered hacking: Hype vs. Reality](https://fieldeffect.com/blog/artex-and-ai-powered-hacking). Status current on Dec. 20, 2026.
 
 ## Output for automation
 

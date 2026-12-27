@@ -41,6 +41,30 @@ A `KexAlgorithms` line near the top of `~/.ssh/config`, outside any `Host` block
 
 Some tutorials, such as [IBM Developer's quantum-safe SSH tutorial](https://developer.ibm.com/tutorials/set-up-a-quantum-safe-ssh-connection/), use [OQS-OpenSSH](https://github.com/open-quantum-safe/openssh), the Open Quantum Safe project's research fork of OpenSSH, with names like `ecdh-nistp384-kyber-768-sha384` and `ssh-ecdsa-nistp384-dilithium3`. Those are draft versions of the schemes NIST later standardized as ML-KEM and ML-DSA, not the standards themselves; the fork's pure ML-KEM names (such as `mlkem768-sha256`) and names ending in `@openquantumsafe.org` are not in standard OpenSSH either. The project calls the fork experimental and says not to rely on it to protect sensitive data. Standard OpenSSH does not know the names and rejects the whole configuration file, so no SSH connection works. `ssh-pq-kex-check.sh` and `pq-readiness.sh` both flag them; use `mlkem768x25519-sha256` (OpenSSH 10), or `mlkem1024nistp384-sha384` where OpenSSH has it.
 
+### Quick start
+
+1. Download the script. The repository is mirrored on GitHub and Codeberg; pick a base URL.
+
+   ```bash
+   # BASE from GitHub:   https://raw.githubusercontent.com/PrivacySafe/security-patches/refs/heads/main
+   # BASE from Codeberg: https://codeberg.org/PrivacySafe/security-patches/raw/branch/main
+   # curl -fLO "$BASE/system/openssh/ssh-pq-kex-check.sh"
+   curl -fLO https://raw.githubusercontent.com/PrivacySafe/security-patches/refs/heads/main/system/openssh/ssh-pq-kex-check.sh
+   ```
+
+2. Read it before running it, then make it executable.
+
+   ```bash
+   less ssh-pq-kex-check.sh
+   chmod +x ssh-pq-kex-check.sh
+   ```
+
+3. Check this host.
+
+   ```bash
+   ./ssh-pq-kex-check.sh check
+   ```
+
 ### Commands
 
 ```bash
@@ -53,6 +77,12 @@ sudo ./ssh-pq-kex-check.sh check      # also what this host's sshd accepts
 ```
 
 Run `check`, `apply`, and `rollback` as each user whose SSH you want to check: as root they check and change root's own `~/.ssh/config`, and `check` adds sshd. `psf-run` runs `check` nightly as root. Exit codes for `check` and `test`: `0` post-quantum first, `1` configuration changes recommended, `2` could not check. `--output jsonl` needs bash 4 or later (on macOS, `brew install bash`).
+
+### How to read the result
+
+Exit codes: check and test: 0 post-quantum first, 1 configuration changes recommended, 2 could not check. apply and rollback: 0 done, 2 failed (the file is put back as it was).
+
+Every command also takes `--output jsonl` for a machine-readable record of each finding and a final verdict, and `PSF_READ_ONLY=1` refuses every command that changes the host.
 
 Sources: [OpenSSH 9.0 release notes](https://www.openssh.com/txt/release-9.0); [OpenSSH 10.0 release notes](https://www.openssh.com/txt/release-10.0); [Sudolabs: your Mac is quietly turning off post-quantum SSH (Dec. 3, 2026)](https://sudolabs.nz/blog/macos-ssh-post-quantum-key-exchange-fix); [OpenSSH post-quantum](https://www.openssh.com/pq.html); [Open Quantum Safe: OQS-OpenSSH](https://github.com/open-quantum-safe/openssh); [IBM Developer: set up a quantum-safe SSH connection](https://developer.ibm.com/tutorials/set-up-a-quantum-safe-ssh-connection/); [Red Hat: post-quantum SSH in RHEL 10.2](https://www.redhat.com/en/blog/advancing-post-quantum-capabilities-ssh-red-hat-enterprise-linux).
 

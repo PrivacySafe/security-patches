@@ -3,6 +3,14 @@
 # psf-run: check
 # =============================================================================
 # Acronis Backup plugin for cPanel & WHM and Plesk: check  (v1)
+# CVE-2026-152070 and CVE-2026-152079 (CVSS 8.8 each): local privilege
+# escalation in the cPanel & WHM plugin, through improper authorization in its
+# system log collection (SEC-12765) and through OS command injection
+# (SEC-12778). Exploited in limited, targeted attacks; CISA added both to its
+# KEV list on Dec. 18, 2026 (federal deadline Jan. 1, 2027). Four more flaws
+# were fixed in the same build: CVE-2026-152072, CVE-2026-152074,
+# CVE-2026-152078 (8.8 each), and CVE-2026-152075 (6.5). The Plesk extension
+# is not named in this batch.
 # CVE-2026-87887 (CVSS 7.5): improper authorization lets attackers with no
 # login read sensitive information. Acronis says it has been exploited in
 # limited, targeted attacks on cPanel & WHM; CISA added it to its Known
@@ -13,9 +21,10 @@
 # against cPanel & WHM and in KEV since Sept. 16, 2026.
 #
 # Affected, on GNU/Linux:
-#   cPanel & WHM plugin: before 1.9.3.1031, and every 1.9.4 build so far
-#   (up to 1.9.4.1022). 1.9.3 HF4 (build 1031, Nov. 30) is fixed; 1.9.4
-#   has no fixed build yet, and Acronis says to go back to 1.9.3.
+#   cPanel & WHM plugin: before 1.9.3.1039, and every 1.9.4 build.
+#   1.9.3 HF5 (build 1039, Dec. 17) is fixed; 1.9.4 has no fixed build,
+#   and Acronis says to go back to 1.9.3.1039. (CVE-2026-87887 alone:
+#   before 1.9.3.1031, and 1.9.4 up to 1.9.4.1022.)
 #   Plesk extension: before 1.8.12-659.
 #   CVE-2026-87886 alone: cPanel before 1.9.3.1021, Plesk before 1.8.11-638.
 #
@@ -29,6 +38,8 @@
 # Usage:
 #   acronis-cpanel-plugin-check.sh check   # read-only: installed builds and the fix
 #   acronis-cpanel-plugin-check.sh hunt    # read-only: changed files, writable files, log summary
+#   acronis-cpanel-plugin-check.sh mitigate [--dry-run]   # take write access for every user away in the plugin folders (permission flaws only)
+#   acronis-cpanel-plugin-check.sh rollback [--dry-run]   # put every changed mode back
 #   acronis-cpanel-plugin-check.sh version
 #   acronis-cpanel-plugin-check.sh --help
 #
@@ -36,24 +47,28 @@
 # 2 could not check.
 #
 # The fix:
-#   cPanel & WHM on 1.9.3 or older: update to 1.9.3.1031 (needs Acronis Cyber
+#   cPanel & WHM on 1.9.3 or older: update to 1.9.3.1039 (needs Acronis Cyber
 #   Protect Cloud and the protection agent at C26.02):
 #     yum update acronis-backup-cpanel
 #     apt-get install --only-upgrade acronis-backup-cpanel
 #   cPanel & WHM on 1.9.4 (RPM-based servers; Acronis gives no command for
 #   Ubuntu), as root:
-#     rpm -Uvh --oldpackage 'https://dl.acronis.com/u/ci/cpanel/stable/rpm/acronis-backup-cpanel-1.9.3-1031.el7.x86_64.rpm'
+#     rpm -Uvh --oldpackage with the 1.9.3.1039 package named in Acronis's
+#     update notice UPD-2612-a721-d5bc
 #   Plesk: update the extension to 1.8.12-659 (Plesk 18.0.51 or later), from
 #   Extensions > Updates or with plesk bin extension -g and the package from
 #   download.acronis.com/plesk-extension/.
 # Updating does not undo an attack: in the Acronis console, look for changed
-# protection plans and unknown pre/post commands in Backup Options.
+# protection plans and unknown pre/post commands in Backup Options, and if a
+# compromise is suspected, delete the local API client and register new
+# credentials.
 #
 # Environment: RPM_BIN, DPKG_STATUS, DPKG_INFO, CPANEL_PLUGIN_DIR,
 # PLESK_MODULES, CPANEL_ACCESS_LOG; for tests CPANEL_PKG_VERSION
 # (VERSION-BUILD, as rpm prints it) and CPANEL_PKG_FORMAT (rpm or deb).
 #
-# Sources: Acronis SEC-12645 and SEC-10986; Acronis release notes for the
+# Sources: Acronis SEC-12765, SEC-12778, SEC-12645, and SEC-10986; Acronis
+# update notice UPD-2612-a721-d5bc; Canadian cyber security advisory AV26-1281; Acronis release notes for the
 # cPanel & WHM plugin and the Plesk extension; CISA KEV; the CVE record.
 #
 # If this software is helpful, consider a donation to our 501c3 nonprofit:
@@ -63,8 +78,8 @@
 set -uo pipefail
 SELF="$0"
 SCRIPT_NAME="acronis-cpanel-plugin-check.sh"
-SCRIPT_VERSION="1.0.1"
-SCRIPT_DATE="2026-12-12"
+SCRIPT_VERSION="1.1.0"
+SCRIPT_DATE="2026-12-20"
 RPM_BIN="${RPM_BIN:-/usr/bin/rpm}"
 DPKG_STATUS="${DPKG_STATUS:-/var/lib/dpkg/status}"
 DPKG_INFO="${DPKG_INFO:-/var/lib/dpkg/info}"
@@ -72,7 +87,7 @@ CPANEL_PLUGIN_DIR="${CPANEL_PLUGIN_DIR:-/usr/local/cpanel/base/3rdparty/acronisb
 PLESK_MODULES="${PLESK_MODULES:-/usr/local/psa/admin/plib/modules}"
 CPANEL_ACCESS_LOG="${CPANEL_ACCESS_LOG:-/usr/local/cpanel/logs/access_log}"
 PKG="acronis-backup-cpanel"
-DOWNGRADE_CMD="rpm -Uvh --oldpackage 'https://dl.acronis.com/u/ci/cpanel/stable/rpm/acronis-backup-cpanel-1.9.3-1031.el7.x86_64.rpm'"
+DOWNGRADE_CMD="rpm -Uvh --oldpackage"
 # ---------- common helpers (the same block is used in every check script) ----
 RED='\033[0;31m'; GREEN='\033[0;32m'; YELLOW='\033[1;33m'; CYAN='\033[0;36m'; NC='\033[0m'
 [[ -t 1 ]] || { RED=''; GREEN=''; YELLOW=''; CYAN=''; NC=''; }
@@ -305,25 +320,31 @@ update_cmd() { case "$PKG_FORMAT" in deb) echo "apt-get update && apt-get instal
 
 judge_cpanel() {   # version build
     local v="$1" b="$2"
-    if [[ "$b" == "?" ]]; then caution "cPanel & WHM plugin $v: could not read the build number; compare it with 1.9.3.1031 in WHM"; return 1; fi
+    if [[ "$b" == "?" ]]; then caution "cPanel & WHM plugin $v: could not read the build number; compare it with 1.9.3.1039 in WHM"; return 1; fi
     if ver_lt "$v" 1.9.3 || { [[ "$v" == 1.9.3 ]] && (( b < 1021 )); }; then
-        bad "cPanel & WHM plugin $v.$b is affected by CVE-2026-87887 (no login, read sensitive information) and CVE-2026-87886 (local privilege escalation); both are exploited and in CISA KEV"
-        inf "update to 1.9.3.1031 (1.9.3 HF4; needs Cyber Protect Cloud and the agent at C26.02): $(update_cmd)"
+        bad "cPanel & WHM plugin $v.$b is affected by CVE-2026-152070 and CVE-2026-152079 (local privilege escalation, exploited, in CISA KEV since Dec. 18, 2026), CVE-2026-87887 (no login, read sensitive information), and CVE-2026-87886 (local privilege escalation); all four are exploited"
+        inf "update to 1.9.3.1039 (1.9.3 HF5): $(update_cmd)"
         return 1
     fi
     if [[ "$v" == 1.9.3 ]] && (( b < 1031 )); then
-        bad "cPanel & WHM plugin $v.$b is affected by CVE-2026-87887: attackers with no login can read sensitive information; exploited, in CISA KEV (federal deadline Dec. 17, 2026)"
-        inf "update to 1.9.3.1031 (1.9.3 HF4): $(update_cmd)"
+        bad "cPanel & WHM plugin $v.$b is affected by CVE-2026-152070 and CVE-2026-152079 (local privilege escalation) and CVE-2026-87887 (no login, read sensitive information); all exploited, in CISA KEV"
+        inf "update to 1.9.3.1039 (1.9.3 HF5): $(update_cmd)"
         return 1
     fi
-    if [[ "$v" == 1.9.3 ]]; then ok "cPanel & WHM plugin $v.$b has the fixes for CVE-2026-87887 and CVE-2026-87886"; return 0; fi
-    if [[ "$v" == 1.9.4 ]] && (( b <= 1022 )); then
-        bad "cPanel & WHM plugin $v.$b is affected by CVE-2026-87887 and Acronis has no fixed 1.9.4 build yet: go back to 1.9.3.1031"
-        if [[ "$PKG_FORMAT" == deb ]]; then inf "Acronis gives a downgrade command only for RPM-based servers; on Ubuntu, ask Acronis support for the 1.9.3.1031 package"
-        else inf "as root: $DOWNGRADE_CMD"; fi
+    if [[ "$v" == 1.9.3 ]] && (( b < 1039 )); then
+        bad "cPanel & WHM plugin $v.$b is affected by CVE-2026-152070 and CVE-2026-152079: a local user can become root; exploited, in CISA KEV since Dec. 18, 2026 (federal deadline Jan. 1, 2027), with four more flaws fixed in the same build"
+        inf "update to 1.9.3.1039 (1.9.3 HF5): $(update_cmd)"
         return 1
     fi
-    caution "cPanel & WHM plugin $v.$b is newer than the builds Acronis listed on Dec. 3: check SEC-12645 lists it as fixed for CVE-2026-87887"
+    if [[ "$v" == 1.9.3 ]]; then ok "cPanel & WHM plugin $v.$b has the fixes for CVE-2026-152070, CVE-2026-152079, the four others fixed with them, CVE-2026-87887, and CVE-2026-87886"; return 0; fi
+    if [[ "$v" == 1.9.4 ]]; then
+        local also=""; (( b <= 1022 )) && also=", and CVE-2026-87887"
+        bad "cPanel & WHM plugin $v.$b is affected by CVE-2026-152070 and CVE-2026-152079${also}, and Acronis has no fixed 1.9.4 build: go back to 1.9.3.1039"
+        if [[ "$PKG_FORMAT" == deb ]]; then inf "Acronis gives a downgrade command only for RPM-based servers; on Ubuntu, ask Acronis support for the 1.9.3.1039 package"
+        else inf "as root: $DOWNGRADE_CMD, with the 1.9.3.1039 package named in Acronis's update notice UPD-2612-a721-d5bc"; fi
+        return 1
+    fi
+    caution "cPanel & WHM plugin $v.$b is newer than the builds Acronis listed on Dec. 17: check that SEC-12765 and SEC-12778 list it as fixed"
     return 1
 }
 judge_plesk() {   # version build
@@ -345,7 +366,7 @@ cmd_check() {
     if cpanel_pkg_version; then
         found=1; judge_cpanel ${CV} || rc=1
     elif [[ -d "$CPANEL_PLUGIN_DIR" ]]; then
-        found=1; caution "$CPANEL_PLUGIN_DIR exists but no $PKG package is installed: read the build in WHM > Plugins > Acronis Backup and compare it with 1.9.3.1031"; rc=1
+        found=1; caution "$CPANEL_PLUGIN_DIR exists but no $PKG package is installed: read the build in WHM > Plugins > Acronis Backup and compare it with 1.9.3.1039"; rc=1
     else inf "not installed (no $PKG package, no $CPANEL_PLUGIN_DIR)"; fi
     step "Plesk extension"
     if pm="$(plesk_meta)"; then
@@ -360,8 +381,8 @@ cmd_check() {
         inf "the attack needs no login and goes over the network; Acronis has not said which part of the plugin is reachable, so no firewall rule is known to block it"
     fi
     echo; echo "===== Verdict ====="
-    if [[ $rc -eq 1 ]]; then bad "Update the Acronis Backup plugin now (see above): CVE-2026-87887 is exploited and needs no login"
-    else ok "The installed Acronis Backup plugin has the fix for CVE-2026-87887"; fi
+    if [[ $rc -eq 1 ]]; then bad "Update the Acronis Backup plugin to 1.9.3.1039 now (see above): CVE-2026-152070 and CVE-2026-152079 are exploited, and CVE-2026-87887 needs no login. Until then: $SCRIPT_NAME mitigate (permissions only)"
+    else ok "The installed Acronis Backup plugin has the fixes for CVE-2026-152070, CVE-2026-152079, and CVE-2026-87887"; fi
     return $rc
 }
 
@@ -420,10 +441,64 @@ cmd_hunt() {
     else inf "$CPANEL_ACCESS_LOG not readable or not there (Plesk, or not root)"; fi
     step "In the Acronis console"
     inf "Acronis's own checks: protection plans changed without you, and unknown pre/post commands in Backup Options. A pre/post command runs with the backup; an unknown one means someone changed the setup"
+    inf "If a compromise is suspected, Acronis says to delete the local API client and register new credentials"
+    inf "The two December flaws make a local user root: also review accounts with shell access, new root-owned files in /tmp and the cPanel users' homes, and cron entries"
     echo; echo "===== Verdict ====="
     if [[ $rc -eq 1 ]]; then caution "Found something to look at (see above). Update the plugin first, then review"
     else ok "Nothing found on this host. Acronis has published no indicators, so also do the console checks above"; fi
     return $rc
+}
+
+# ---------- mitigate and rollback: permissions ------------------------------
+# A stopgap for the permission flaws (CVE-2026-87886, CVE-2026-152072): take
+# write access away from "other" on every file and folder in the plugin
+# folders. It does not fix the command injection, the log collection flaw, or
+# the symbolic link flaws: only 1.9.3.1039 does. Every mode changed is
+# recorded, and rollback puts each one back.
+STATE_DIR="${STATE_DIR:-/var/lib/psf-security-patches/acronis-cpanel}"
+is_root() { [[ "${EUID:-$(id -u)}" -eq 0 ]]; }
+SELF_CMD="$(printf '%q ' "$0" "$@")"; SELF_CMD="${SELF_CMD% }"
+need_root() {
+    is_root && return 0
+    if have sudo; then die "${1}: run it as root, for example: sudo ${SELF_CMD}"; else die "${1}: run it as root"; fi
+}
+plugin_dirs() { local d; [[ -d "$CPANEL_PLUGIN_DIR" ]] && echo "$CPANEL_PLUGIN_DIR"; for d in "$PLESK_MODULES"/*acronis*; do [[ -d "$d" ]] && echo "$d"; done; return 0; }
+cmd_mitigate() {
+    local dry=0 f m n=0 man
+    local -a dirs=()
+    while [[ $# -gt 0 ]]; do case "$1" in --dry-run) dry=1 ;; *) die "Unknown mitigate option: $1 (--dry-run)" ;; esac; shift; done
+    mapfile -t dirs < <(plugin_dirs)
+    [[ ${#dirs[@]} -gt 0 ]] || na_exit "no Acronis Backup plugin folders on this host"
+    [[ $dry -eq 1 ]] || need_root "mitigate changes the host"
+    [[ $dry -eq 1 ]] && step "Dry run: nothing will be changed"
+    step "Write access for every user, removed"
+    man="$STATE_DIR/modes.txt"
+    [[ $dry -eq 1 ]] || { mkdir -p "$STATE_DIR" && chmod 700 "$STATE_DIR"; } || die "cannot create $STATE_DIR"
+    while IFS= read -r -d '' f; do
+        m="$(stat -c '%a' -- "$f" 2>/dev/null)" || continue
+        if [[ $dry -eq 1 ]]; then inf "would run: chmod o-w $f (mode $m)"
+        else printf '%s\t%s\n' "$m" "$f" >>"$man" && chmod o-w -- "$f" && ok "chmod o-w $f (was $m)"; fi
+        n=$((n+1))
+    done < <(find "${dirs[@]}" \( \( -type f -perm -0002 \) -o \( -type d -perm -0002 \) \) -print0 2>/dev/null)
+    echo; echo "===== Verdict ====="
+    if [[ $n -eq 0 ]]; then ok "Nothing in the plugin folders is writable by every user: nothing to do"; return 0; fi
+    if [[ $dry -eq 1 ]]; then echo "[i] Dry run finished: $n mode(s) would change."; return 0; fi
+    ok "$n mode(s) changed; recorded in $man. Undo with: $SCRIPT_NAME rollback"
+    caution "This closes the permission flaws only. CVE-2026-152070 and CVE-2026-152079 need 1.9.3.1039: update now"
+    return 0
+}
+cmd_rollback() {
+    local dry=0 m f man="$STATE_DIR/modes.txt" left=0
+    while [[ $# -gt 0 ]]; do case "$1" in --dry-run) dry=1 ;; *) die "Unknown rollback option: $1 (--dry-run)" ;; esac; shift; done
+    [[ -s "$man" ]] || { echo "[i] Nothing to roll back (no $man)."; return 0; }
+    [[ $dry -eq 1 ]] || need_root "rollback changes the host"
+    while IFS=$'\t' read -r m f; do
+        [[ "$m" =~ ^[0-7]{3,4}$ && -e "$f" ]] || { caution "skipped: $f"; left=1; continue; }
+        if [[ $dry -eq 1 ]]; then inf "would run: chmod $m $f"; else chmod "$m" -- "$f" && ok "chmod $m $f"; fi
+    done <"$man"
+    [[ $dry -eq 1 ]] && { echo "[i] Dry run finished: nothing was changed."; return 0; }
+    [[ $left -eq 0 ]] && mv -f -- "$man" "$man.restored-$(date -u +%Y%m%dT%H%M%SZ)"
+    ok "Modes restored"; return 0
 }
 
 main() {
@@ -431,12 +506,36 @@ main() {
     case "$CMD" in -V|--version|version) echo "${SCRIPT_NAME} ${SCRIPT_VERSION} (${SCRIPT_DATE})"; exit 0 ;; esac
     case "$CMD" in -h|--help|help) print_help; exit 0 ;; esac
     echo "${SCRIPT_NAME} ${SCRIPT_VERSION} (${SCRIPT_DATE}) - ${CMD} on $(hostname 2>/dev/null || echo '?') at $(date -u +%FT%TZ)"
-    echo "Acronis Backup plugin for cPanel & WHM and Plesk: CVE-2026-87887, CVE-2026-87886"
+    echo "Acronis Backup plugin for cPanel & WHM and Plesk: CVE-2026-152070, CVE-2026-152079, CVE-2026-87887, CVE-2026-87886"
     case "$CMD" in
         check) cmd_check "$@" ;;
         hunt) cmd_hunt "$@" ;;
-        *) die "Unknown command: ${CMD} (check|hunt|version)" ;;
+        mitigate) cmd_mitigate "$@" ;;
+        rollback) cmd_rollback "$@" ;;
+        *) die "Unknown command: ${CMD} (check|hunt|mitigate|rollback|version)" ;;
     esac
 }
+lock_for_change() {
+    [[ -z "${PSF_LOCK_HELD:-}" ]] || return 0
+    local lk_cmds=" $1 " lk_arg lk_hit=0 lk_dir lk_rc; shift
+    for lk_arg in "$@"; do
+        case "$lk_arg" in --dry-run|-h|--help|help|-V|--version|version) return 0 ;; esac
+        [[ "$lk_cmds" == *" $lk_arg "* ]] && lk_hit=1
+    done
+    [[ $lk_hit -eq 1 ]] || return 0
+    psf_refuse_change "lock_for_change"
+    command -v flock >/dev/null 2>&1 || return 0
+    lk_dir="${STATE_DIR:-/var/lib/psf-security-patches/${SCRIPT_NAME%.sh}}"
+    { mkdir -p "$lk_dir" && [[ -w "$lk_dir" ]]; } 2>/dev/null || return 0
+    if [[ "${_PSF_FMT:-}" == jsonl ]]; then
+        { exec {lk_rc}>>"$lk_dir/.lock" && flock -w "${PSF_LOCK_WAIT:-30}" "$lk_rc"; } 2>/dev/null || die "another run of ${SCRIPT_NAME} that changes this host is still in progress (lock: $lk_dir/.lock)"
+        PSF_LOCK_HELD=1; return 0
+    fi
+    lk_rc=0; PSF_LOCK_HELD=1 flock -o -E 99 -w "${PSF_LOCK_WAIT:-30}" "$lk_dir/.lock" "${BASH:-bash}" "$0" "$@" || lk_rc=$?
+    [[ $lk_rc -eq 99 ]] && die "another run of ${SCRIPT_NAME} that changes this host is still in progress after ${PSF_LOCK_WAIT:-30} seconds (lock: $lk_dir/.lock)"
+    exit "$lk_rc"
+}
+lock_for_change "mitigate rollback" "$@"
+
 main "$@"; exit
 # Assisted-by: Claude Opus 5.5

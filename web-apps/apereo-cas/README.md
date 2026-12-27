@@ -34,6 +34,46 @@ Set `cas.version` in `gradle.properties` to 7.3.9 (or 8.0.5) and rebuild with `.
 
 Treat what it held as exposed, whether or not `hunt` finds anything: replace the SAML signing and encryption keys and the OAuth and OpenID Connect signing keys (and tell the services that trust them), re-enroll TOTP MFA, change the LDAP bind, database, Kerberos and service-account passwords and keys CAS could read, and the TLS key if it was on the server. If `hunt` finds signs of a break-in, keep the evidence, take CAS off the network, and rebuild it before doing so.
 
+`check` also reads CAS inside running docker and podman containers: an overlay's build files are copied, and for a deployment only the names of its jars are listed inside the container. `hunt` looks inside each CAS container for CrowdStrike's files, keys, and markers. `SCAN_CONTAINERS=0` skips containers.
+
+### Quick start
+
+1. Download the script. The repository is mirrored on GitHub and Codeberg; pick a base URL.
+
+   ```bash
+   # BASE from GitHub:   https://raw.githubusercontent.com/PrivacySafe/security-patches/refs/heads/main
+   # BASE from Codeberg: https://codeberg.org/PrivacySafe/security-patches/raw/branch/main
+   # curl -fLO "$BASE/web-apps/apereo-cas/apereo-cas-check.sh"
+   curl -fLO https://raw.githubusercontent.com/PrivacySafe/security-patches/refs/heads/main/web-apps/apereo-cas/apereo-cas-check.sh
+   ```
+
+2. Read it before running it, then make it executable.
+
+   ```bash
+   less apereo-cas-check.sh
+   chmod +x apereo-cas-check.sh
+   ```
+
+3. Check this host (as root, so it can read everything it needs).
+
+   ```bash
+   sudo ./apereo-cas-check.sh check
+   ```
+
+### Commands
+
+| Command | What it does |
+|---|---|
+| `check` | Read-only: CAS overlays and deployments, versions, provider modules |
+| `hunt` | Read-only: CrowdStrike's indicators, CAS's child processes |
+| `version` | Prints the script version |
+
+### How to read the result
+
+Exit codes: check: 0 nothing to do, 1 affected or something to update, 2 could not check. hunt: 0 nothing found, 1 something to look at, 2 could not check. No CAS found: not applicable, exit 0.
+
+Every command also takes `--output jsonl` for a machine-readable record of each finding and a final verdict, and `PSF_READ_ONLY=1` refuses every command that changes the host.
+
 ### Sources
 
 - Apereo CAS: [vulnerability disclosures](https://apereo.github.io/) of Sept. 8 and Dec. 4, 2026, and its maintenance policy

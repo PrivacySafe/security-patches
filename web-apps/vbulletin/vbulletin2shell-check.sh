@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: CC0-1.0
 # psf-run: check
 # =============================================================================
-# vBulletin2Shell: vBulletin no-login code execution: check and hunt  (v1)
+# vBulletin2Shell: vBulletin no-login code execution: check, hunt, stopgap  (v1)
 # CVE-2026-137330 CVE-2026-137328 CVE-2026-137329
 # One guest request to /ajax/render/contententry_editor, with no login, can
 # hand vBulletin's BBCode parser fake attachment settings that reach PHP's
@@ -35,6 +35,9 @@
 #   vbulletin2shell-check.sh check     # read-only: installs and their versions
 #   vbulletin2shell-check.sh check --url https://forum.example.com   # also the home page's generator tag
 #   vbulletin2shell-check.sh hunt      # read-only: access logs for the exploited route, new PHP files
+#   vbulletin2shell-check.sh mitigate [--web auto|apache|nginx] [--dry-run] [--reload] [--force]
+#                                      # refuse the exploited route at Apache or nginx
+#   vbulletin2shell-check.sh rollback [--dry-run] [--reload]
 #   vbulletin2shell-check.sh version
 #   vbulletin2shell-check.sh --help
 #
@@ -45,12 +48,31 @@
 # Until you can patch: block POST requests to /ajax/render/contententry_editor
 # at your WAF or reverse proxy, and block routestring=ajax/render/contententry_editor
 # in the query string and the request body too. This is a stopgap, not a fix.
+# mitigate does the part a web server can: it refuses, with a 403, the path
+# /ajax/render/contententry_editor and a query string naming
+# routestring=ajax/render/contententry_editor (slashes plain or %2F). Apache:
+# psf-vbulletin2shell.conf (LocationMatch and an If on the query string),
+# checked with configtest. nginx: a snippet and an include as the first line of
+# every PHP-serving server block, checked with nginx -t. If the web server
+# rejects the result, everything is undone at once; every file changed is
+# copied first and rollback puts it back. Neither server can read a POST body
+# here: a routestring sent in the body of a POST to /index.php still gets
+# through, so block it at a WAF that reads bodies (ModSecurity, a CDN) too.
+# It acts only when an affected install is found (--force overrides).
+#
+# Containers: check and hunt also read the version file of forums inside
+# running docker and podman containers (SCAN_CONTAINERS=1, the default; 0
+# skips them). A path shown as .../docker_NAME/PATH is the PATH inside the
+# container NAME.
 # Patching does not undo an attack: the exploit can read the forum's config
 # file and through it the database; if you find signs, treat the server as
 # compromised and change the database password.
 #
 # Environment: VB_ROOTS (where to look for installs), VB_PATCHED, ACCESS_LOGS,
-# HUNT_SINCE (default 2026-12-01).
+# HUNT_SINCE (default 2026-12-01), SCAN_CONTAINERS, STATE_DIR (backups and
+# manifest, default /var/lib/psf-security-patches/vbulletin2shell),
+# NGINX_SNIPPET_DIR, NGINX_CONF_FILES, NGINX_MAIN_CONF, APACHE_CONF_AVAILABLE,
+# APACHE_CONFD, PSF_LOCK_WAIT.
 #
 # Sources: CVE records (VulnCheck); VulnCheck advisory; researcher write-up
 # (vbulletin2shell.com); vBulletin announcement of the patch; Ostorlab; CISA KEV;
@@ -63,11 +85,12 @@
 set -uo pipefail
 SELF="$0"
 SCRIPT_NAME="vbulletin2shell-check.sh"
-SCRIPT_VERSION="1.1.0"
-SCRIPT_DATE="2026-12-14"
+SCRIPT_VERSION="1.2.1"
+SCRIPT_DATE="2026-12-25"
 VB_ROOTS="${VB_ROOTS:-/var/www /srv /home /opt /usr/share/nginx /usr/local/www}"
 ACCESS_LOGS="${ACCESS_LOGS:-/var/log/nginx /var/log/apache2 /var/log/httpd /var/log/litespeed}"
 HUNT_SINCE="${HUNT_SINCE:-2026-12-01}"
+STATE_DIR="${STATE_DIR:-/var/lib/psf-security-patches/vbulletin2shell}"
 # ---------- common helpers (the same block is used in every check script) ----
 RED='\033[0;31m'; GREEN='\033[0;32m'; YELLOW='\033[1;33m'; CYAN='\033[0;36m'; NC='\033[0m'
 [[ -t 1 ]] || { RED=''; GREEN=''; YELLOW=''; CYAN=''; NC=''; }
@@ -260,6 +283,79 @@ print_help() { awk 'f && /^# =+$/ {exit} f {sub(/^# ?/,""); print} /^# =+$/ {f=1
 ver_lt()  { [[ "$1" != "$2" ]] && [[ "$(printf '%s\n%s\n' "$1" "$2" | sort -V | head -n1)" == "$1" ]]; }
 # a log file or a gzipped one, read without running anything found on the host
 read_log() { case "$1" in *.gz) gzip -dc -- "$1" 2>/dev/null ;; *) cat -- "$1" 2>/dev/null ;; esac; }
+is_root() { [[ "${EUID:-$(id -u)}" -eq 0 ]]; }
+SELF_CMD="$(printf '%q ' "$0" "$@")"; SELF_CMD="${SELF_CMD% }"
+need_root() {
+    is_root && return 0
+    if have sudo; then die "${1}: run it as root, for example: sudo ${SELF_CMD}"; else die "${1}: run it as root"; fi
+}
+
+# ---------- running containers -----------------------------------------------
+# An install inside a container is not on the host. For each running docker or podman container, find
+# the files this check reads by name and path pattern, copy ONLY those files into a private temporary
+# directory (mode 0700, removed on exit) under the same path, and let the normal checks judge the copy.
+# Paths the container reports are checked before they are used, files are read with "exec cat" into regular
+# files (at most 2 MB), and nothing runs in a container beyond "find" and "cat". A path shown as
+# .../docker_NAME/PATH is the PATH inside the container NAME. SCAN_CONTAINERS=0 skips this.
+CTR_STAGE=""; CTR_DIRS=()
+# ---------- safe staging of files from containers -------------------------------
+# A container is not trusted: what it reports, and what its files are, can be hostile. Files are therefore
+# copied with "exec cat" into regular files this script creates (never with "docker cp", which copies a
+# directory recursively and keeps the links inside it), and every write is refused unless each existing
+# part of the destination below the staging directory is a real directory and the destination is not a link.
+psf_stage_ok() {   # <staging root> <destination> -> 0 if the destination can be written without leaving the root
+    local root="$1" d="$2" cur
+    [[ -n "$root" && "$d" == "$root"/* && "$d" != *"/../"* && "$d" != *"/.." ]] || return 1
+    [[ -L "$d" || ( -e "$d" && ! -f "$d" ) ]] && return 1
+    cur="${d%/*}"
+    while :; do
+        [[ -L "$cur" ]] && return 1
+        [[ -e "$cur" && ! -d "$cur" ]] && return 1
+        [[ "$cur" == "$root" || "$cur" != "$root"/* ]] && break
+        cur="${cur%/*}"
+    done
+    [[ -L "$root" ]] && return 1
+    return 0
+}
+psf_stage_mk() {   # <staging root> <destination> -> make the destination's directories, inside the root only
+    psf_stage_ok "$1" "$2" || return 1
+    mkdir -p -- "${2%/*}" 2>/dev/null || return 1
+    psf_stage_ok "$1" "$2"
+}
+psf_ctr_cat() {   # <runtime> <container> <path in the container> <staging root> <destination> [max bytes]
+    local rt="$1" id="$2" src="$3" root="$4" dst="$5" max="${6:-2097152}" st
+    psf_stage_mk "$root" "$dst" || return 1
+    "$rt" exec "$id" cat -- "$src" 2>/dev/null | head -c "$max" > "$dst" 2>/dev/null
+    st="${PIPESTATUS[0]}"
+    [[ "$st" -eq 0 && -f "$dst" && ! -L "$dst" ]] || { rm -f -- "$dst"; return 1; }
+}
+ctr_stage() {   # <-name pattern> <-path pattern> [search roots inside the container]  -> adds staged top directories to CTR_DIRS (call it in the main shell, not in $(...))
+    local name="$1" path="$2" roots="${3:-/var/www /srv /opt /home /usr/share /usr/local /app}" rt id cname list f s top
+    [[ "${SCAN_CONTAINERS:-1}" == 1 ]] || return 0
+    for rt in docker podman; do
+        command -v "$rt" >/dev/null 2>&1 || continue
+        while read -r id cname; do
+            [[ -n "$id" ]] || continue
+            list="$("$rt" exec "$id" sh -c "find $roots -xdev -maxdepth 9 -type f -name '$name' -path '$path' -size -2048k 2>/dev/null | head -n 50" 2>/dev/null)" || continue
+            [[ -n "$list" ]] || continue
+            if [[ -z "$CTR_STAGE" ]]; then
+                CTR_STAGE="$(mktemp -d)" || return 0
+                chmod 700 "$CTR_STAGE"
+                trap 'rm -rf "${CTR_STAGE:-/nonexistent}"' EXIT
+            fi
+            cname="${cname:-$id}"; cname="${cname//[^A-Za-z0-9_.-]/_}"
+            top="$CTR_STAGE/${rt}_${cname}"
+            while IFS= read -r f; do
+                [[ "$f" =~ ^/[A-Za-z0-9._/@+-]+$ && "$f" != *..* ]] || continue
+                s="$top$f"; psf_ctr_cat "$rt" "$id" "$f" "$top" "$s" || continue
+            done <<<"$list"
+            [[ -d "$top" && " ${CTR_DIRS[*]} " != *" $top "* ]] && CTR_DIRS+=("$top")
+        done < <("$rt" ps --format '{{.ID}} {{.Names}}' 2>/dev/null)
+    done
+}
+# a staged container path, shown as docker_NAME/PATH
+disp() { local p="$1"; [[ -n "$CTR_STAGE" && "$p" == "$CTR_STAGE"/* ]] && p="${p#"$CTR_STAGE"/}"; echo "$p"; }
+stage_forums() { ctr_stage 'version_vbulletin.php' '*/includes/*'; [[ ${#CTR_DIRS[@]} -gt 0 ]] && VB_ROOTS="$VB_ROOTS ${CTR_DIRS[*]}"; return 0; }
 
 # installs as "version<TAB>forum root", from the version file vBulletin ships
 find_installs() {
@@ -293,6 +389,7 @@ generator_version() {
 
 cmd_check() {
     local rc=0 n=0 v root s url=""
+    stage_forums
     while [[ $# -gt 0 ]]; do
         case "$1" in
             --url) [[ $# -ge 2 ]] || die "--url needs an address"; url="$2"; shift 2 ;;
@@ -321,9 +418,9 @@ cmd_check() {
         [[ -n "$v" ]] || continue; n=$((n+1))
         judge "$v"; s=$?
         case $s in
-            0) if [[ "$v" == 6.2.[234] ]]; then ok "vBulletin $v ($root): Patch Level 1 confirmed (VB_PATCHED=1)"; else ok "vBulletin $v ($root): newer than the affected versions"; fi ;;
-            1) caution "vBulletin $v ($root): fixed only with Patch Level 1, which the files do not show. Confirm the patch level in the AdminCP, or apply the patch from members.vbulletin.com/patches.php; then run again with VB_PATCHED=1"; rc=1 ;;
-            3) bad "vBulletin $v ($root): affected by CVE-2026-137330 (no-login code execution, public exploit) and this version gets no patch; before 6.2.2 also by CVE-2026-61511 unless its earlier patch is in: upgrade to 6.2.4 Patch Level 1"; rc=1 ;;
+            0) if [[ "$v" == 6.2.[234] ]]; then ok "vBulletin $v ($(disp "$root")): Patch Level 1 confirmed (VB_PATCHED=1)"; else ok "vBulletin $v ($(disp "$root")): newer than the affected versions"; fi ;;
+            1) caution "vBulletin $v ($(disp "$root")): fixed only with Patch Level 1, which the files do not show. Confirm the patch level in the AdminCP, or apply the patch from members.vbulletin.com/patches.php; then run again with VB_PATCHED=1"; rc=1 ;;
+            3) bad "vBulletin $v ($(disp "$root")): affected by CVE-2026-137330 (no-login code execution, public exploit) and this version gets no patch; before 6.2.2 also by CVE-2026-61511 unless its earlier patch is in: upgrade to 6.2.4 Patch Level 1"; rc=1 ;;
         esac
     done < <(find_installs)
     [[ $n -gt 0 ]] || na_exit "no self-hosted vBulletin install was found under $VB_ROOTS (set VB_ROOTS)"
@@ -335,6 +432,7 @@ cmd_check() {
 cmd_hunt() {
     [[ $# -eq 0 ]] || die "hunt takes no options"
     local f lf n any=0 found=0 v root p
+    stage_forums
     step "Access logs: requests to the exploited route"
     for f in $ACCESS_LOGS; do
         for lf in $( [[ -d "$f" ]] && find "$f" -maxdepth 1 -type f -name '*access*' 2>/dev/null || echo "$f" ); do
@@ -345,13 +443,256 @@ cmd_hunt() {
     done
     step "PHP files added to forum folders since $HUNT_SINCE"
     while IFS=$'\t' read -r v root; do
-        [[ -n "$root" ]] || continue; any=1
+        [[ -n "$root" ]] || continue
+        if [[ -n "$CTR_STAGE" && "$root" == "$CTR_STAGE"/* ]]; then local rel="${root#"$CTR_STAGE"/}"; local rn="${rel%%/*}"; inf "$(disp "$root") is inside a container: look for new PHP files there with: ${rn%%_*} exec ${rn#*_} find /${rel#*/} -name '*.php' -newermt $HUNT_SINCE"; continue; fi
+        any=1
         while IFS= read -r p; do caution "$p changed $(date -r "$p" +%F 2>/dev/null): make sure you or a patch put it there"; found=1; done < <(find "$root" -xdev -type f -name '*.php' -newermt "$HUNT_SINCE" 2>/dev/null | head -n 50)
     done < <(find_installs)
     [[ $any -eq 1 ]] || { echo; echo "===== Verdict ====="; echo "[?] Could not check: no access log or forum folder was readable (set ACCESS_LOGS and VB_ROOTS)."; return 2; }
     echo; echo "===== Verdict ====="
     if [[ $found -eq 1 ]]; then bad "Something to look at. Files the patch itself replaced will show here too. If a request from an unknown address reached the route or a file is unexplained, treat the server as compromised and change the database password"; return 1; fi
     ok "Nothing found in what could be read"; return 0
+}
+
+# ---------- web server guard (Apache and nginx) --------------------------------
+# A rule this tool writes in its own file: Apache gets WG_NAME.conf in conf-available (a2enconf) or
+# conf.d, checked with configtest; nginx gets a snippet in NGINX_SNIPPET_DIR and an include as the FIRST
+# line of every server block that WG_NGINX_MATCH finds (PHP-serving blocks by default), checked with
+# nginx -t. If the web server rejects the result, everything is undone at once. Every file changed is
+# copied to STATE_DIR first and listed in WG_MANIFEST; rollback restores them. The tool defines
+# wg_apache_text and wg_nginx_text (the rule bodies) and sets WG_NAME before calling wg_apply.
+WG_MANIFEST=""; WG_DRY="${WG_DRY:-0}"; WG_RELOAD="${WG_RELOAD:-0}"
+WG_NGINX_MATCH="${WG_NGINX_MATCH:-fastcgi_pass|fastcgi_param|\\.php}"
+wg_note() { [[ "$WG_DRY" -eq 1 ]] || echo "$1" >>"$WG_MANIFEST"; }
+wg_backup() {
+    local f="$1" b
+    grep -qF "conf|${f}|" "$WG_MANIFEST" 2>/dev/null && return 0
+    b="${STATE_DIR}/$(printf '%s' "$f" | sed 's#/#_#g').orig"
+    cp -p "$f" "$b" || return 1
+    echo "conf|${f}|${b}" >>"$WG_MANIFEST"
+}
+wg_apache_ctl() { local c; for c in apache2ctl apachectl httpd; do have "$c" && { echo "$c"; return 0; }; done; return 1; }
+wg_apache_apply() {   # -> 0 ok, 1 failed (and undone), 2 no Apache
+    local ctl avail enabled confd target
+    ctl="$(wg_apache_ctl)" || return 2
+    avail="${APACHE_CONF_AVAILABLE:-/etc/apache2/conf-available}"; enabled="${APACHE_CONF_ENABLED:-/etc/apache2/conf-enabled}"
+    confd="${APACHE_CONFD:-/etc/httpd/conf.d}"
+    if [[ -d "$avail" ]]; then target="${avail}/${WG_NAME}.conf"
+    elif [[ -d "$confd" ]]; then target="${confd}/${WG_NAME}.conf"
+    else caution "Apache found but neither ${avail} nor ${confd} exists: add the rule by hand (see the README)"; return 1; fi
+    if [[ -e "$target" ]] && ! grep -q 'psf-security-patches' "$target" 2>/dev/null; then
+        caution "${target} exists and was not written by this tool: left alone"; return 1
+    fi
+    if [[ "$WG_DRY" -eq 1 ]]; then
+        echo "  would write ${target}:"; wg_apache_text | sed 's/^/      /'
+        [[ "$target" == "${avail}/"* ]] && echo "  would run: a2enconf ${WG_NAME}"
+        echo "  would run: ${ctl} configtest"; return 0
+    fi
+    wg_apache_text >"$target" || return 1
+    wg_note "file|${target}"
+    if [[ "$target" == "${avail}/"* ]]; then
+        if have a2enconf; then a2enconf "$WG_NAME" >/dev/null 2>&1 || true
+        else mkdir -p "$enabled" && ln -sf "$target" "${enabled}/${WG_NAME}.conf"; fi
+        wg_note "a2conf|${WG_NAME}|${enabled}"
+    fi
+    if "$ctl" configtest >/dev/null 2>&1; then ok "Apache: ${target} written and ${ctl} configtest accepts it"; return 0; fi
+    bad "Apache: configtest REJECTS the new rule${WG_APACHE_HINT:+ (${WG_APACHE_HINT})}: removing it"
+    have a2disconf && a2disconf "$WG_NAME" >/dev/null 2>&1 || true
+    rm -f "${enabled}/${WG_NAME}.conf" "$target"; return 1
+}
+wg_nginx_files() {
+    local f
+    if [[ -n "${NGINX_CONF_FILES:-}" ]]; then for f in $NGINX_CONF_FILES; do [[ -r "$f" ]] && echo "$f"; done; return 0; fi
+    { nginx -T 2>/dev/null | sed -n 's/^# configuration file \(.*\):$/\1/p'
+      echo /etc/nginx/nginx.conf; ls /etc/nginx/conf.d/*.conf /etc/nginx/sites-enabled/* 2>/dev/null; } | while IFS= read -r f; do [[ -f "$f" && -r "$f" ]] && echo "$f"; done | awk '!s[$0]++'
+}
+read -r -d '' WG_AWK_NGINX <<'AWKEOF'
+function flush(   i) {
+    for (i = 1; i <= n; i++) {
+        print buf[i]
+        if (i == 1 && hit && !has) print "    include " snip ";"
+    }
+    n = 0; hit = 0; has = 0
+}
+{
+    raw = $0; code = raw; sub(/#.*/, "", code)
+    o = gsub(/\{/, "{", code); c = gsub(/\}/, "}", code)
+    if (!inserv) {
+        if (raw ~ /^[ \t]*server[ \t]*\{/) {
+            inserv = 1; sdepth = depth; buf[++n] = raw; depth += o - c
+            if (code ~ match_re) hit = 1
+            if (depth <= sdepth) { flush(); inserv = 0 }
+        } else { print raw; depth += o - c }
+    } else {
+        buf[++n] = raw
+        if (code ~ match_re) hit = 1
+        if (index(raw, snip)) has = 1
+        depth += o - c
+        if (depth <= sdepth) { flush(); inserv = 0 }
+    }
+}
+END { if (n > 0) flush() }
+AWKEOF
+wg_nginx_test() { if [[ -n "${NGINX_MAIN_CONF:-}" ]]; then nginx -t -c "$NGINX_MAIN_CONF" >/dev/null 2>&1; else nginx -t >/dev/null 2>&1; fi; }
+wg_nginx_apply() {   # -> 0 ok, 1 failed (and undone), 2 no nginx
+    local snipdir snip f tmp n changed=0 line
+    local -a files=()
+    have nginx || return 2
+    snipdir="${NGINX_SNIPPET_DIR:-/etc/nginx/snippets}"; snip="${snipdir}/${WG_NAME}.conf"
+    while IFS= read -r f; do [[ -n "$f" ]] && files+=("$f"); done < <(wg_nginx_files)
+    if [[ ${#files[@]} -eq 0 ]]; then caution "nginx found but no readable configuration file: add the rule by hand (see the README)"; return 1; fi
+    if [[ "$WG_DRY" -eq 0 ]]; then
+        mkdir -p "$snipdir" || return 1
+        wg_nginx_text >"$snip" || return 1
+        wg_note "file|${snip}"
+    else echo "  would write ${snip}:"; wg_nginx_text | sed 's/^/      /'; fi
+    tmp="$(mktemp "${TMPDIR:-/tmp}/wgng.XXXXXX")" || return 1
+    for f in "${files[@]}"; do
+        awk -v snip="$snip" -v match_re="$WG_NGINX_MATCH" "$WG_AWK_NGINX" "$f" >"$tmp" || continue
+        cmp -s "$f" "$tmp" && continue
+        n=$(diff "$f" "$tmp" | grep -c '^>')
+        if [[ "$WG_DRY" -eq 1 ]]; then echo "  would add ${n} include line(s) to ${f}"
+        else wg_backup "$f" && cat "$tmp" >"$f" && { ok "nginx: added the include to ${n} server block(s) in ${f}"; changed=1; }; fi
+    done
+    rm -f "$tmp"
+    if [[ "$WG_DRY" -eq 1 ]]; then echo "  would run: nginx -t"; return 0; fi
+    [[ $changed -eq 1 ]] || inf "nginx: no matching server block needed the include"
+    if wg_nginx_test; then ok "nginx: nginx -t accepts the new configuration"; return 0; fi
+    bad "nginx: nginx -t REJECTS the new configuration: restoring the originals now"
+    while IFS= read -r line; do
+        [[ "$line" == conf\|* ]] || continue
+        f="${line#conf|}"; f="${f%%|*}"; cat "${line##*|}" >"$f"
+    done <"$WG_MANIFEST"
+    rm -f "$snip"; : >"$WG_MANIFEST"; return 1
+}
+wg_reload() {
+    [[ "${WG_RELOAD:-0}" -eq 1 && "$WG_DRY" -eq 0 ]] || return 0
+    local u did=0 ctl
+    for u in "$@"; do
+        if have systemctl && systemctl is-active --quiet "$u" 2>/dev/null; then
+            systemctl reload "$u" && { inf "reloaded ${u} (graceful)"; did=1; }
+        fi
+    done
+    if [[ $did -eq 0 ]]; then   # no systemd unit running: ask the servers directly
+        if [[ " $* " == *" nginx "* ]] && have nginx && pgrep -x nginx >/dev/null 2>&1; then
+            if [[ -n "${NGINX_MAIN_CONF:-}" ]]; then nginx -c "$NGINX_MAIN_CONF" -s reload; else nginx -s reload; fi && { inf "reloaded nginx (nginx -s reload)"; did=1; }
+        fi
+        if [[ " $* " == *" apache2 "* || " $* " == *" httpd "* ]] && ctl="$(wg_apache_ctl)" && pgrep -x 'apache2|httpd' >/dev/null 2>&1; then
+            "$ctl" graceful && { inf "reloaded Apache (${ctl} graceful)"; did=1; }
+        fi
+    fi
+    [[ $did -eq 1 ]] || caution "--reload given but no running web server could be reloaded: reload it yourself"
+}
+wg_apply() {   # web(auto|apache|nginx) -> 0 a rule is in place, 1 failed or nothing to put it in
+    local web="$1" r any=0 rc=0
+    local -a units=()
+    if [[ "$WG_DRY" -eq 0 ]]; then
+        mkdir -p "$STATE_DIR" || die "cannot create ${STATE_DIR}"
+        WG_MANIFEST="${STATE_DIR}/web-manifest.txt"; touch "$WG_MANIFEST"
+    else WG_MANIFEST=/dev/null; fi
+    if [[ "$web" == auto || "$web" == apache ]]; then
+        wg_apache_apply; r=$?
+        case $r in 0) any=1; units+=(apache2 httpd) ;; 1) rc=1 ;; 2) [[ "$web" == apache ]] && { caution "no Apache found"; rc=1; } ;; esac
+    fi
+    if [[ "$web" == auto || "$web" == nginx ]]; then
+        wg_nginx_apply; r=$?
+        case $r in 0) any=1; units+=(nginx) ;; 1) rc=1 ;; 2) [[ "$web" == nginx ]] && { caution "no nginx found"; rc=1; } ;; esac
+    fi
+    if [[ $any -eq 0 && $rc -eq 0 ]]; then caution "no Apache or nginx found: put the rule in your proxy or WAF by hand (see the README)"; return 1; fi
+    [[ $any -eq 1 ]] && wg_reload "${units[@]}"
+    [[ $any -eq 1 && "$WG_DRY" -eq 0 && "$WG_RELOAD" -eq 0 ]] && inf "reload the web server for the rule to take effect (or re-run with --reload)"
+    [[ $any -eq 1 ]] && return "$rc"
+    return 1
+}
+wg_rollback() {   # -> 0 done or nothing to do, 1 something left
+    local line f b kind rc=0 name enabled
+    WG_MANIFEST="${STATE_DIR}/web-manifest.txt"
+    [[ -s "$WG_MANIFEST" ]] || return 0
+    step "Removing the web server rule"
+    while IFS= read -r line; do
+        kind="${line%%|*}"
+        case "$kind" in
+            conf) f="${line#conf|}"; f="${f%%|*}"; b="${line##*|}"
+                  if [[ ! -r "$b" ]]; then bad "${f}: backup ${b} is missing, left alone"; rc=1; continue; fi
+                  if [[ "$WG_DRY" -eq 1 ]]; then echo "  would restore ${f} from ${b}"; else cat "$b" >"$f" && ok "restored ${f}"; fi ;;
+            a2conf) name="${line#a2conf|}"; enabled="${name#*|}"; name="${name%%|*}"
+                  if [[ "$WG_DRY" -eq 1 ]]; then echo "  would disable ${name}"; else { have a2disconf && a2disconf "$name" >/dev/null 2>&1; rm -f "${enabled}/${name}.conf"; } || true; ok "disabled ${name}"; fi ;;
+            file) f="${line#file|}"
+                  if [[ "$WG_DRY" -eq 1 ]]; then echo "  would remove ${f}"; else rm -f "$f" && ok "removed ${f}"; fi ;;
+        esac
+    done <"$WG_MANIFEST"
+    if [[ "$WG_DRY" -eq 0 && $rc -eq 0 ]]; then
+        mv "$WG_MANIFEST" "${WG_MANIFEST}.rolled-back-$(date +%s)" 2>/dev/null || true
+        if have nginx && ! wg_nginx_test; then caution "nginx -t does not accept the configuration after rollback: look at it before reloading"; rc=1; fi
+        wg_reload apache2 httpd nginx
+        [[ "$WG_RELOAD" -eq 1 ]] || inf "reload the web server for the removal to take effect"
+    fi
+    return "$rc"
+}
+wg_allow_ok() {   # validate a comma-separated list of addresses or CIDRs
+    local a
+    [[ -n "$1" ]] || return 1
+    for a in ${1//,/ }; do [[ "$a" =~ ^[0-9A-Fa-f:.]+(/[0-9]{1,3})?$ ]] || return 1; done
+}
+
+WG_NAME="psf-vbulletin2shell"
+VB_RE='/ajax/render/contententry_editor'
+VB_QS='routestring=ajax(%2f|/)render(%2f|/)contententry_editor'
+wg_apache_text() {
+    echo "# psf-security-patches: CVE-2026-137330 stopgap (vbulletin2shell-check.sh mitigate). Remove with: rollback"
+    echo "<LocationMatch \"(?i)${VB_RE}\">"
+    echo "    Require all denied"
+    echo "</LocationMatch>"
+    echo "<If \"%{QUERY_STRING} =~ m#${VB_QS}#i\">"
+    echo "    Require all denied"
+    echo "</If>"
+}
+wg_nginx_text() {
+    echo "# psf-security-patches: CVE-2026-137330 stopgap (vbulletin2shell-check.sh mitigate). Remove with: rollback"
+    echo "location ~* ${VB_RE} { return 403; }"
+    echo "if (\$args ~* \"${VB_QS}\") { return 403; }"
+}
+cmd_mitigate() {
+    local web=auto force=0 v root s n=0 rc
+    WG_DRY=0; WG_RELOAD=0
+    while [[ $# -gt 0 ]]; do
+        case "$1" in
+            --dry-run) WG_DRY=1 ;; --reload) WG_RELOAD=1 ;; --force) force=1 ;;
+            --web) shift; web="${1:-}"; case "$web" in auto|apache|nginx) ;; *) die "--web needs auto, apache or nginx" ;; esac ;;
+            *) die "Unknown mitigate option: $1 (--web --dry-run --reload --force)" ;;
+        esac
+        shift
+    done
+    [[ $WG_DRY -eq 1 ]] || need_root "mitigate changes the host"
+    step "vBulletin installs on this host"
+    while IFS=$'\t' read -r v root; do
+        [[ -n "$v" ]] || continue
+        judge "$v"; s=$?
+        if [[ $s -ne 0 ]]; then caution "vBulletin $v ($root): affected or patch level unconfirmed"; n=$((n+1)); else ok "vBulletin $v ($root): not affected"; fi
+    done < <(find_installs)
+    if [[ $n -eq 0 && $force -eq 0 ]]; then
+        ok "No affected vBulletin found on this host: nothing to do (use --force to write the rule anyway, for a forum behind this web server)"; return 0
+    fi
+    [[ $WG_DRY -eq 1 ]] && step "Dry run: nothing will be changed"
+    step "Web server rule: refuse ${VB_RE} and its routestring"
+    wg_apply "$web"; rc=$?
+    echo; echo "===== Verdict ====="
+    if [[ $WG_DRY -eq 1 ]]; then echo "[i] Dry run finished: nothing was changed."
+    elif [[ $rc -eq 0 ]]; then
+        ok "The route is refused at the web server. Backups and manifest: ${STATE_DIR}. Undo with: $SCRIPT_NAME rollback"
+        inf "Check: curl -s -o /dev/null -w '%{http_code}' -X POST https://FORUM/ajax/render/contententry_editor should print 403"
+        caution "The web server cannot read POST bodies here: block routestring=ajax/render/contententry_editor in request bodies at a WAF too. This is a stopgap: apply Patch Level 1 or upgrade to 6.2.4 Patch Level 1"
+    fi
+    return "$rc"
+}
+cmd_rollback() {
+    while [[ $# -gt 0 ]]; do
+        case "$1" in --dry-run) WG_DRY=1 ;; --reload) WG_RELOAD=1 ;; *) die "Unknown rollback option: $1 (--dry-run --reload)" ;; esac
+        shift
+    done
+    [[ -s "${STATE_DIR}/web-manifest.txt" ]] || { echo "[i] Nothing to roll back (no manifest in ${STATE_DIR})."; return 0; }
+    [[ "${WG_DRY:-0}" -eq 1 ]] || need_root "rollback changes the host"
+    wg_rollback
 }
 
 main() {
@@ -363,8 +704,32 @@ main() {
     case "$CMD" in
         check) cmd_check "$@" ;;
         hunt) cmd_hunt "$@" ;;
-        *) die "Unknown command: ${CMD} (check|hunt|version)" ;;
+        mitigate) cmd_mitigate "$@" ;;
+        rollback) cmd_rollback "$@" ;;
+        *) die "Unknown command: ${CMD} (check|hunt|mitigate|rollback|version)" ;;
     esac
 }
+lock_for_change() {
+    [[ -z "${PSF_LOCK_HELD:-}" ]] || return 0
+    local lk_cmds=" $1 " lk_arg lk_hit=0 lk_dir lk_rc; shift
+    for lk_arg in "$@"; do
+        case "$lk_arg" in --dry-run|-h|--help|help|-V|--version|version) return 0 ;; esac
+        [[ "$lk_cmds" == *" $lk_arg "* ]] && lk_hit=1
+    done
+    [[ $lk_hit -eq 1 ]] || return 0
+    psf_refuse_change "lock_for_change"
+    command -v flock >/dev/null 2>&1 || return 0
+    lk_dir="${STATE_DIR:-/var/lib/psf-security-patches/${SCRIPT_NAME%.sh}}"
+    { mkdir -p "$lk_dir" && [[ -w "$lk_dir" ]]; } 2>/dev/null || return 0
+    if [[ "${_PSF_FMT:-}" == jsonl ]]; then
+        { exec {lk_rc}>>"$lk_dir/.lock" && flock -w "${PSF_LOCK_WAIT:-30}" "$lk_rc"; } 2>/dev/null || die "another run of ${SCRIPT_NAME} that changes this host is still in progress (lock: $lk_dir/.lock)"
+        PSF_LOCK_HELD=1; return 0
+    fi
+    lk_rc=0; PSF_LOCK_HELD=1 flock -o -E 99 -w "${PSF_LOCK_WAIT:-30}" "$lk_dir/.lock" "${BASH:-bash}" "$0" "$@" || lk_rc=$?
+    [[ $lk_rc -eq 99 ]] && die "another run of ${SCRIPT_NAME} that changes this host is still in progress after ${PSF_LOCK_WAIT:-30} seconds (lock: $lk_dir/.lock)"
+    exit "$lk_rc"
+}
+lock_for_change "mitigate rollback" "$@"
+
 main "$@"; exit
 # Assisted-by: Claude Opus 5.5
